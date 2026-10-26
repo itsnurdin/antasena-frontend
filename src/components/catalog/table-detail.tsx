@@ -1,0 +1,235 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { catalogApi } from "@/lib/api";
+import { formatBytes, formatCount } from "@/lib/format";
+import type { CatalogEntry } from "@/lib/types";
+import { DriftTag, Tag, TierTag } from "./badges";
+import { LineageGraph } from "./lineage-graph";
+
+const TABS = [
+	["columns", "Columns"],
+	["lineage", "Lineage"],
+	["drift", "Drift"],
+	["governance", "Governance"],
+] as const;
+type TabId = (typeof TABS)[number][0];
+
+function KeyValues({ rows }: { rows: [string, React.ReactNode][] }) {
+	return (
+		<dl className="divide-y divide-line rounded-md border border-line">
+			{rows.map(([key, value]) => (
+				<div key={key} className="flex gap-3 px-3 py-2">
+					<dt className="w-40 shrink-0 text-muted">{key}</dt>
+					<dd className="min-w-0 grow break-words">{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+function ColumnsTab({ entry }: { entry: CatalogEntry }) {
+	if (entry.columns.length === 0) {
+		return <p className="text-muted">This spec does not declare columns.</p>;
+	}
+	return (
+		<div className="overflow-x-auto">
+			<table className="w-full border-collapse">
+				<thead>
+					<tr className="text-left font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">
+						<th className="border-b border-line px-3 py-2">Column</th>
+						<th className="border-b border-line px-3 py-2">Type</th>
+						<th className="border-b border-line px-3 py-2">Description</th>
+					</tr>
+				</thead>
+				<tbody>
+					{entry.columns.map((column) => (
+						<tr key={column.name} className="border-b border-line last:border-0">
+							<td className="px-3 py-2 font-mono text-[12.5px]">{column.name}</td>
+							<td className="px-3 py-2 font-mono text-[12px] text-muted">
+								{column.declared_type || column.live_type || "-"}
+							</td>
+							<td className="px-3 py-2">
+								{column.comment || <span className="text-muted">-</span>}
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	);
+}
+
+function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
+	const query = useQuery({ queryKey: ["lineage", id], queryFn: () => catalogApi.lineage(id) });
+	if (query.isPending) return <p className="text-muted">Loading lineage…</p>;
+	if (query.isError)
+		return <p className="text-bad">Could not load lineage: {query.error.message}</p>;
+	const { lineage } = { lineage: query.data };
+	return (
+		<div className="flex flex-col gap-2">
+			{lineage.edges.length === 0 ? (
+				<p className="text-muted">
+					No upstream or downstream tables were found in the specs.
+				</p>
+			) : (
+				<LineageGraph lineage={lineage} onOpen={onOpen} />
+			)}
+			<p className="text-[12px] text-muted">{lineage.note}</p>
+		</div>
+	);
+}
+
+function DriftTab({ entry }: { entry: CatalogEntry }) {
+	if (!entry.live.exists) {
+		return (
+			<p className="text-muted">
+				This table was not found in the connected ClickHouse, so the spec could not be
+				compared.
+			</p>
+		);
+	}
+	return (
+		<div className="flex flex-col gap-3">
+			<div>
+				{entry.drift_count ? (
+					<Tag tone="warn">{entry.drift_count} difference(s)</Tag>
+				) : (
+					<Tag tone="ok">spec and ClickHouse match</Tag>
+				)}
+			</div>
+			<table className="w-full border-collapse">
+				<thead>
+					<tr className="text-left font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">
+						<th className="border-b border-line px-3 py-2">Column</th>
+						<th className="border-b border-line px-3 py-2">Spec (morax)</th>
+						<th className="border-b border-line px-3 py-2">Live (ClickHouse)</th>
+						<th className="border-b border-line px-3 py-2">Status</th>
+					</tr>
+				</thead>
+				<tbody>
+					{entry.columns.map((column) => (
+						<tr key={column.name} className="border-b border-line last:border-0">
+							<td className="px-3 py-2 font-mono text-[12.5px]">{column.name}</td>
+							<td className="px-3 py-2 font-mono text-[12px] text-muted">
+								{column.declared_type || "-"}
+							</td>
+							<td className="px-3 py-2 font-mono text-[12px] text-muted">
+								{column.live_type ?? "-"}
+							</td>
+							<td className="px-3 py-2">
+								<DriftTag status={column.drift} />
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+			<p className="text-[12px] text-muted">
+				The spec is the intent and ClickHouse is the reality. Differences are shown, never
+				fixed automatically. A fix is a change request.
+			</p>
+		</div>
+	);
+}
+
+function GovernanceTab({ entry }: { entry: CatalogEntry }) {
+	return (
+		<div className="flex flex-col gap-3">
+			<KeyValues
+				rows={[
+					["Owner", entry.owner || "-"],
+					["Namespace", entry.namespace],
+					["Classification", entry.pii_classification ?? "not stated"],
+					["PII rationale", entry.pii_rationale ?? "-"],
+					["Retention (TTL)", entry.ttl_rule ?? "none declared"],
+					["TTL rationale", entry.ttl_rationale ?? "-"],
+					[
+						"Provenance",
+						entry.federated ? "Federated (spreadsheet or manual)" : "Recorded system",
+					],
+					["Produced by", entry.producer ?? "no job in the specs writes this table"],
+					[
+						"Spec file",
+						<code key="p" className="font-mono text-[12px]">
+							{entry.source_path}
+						</code>,
+					],
+				]}
+			/>
+			{entry.query ? (
+				<pre className="overflow-x-auto rounded-md bg-code-bg p-3 font-mono text-[12px] text-code-ink">
+					{entry.query}
+				</pre>
+			) : null}
+		</div>
+	);
+}
+
+export function TableDetail({
+	id,
+	onOpen,
+	initialTab,
+}: {
+	id: string;
+	onOpen: (id: string) => void;
+	initialTab?: string | null;
+}) {
+	const [tab, setTab] = useState<TabId>(
+		TABS.some(([key]) => key === initialTab) ? (initialTab as TabId) : "columns",
+	);
+	const query = useQuery({ queryKey: ["table", id], queryFn: () => catalogApi.table(id) });
+
+	if (query.isPending) return <p className="p-4 text-muted">Loading…</p>;
+	if (query.isError) {
+		return (
+			<p className="p-4 text-bad">
+				Could not load {id}: {query.error.message}
+			</p>
+		);
+	}
+	const entry = query.data;
+	return (
+		<section className="flex min-w-0 flex-col rounded-lg border border-line bg-surface">
+			<header className="flex flex-col gap-1 border-b border-line px-4 py-3">
+				<h2 className="break-all font-mono text-[15px]">{entry.id}</h2>
+				<p className="text-muted">{entry.description || "No description in the spec."}</p>
+				<div className="flex flex-wrap gap-1.5 pt-1">
+					<TierTag tier={entry.tier} />
+					<Tag tone="info">{entry.kind.replace("_", " ")}</Tag>
+					{entry.federated ? <Tag tone="info">federated</Tag> : null}
+					{entry.has_pii ? <Tag tone="warn">PII</Tag> : null}
+					{entry.example ? <Tag>example</Tag> : null}
+					<Tag>{formatCount(entry.live.rows)} rows</Tag>
+					<Tag>{formatBytes(entry.live.bytes)}</Tag>
+					{entry.engine ? <Tag>{entry.engine}</Tag> : null}
+				</div>
+			</header>
+			<div role="tablist" className="flex gap-0.5 overflow-x-auto border-b border-line px-2">
+				{TABS.map(([tabId, label]) => (
+					<button
+						key={tabId}
+						type="button"
+						role="tab"
+						aria-selected={tab === tabId}
+						onClick={() => setTab(tabId)}
+						className={`whitespace-nowrap border-b-2 px-3 py-2.5 ${
+							tab === tabId
+								? "border-hl font-bold text-ink"
+								: "border-transparent text-muted"
+						}`}
+					>
+						{label}
+						{tabId === "drift" && entry.drift_count ? ` (${entry.drift_count})` : ""}
+					</button>
+				))}
+			</div>
+			<div className="p-4">
+				{tab === "columns" ? <ColumnsTab entry={entry} /> : null}
+				{tab === "lineage" ? <LineageTab id={entry.id} onOpen={onOpen} /> : null}
+				{tab === "drift" ? <DriftTab entry={entry} /> : null}
+				{tab === "governance" ? <GovernanceTab entry={entry} /> : null}
+			</div>
+		</section>
+	);
+}

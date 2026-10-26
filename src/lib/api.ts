@@ -1,0 +1,60 @@
+import type { CatalogEntry, CatalogFilters, CatalogSummary, Lineage } from "./types";
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18000";
+
+export class ApiError extends Error {
+	constructor(
+		readonly status: number,
+		message: string,
+	) {
+		super(message);
+		this.name = "ApiError";
+	}
+}
+
+type Params = Record<string, string | boolean | undefined>;
+
+export function buildQuery(params: Params): string {
+	const search = new URLSearchParams();
+	for (const [key, value] of Object.entries(params)) {
+		if (value === undefined || value === "") continue;
+		search.set(key, String(value));
+	}
+	const text = search.toString();
+	return text ? `?${text}` : "";
+}
+
+async function get<T>(path: string, params: Params = {}): Promise<T> {
+	const response = await fetch(`${API_URL}${path}${buildQuery(params)}`, {
+		headers: { Accept: "application/json" },
+	});
+	if (!response.ok) {
+		let detail = response.statusText;
+		try {
+			const body = (await response.json()) as { detail?: unknown };
+			if (typeof body.detail === "string") detail = body.detail;
+		} catch {
+			// keep the status text
+		}
+		throw new ApiError(response.status, detail);
+	}
+	return (await response.json()) as T;
+}
+
+export const catalogApi = {
+	list: (filters: CatalogFilters) =>
+		get<CatalogSummary[]>("/api/v1/catalog/tables", {
+			q: filters.q,
+			namespace: filters.namespace,
+			tier: filters.tier,
+			kind: filters.kind,
+			pii: filters.pii,
+			federated: filters.federated,
+			include_example: filters.includeExample,
+		}),
+	table: (id: string) => get<CatalogEntry>(`/api/v1/catalog/tables/${encodeURIComponent(id)}`),
+	lineage: (id: string, depth = 3) =>
+		get<Lineage>(`/api/v1/catalog/tables/${encodeURIComponent(id)}/lineage`, {
+			depth: String(depth),
+		}),
+};

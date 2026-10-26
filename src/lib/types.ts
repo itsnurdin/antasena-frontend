@@ -1,0 +1,93 @@
+// Mirrors src/modules/catalog/schemas.py in antasena-backend.
+
+export type DriftStatus =
+	| "ok"
+	| "type_mismatch"
+	| "missing_live"
+	| "extra_live"
+	| "name_only"
+	| "no_live";
+
+export interface ColumnInfo {
+	name: string;
+	declared_type: string;
+	live_type: string | null;
+	comment: string;
+	drift: DriftStatus;
+}
+
+export interface LiveInfo {
+	exists: boolean;
+	rows: number | null;
+	bytes: number | null;
+	engine: string | null;
+	modified_at: string | null;
+}
+
+export interface CatalogSummary {
+	id: string;
+	database: string;
+	name: string;
+	kind: string;
+	namespace: string;
+	tier: string;
+	owner: string;
+	description: string;
+	federated: boolean;
+	has_pii: boolean;
+	example: boolean;
+	column_count: number;
+	rows: number | null;
+	producer: string | null;
+}
+
+export interface CatalogEntry extends CatalogSummary {
+	engine: string | null;
+	order_by: string[];
+	partition_by: string | null;
+	ttl_rule: string | null;
+	ttl_rationale: string | null;
+	pii_classification: string | null;
+	pii_rationale: string | null;
+	query: string | null;
+	source_path: string;
+	columns: ColumnInfo[];
+	live: LiveInfo;
+	drift_count: number;
+	upstream: string[];
+	downstream: string[];
+}
+
+export type LineageKind = "table" | "view" | "materialized_view" | "job" | "external" | "unknown";
+
+export interface LineageNode {
+	id: string;
+	kind: LineageKind;
+	label: string;
+	namespace: string | null;
+	tier: string | null;
+	depth: number;
+}
+
+export interface LineageEdge {
+	source: string;
+	target: string;
+	via: string | null;
+}
+
+export interface Lineage {
+	root: string;
+	nodes: LineageNode[];
+	edges: LineageEdge[];
+	note: string;
+}
+
+export interface CatalogFilters {
+	q?: string;
+	namespace?: string;
+	tier?: string;
+	kind?: string;
+	pii?: boolean;
+	federated?: boolean;
+	includeExample?: boolean;
+}
