@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/* Tokens carried over from the UI mockup (docs/architecture/antasena-ui-mockup.html in the hub):
+   Glynac palette, MARS/DOCU density (2-4px corners, mono labels). */
+:root {
+  --bg: #faf7ec;
+  --surface: #ffffff;
+  --surface2: #f7f7f3;
+  --ink: #121b14;
+  --muted: #5a6056;
+  --line: #deddd2;
+  --accent: #203d28;
+  --accent-ink: #ffffff;
+  --accent-soft: #e7eddd;
+  --hl: #caaa5b;
+  --ok: #17693e;
+  --ok-soft: #dcefe2;
+  --warn: #8a5a00;
+  --warn-soft: #f6e9c4;
+  --bad: #b42318;
+  --bad-soft: #f9ddd8;
+  --info: #2f5d7c;
+  --info-soft: #dce8f0;
+  --code-bg: #121b14;
+  --code-ink: #efe6cc;
+  --side-bg: #ffffff;
+  --side-fg: #121b14;
+  --side-mute: #5a6056;
+  --side-line: #deddd2;
+  --side-hover: rgba(18, 27, 20, 0.06);
+  --side-act: #e7eddd;
+  --side-act-fg: #203d28;
+}
+
+.dark {
+  --bg: #0c130e;
+  --surface: #141d16;
+  --surface2: #1a241c;
+  --ink: #f1eddc;
+  --muted: #a9ae9f;
+  --line: #2a352c;
+  --accent: #caaa5b;
+  --accent-ink: #121b14;
+  --accent-soft: #2a3220;
+  --ok: #6fcb93;
+  --ok-soft: #173523;
+  --warn: #e5b85b;
+  --warn-soft: #3a2d0c;
+  --bad: #ff9a8d;
+  --bad-soft: #431c17;
+  --info: #8fbeda;
+  --info-soft: #17303f;
+  --code-bg: #0a100b;
+  --side-bg: #0a100b;
+  --side-fg: #efe6cc;
+  --side-mute: #9aa396;
+  --side-line: rgba(255, 255, 255, 0.12);
+  --side-hover: rgba(255, 255, 255, 0.07);
+  --side-act: rgba(202, 170, 91, 0.16);
+  --side-act-fg: #efe6cc;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-hl: var(--hl);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-code-bg: var(--code-bg);
+  --color-code-ink: var(--code-ink);
+  --color-side-bg: var(--side-bg);
+  --color-side-fg: var(--side-fg);
+  --color-side-mute: var(--side-mute);
+  --color-side-line: var(--side-line);
+  --color-side-hover: var(--side-hover);
+  --color-side-act: var(--side-act);
+  --color-side-act-fg: var(--side-act-fg);
+  --font-title: var(--font-figtree), "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--hl);
+  outline-offset: 2px;
+}
+
+/* React Flow follows the theme through its own CSS variables. */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--muted);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-border-color: var(--line);
+}
