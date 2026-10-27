@@ -1,7 +1,55 @@
 ﻿# antasena-frontend
 
-UI for Antasena. Needs `antasena-backend` running on port 18000 (see its README for the local Docker stack).
+Next.js 16 + React 19 UI for Antasena, a self-service data platform. Today it ships the Data catalog (table list, columns, lineage graph, drift, governance). It only reads from `antasena-backend`; it has no server-side logic of its own.
+
+## Run with the whole stack (Docker only)
+
+The full local stack (morax specs, ClickHouse, Airflow, backend, this UI) is driven from the backend repo. From `antasena-backend`:
+
+    docker compose --profile ui up -d --build
+
+Then open http://localhost:3000/catalog. See the `antasena-backend` README for the prerequisites (the morax repo cloned beside the app repos) and the other profiles.
+
+## Run it alone
+
+Needs `antasena-backend` reachable (default `http://localhost:18000`).
 
     bun install
     cp .env.example .env.local
     bun run dev      # http://localhost:3000/catalog
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `bun run dev` | Dev server with Turbopack on port 3000 |
+| `bun run build` / `bun run start` | Production build / start (the Docker image uses the standalone output instead, see below) |
+| `bun run test` | Vitest (happy-dom) |
+| `bun run typecheck` | `tsc --noEmit` |
+| `bun run check` | Biome lint + format check on `./src` |
+| `bun run format` | Biome format write |
+
+## Docker image
+
+`next.config.ts` sets `output: "standalone"`. The multi-stage `Dockerfile` installs with `bun install --frozen-lockfile`, builds with Bun, and runs `node server.js` on `node:22.20-slim` as the non-root uid 10001. It listens on `0.0.0.0:3000` and has a Node-based health check on `/`. The command sets `HOSTNAME=0.0.0.0` itself, because Kubernetes overrides a `HOSTNAME` image variable with the pod name and the standalone server binds to it.
+
+    docker build -t antasena-frontend --build-arg NEXT_PUBLIC_API_URL=http://localhost:18000 .
+    docker run --rm -p 3000:3000 antasena-frontend
+
+### NEXT_PUBLIC_API_URL is a build-time value
+
+`NEXT_PUBLIC_API_URL` is read in `src/lib/api.ts` and Next.js inlines it into the client JavaScript during `next build`. Setting it as a container environment variable at run time has no effect on the browser code. The image therefore carries one fixed API URL, chosen with the `NEXT_PUBLIC_API_URL` build argument. The argument is required: the build fails without it, so an image can never silently call the visitor's own localhost.
+
+The URL is also called from the user's browser, not from the container, so it must be an address the browser can reach.
+
+What this means for Kubernetes is a decision for the deployment phase. Nothing below is implemented:
+
+- One image per environment: build with that environment's public API URL. Simple, but the image is not promotable unchanged from staging to production.
+- One origin: serve the frontend and the API behind the same ingress host (for example the API under `/api`), make the URL relative or empty, and build one image for all environments. This needs a small change in `src/lib/api.ts` and an ingress route, and it avoids CORS.
+
+## Configuration
+
+| Variable | When | Default |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Build time (inlined) | `http://localhost:18000` |
+| `PORT`, `HOSTNAME` | Run time (standalone server) | `3000`, `0.0.0.0` in the image |
