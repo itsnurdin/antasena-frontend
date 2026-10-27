@@ -1,4 +1,12 @@
-import type { CatalogEntry, CatalogFilters, CatalogSummary, Lineage } from "./types";
+import type {
+	CatalogEntry,
+	CatalogFilters,
+	CatalogSummary,
+	JobDetail,
+	JobFilters,
+	JobSummary,
+	Lineage,
+} from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18000";
 
@@ -57,4 +65,15 @@ export const catalogApi = {
 		get<Lineage>(`/api/v1/catalog/tables/${encodeURIComponent(id)}/lineage`, {
 			depth: String(depth),
 		}),
+};
+
+export const jobsApi = {
+	list: (filters: JobFilters = {}) =>
+		get<JobSummary[]>("/api/v1/jobs", {
+			q: filters.q,
+			namespace: filters.namespace,
+			include_example: filters.includeExample,
+		}),
+
+	detail: (id: string) => get<JobDetail>(`/api/v1/jobs/${encodeURIComponent(id)}`),
 };

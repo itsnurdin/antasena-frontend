@@ -30,7 +30,9 @@ function Logo() {
 
 function ThemeToggle() {
 	const { resolvedTheme, setTheme } = useTheme();
+
 	const dark = resolvedTheme === "dark";
+
 	return (
 		<button
 			type="button"
@@ -38,7 +40,12 @@ function ThemeToggle() {
 			aria-label="Switch theme"
 			className="inline-flex size-8 items-center justify-center rounded-md border border-line bg-surface text-ink hover:border-accent"
 		>
-			{dark ? <Sun size={15} /> : <Moon size={15} />}
+			<span className="dark:hidden">
+				<Sun size={15} />
+			</span>
+			<span className="hidden dark:inline-flex">
+				<Moon size={15} />
+			</span>
 		</button>
 	);
 }
