@@ -7,7 +7,9 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 # ---- build ----
-FROM oven/bun:1.3.14 AS build
+# Node, not Bun, runs `next build`: Bun's runtime died with SIGILL (exit 132) on Docker Desktop in
+# the first cold-start test, and the standalone output runs on Node anyway. Bun only installs.
+FROM node:22.20-slim AS build
 WORKDIR /app
 # NEXT_PUBLIC_* is inlined into the client bundle at build time. Changing it needs a rebuild.
 # No default on purpose: a build that forgets it would ship a browser bundle calling the end
@@ -19,7 +21,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN test -n "$NEXT_PUBLIC_API_URL" || (echo "build arg NEXT_PUBLIC_API_URL is required" >&2; exit 1)
 # public/ is empty today and git does not track empty dirs; the runtime stage copies it.
-RUN mkdir -p public && bun run build
+RUN mkdir -p public && npm run build
 
 # ---- runtime: standalone server on plain Node, no package manager ----
 FROM node:22.20-slim AS runtime
