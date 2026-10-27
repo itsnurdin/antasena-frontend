@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, BriefcaseBusiness, Search } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
-
 import { jobsApi } from "@/lib/api";
 
 export function JobsView() {
@@ -124,9 +124,12 @@ export function JobsView() {
 							{filtered.map((job) => (
 								<tr key={job.id} className="border-b border-line last:border-0">
 									<td className="px-4 py-3">
-										<div className="font-mono font-medium text-ink">
+										<Link
+											href={`/jobs/${encodeURIComponent(job.id)}`}
+											className="font-mono font-medium text-ink hover:underline"
+										>
 											{job.id}
-										</div>
+										</Link>
 										<div className="mt-1 text-xs text-muted">
 											{job.owner || "No owner specified"}
 										</div>
