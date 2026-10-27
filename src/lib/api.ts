@@ -2,6 +2,7 @@ import type {
 	CatalogEntry,
 	CatalogFilters,
 	CatalogSummary,
+	JobDetail,
 	JobFilters,
 	JobSummary,
 	Lineage,
@@ -73,4 +74,6 @@ export const jobsApi = {
 			namespace: filters.namespace,
 			include_example: filters.includeExample,
 		}),
+
+	detail: (id: string) => get<JobDetail>(`/api/v1/jobs/${encodeURIComponent(id)}`),
 };

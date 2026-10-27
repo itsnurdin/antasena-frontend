@@ -104,6 +104,14 @@ export interface JobSummary {
 	source_path: string;
 }
 
+export interface JobDetail extends JobSummary {
+	start_date: string | null;
+	preset: string | null;
+	window: Record<string, string>;
+	hooks: string[];
+	example: boolean;
+}
+
 export interface JobFilters {
 	q?: string;
 	namespace?: string;
