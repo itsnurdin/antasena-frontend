@@ -31,7 +31,7 @@ Needs `antasena-backend` reachable (default `http://localhost:18000`).
 
 ## Docker image
 
-`next.config.ts` sets `output: "standalone"`. The multi-stage `Dockerfile` installs with `bun install --frozen-lockfile`, builds with Bun, and runs `node server.js` on `node:22.20-slim` as the non-root uid 10001. It listens on `0.0.0.0:3000` and has a Node-based health check on `/`. The command sets `HOSTNAME=0.0.0.0` itself, because Kubernetes overrides a `HOSTNAME` image variable with the pod name and the standalone server binds to it.
+`next.config.ts` sets `output: "standalone"`. The multi-stage `Dockerfile` installs with `bun install --frozen-lockfile`, builds with Node (`next build`; Bun's runtime crashed with SIGILL in Docker Desktop), and runs `node server.js` on `node:22.20-slim` as the non-root uid 10001. It listens on `0.0.0.0:3000` and has a Node-based health check on `/`. The command sets `HOSTNAME=0.0.0.0` itself, because Kubernetes overrides a `HOSTNAME` image variable with the pod name and the standalone server binds to it.
 
     docker build -t antasena-frontend --build-arg NEXT_PUBLIC_API_URL=http://localhost:18000 .
     docker run --rm -p 3000:3000 antasena-frontend
