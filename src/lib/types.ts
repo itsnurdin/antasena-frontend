@@ -91,3 +91,21 @@ export interface CatalogFilters {
 	federated?: boolean;
 	includeExample?: boolean;
 }
+
+export interface JobSummary {
+	id: string;
+	namespace: string;
+	tier: string;
+	owner: string;
+	task: string;
+	interval: string | null;
+	output: string | null;
+	dependencies: string[];
+	source_path: string;
+}
+
+export interface JobFilters {
+	q?: string;
+	namespace?: string;
+	includeExample?: boolean;
+}
