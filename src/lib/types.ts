@@ -41,6 +41,15 @@ export interface CatalogSummary {
 	producer: string | null;
 }
 
+export interface OpenMetadataTable {
+	id: string;
+	fqn: string;
+	name: string;
+	description: string | null;
+	tags: string[];
+	owners: string[];
+}
+
 export interface CatalogEntry extends CatalogSummary {
 	engine: string | null;
 	order_by: string[];
@@ -56,6 +65,7 @@ export interface CatalogEntry extends CatalogSummary {
 	drift_count: number;
 	upstream: string[];
 	downstream: string[];
+	openmetadata: OpenMetadataTable | null;
 }
 
 export type LineageKind = "table" | "view" | "materialized_view" | "job" | "external" | "unknown";
