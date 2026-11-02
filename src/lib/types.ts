@@ -117,3 +117,18 @@ export interface JobFilters {
 	namespace?: string;
 	includeExample?: boolean;
 }
+
+export interface JobRun {
+	run_id: string;
+	state: string;
+	run_type: string | null;
+	logical_date: string | null;
+	started_at: string | null;
+	ended_at: string | null;
+}
+
+export interface JobRunsResponse {
+	job_id: string;
+	runs: JobRun[];
+	count: number;
+}
