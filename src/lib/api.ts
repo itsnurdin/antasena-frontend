@@ -4,6 +4,7 @@ import type {
 	CatalogSummary,
 	JobDetail,
 	JobFilters,
+	JobRunsResponse,
 	JobSummary,
 	Lineage,
 } from "./types";
@@ -76,4 +77,8 @@ export const jobsApi = {
 		}),
 
 	detail: (id: string) => get<JobDetail>(`/api/v1/jobs/${encodeURIComponent(id)}`),
+	runs: (id: string, limit = 20) =>
+		get<JobRunsResponse>(`/api/v1/jobs/${encodeURIComponent(id)}/runs`, {
+			limit: String(limit),
+		}),
 };
