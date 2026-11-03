@@ -53,3 +53,25 @@ What this means for Kubernetes is a decision for the deployment phase. Nothing b
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | Build time (inlined) | `http://localhost:18000` |
 | `PORT`, `HOSTNAME` | Run time (standalone server) | `3000`, `0.0.0.0` in the image |
+
+## Ontology and enhanced catalog
+
+The catalog now has Overview, Columns, Lineage, ERD (Ontology), Quality, Drift, Governance,
+Usage and Access tabs. Existing search, tier, PII, federated and example filters remain.
+Tabs support arrow keys, Home and End. Ontology nodes are keyboard-selectable buttons;
+wide graphs and tables scroll horizontally on small screens.
+
+`/ontology?domain=facility&entity=facility.Site` selects a declared domain/entity.
+Canonical and representation links open `/catalog?table=database.table`; the ERD links back
+to the ontology. Business relationships remain distinct from transformation lineage.
+Only Durin-validated edges are drawn; unresolved declarations stay visible in the table.
+
+The UI consumes the backend's additive typed metadata endpoints through `metadataApi`.
+There are no ontology definitions or compiler rules embedded in the application. Fixtures
+exist only in tests. Missing definitions, compiler support, API errors and invalid metadata
+have explicit states. Quality results, usage and access integrations remain not configured;
+quality checks and freshness SLAs, when declared, describe intent rather than measurements.
+The backend needs an ontology-capable Durin connector; see its `docs/ontology-api.md`.
+
+Validation uses `bun run check`, `bun run typecheck` and `bun run test --maxWorkers=1`.
+These commands do not start Docker or the full development stack.

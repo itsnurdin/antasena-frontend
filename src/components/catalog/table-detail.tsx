@@ -1,18 +1,24 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
 import { DriftTag, Tag, TierTag } from "./badges";
 import { LineageGraph } from "./lineage-graph";
+import { CatalogMetadataTab, OverviewTab } from "./metadata-tabs";
 
 const TABS = [
+	["overview", "Overview"],
 	["columns", "Columns"],
 	["lineage", "Lineage"],
+	["erd", "ERD (Ontology)"],
+	["quality", "Quality"],
 	["drift", "Drift"],
 	["governance", "Governance"],
+	["usage", "Usage"],
+	["access", "Access"],
 ] as const;
 type TabId = (typeof TABS)[number][0];
 
@@ -175,8 +181,9 @@ export function TableDetail({
 	onOpen: (id: string) => void;
 	initialTab?: string | null;
 }) {
+	const tabsId = useId();
 	const [tab, setTab] = useState<TabId>(
-		TABS.some(([key]) => key === initialTab) ? (initialTab as TabId) : "columns",
+		TABS.some(([key]) => key === initialTab) ? (initialTab as TabId) : "overview",
 	);
 	const query = useQuery({ queryKey: ["table", id], queryFn: () => catalogApi.table(id) });
 
@@ -205,13 +212,39 @@ export function TableDetail({
 					{entry.engine ? <Tag>{entry.engine}</Tag> : null}
 				</div>
 			</header>
-			<div role="tablist" className="flex gap-0.5 overflow-x-auto border-b border-line px-2">
+			<div
+				role="tablist"
+				aria-label="Dataset details"
+				className="flex gap-0.5 overflow-x-auto border-b border-line px-2"
+			>
 				{TABS.map(([tabId, label]) => (
 					<button
 						key={tabId}
 						type="button"
 						role="tab"
 						aria-selected={tab === tabId}
+						id={`${tabsId}-${tabId}`}
+						aria-controls={`${tabsId}-panel`}
+						tabIndex={tab === tabId ? 0 : -1}
+						onKeyDown={(event) => {
+							const index = TABS.findIndex(([key]) => key === tab);
+							const next =
+								event.key === "ArrowRight"
+									? (index + 1) % TABS.length
+									: event.key === "ArrowLeft"
+										? (index + TABS.length - 1) % TABS.length
+										: event.key === "Home"
+											? 0
+											: event.key === "End"
+												? TABS.length - 1
+												: null;
+							if (next === null) return;
+							event.preventDefault();
+							setTab(TABS[next][0]);
+							event.currentTarget.parentElement
+								?.querySelectorAll<HTMLButtonElement>("[role=tab]")
+								[next]?.focus();
+						}}
 						onClick={() => setTab(tabId)}
 						className={`whitespace-nowrap border-b-2 px-3 py-2.5 ${
 							tab === tabId
@@ -224,7 +257,16 @@ export function TableDetail({
 					</button>
 				))}
 			</div>
-			<div className="p-4">
+			<div
+				className="p-4"
+				role="tabpanel"
+				id={`${tabsId}-panel`}
+				aria-labelledby={`${tabsId}-${tab}`}
+			>
+				{tab === "overview" ? <OverviewTab entry={entry} /> : null}
+				{(["erd", "quality", "usage", "access"] as const).map((key) =>
+					tab === key ? <CatalogMetadataTab key={key} id={entry.id} tab={key} /> : null,
+				)}
 				{tab === "columns" ? <ColumnsTab entry={entry} /> : null}
 				{tab === "lineage" ? <LineageTab id={entry.id} onOpen={onOpen} /> : null}
 				{tab === "drift" ? <DriftTab entry={entry} /> : null}
