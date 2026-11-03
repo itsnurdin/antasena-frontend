@@ -75,3 +75,8 @@ The backend needs an ontology-capable Durin connector; see its `docs/ontology-ap
 
 Validation uses `bun run check`, `bun run typecheck` and `bun run test --maxWorkers=1`.
 These commands do not start Docker or the full development stack.
+
+`/glossary?term=business.incident` provides searchable declared terms, synonyms, definitions
+and linked datasets. `/products` groups declared product assets and consumers with domain
+ownership and stewardship. Both are read-only views over the same normalized metadata;
+proposal workflows, approvals and product authoring are deferred.

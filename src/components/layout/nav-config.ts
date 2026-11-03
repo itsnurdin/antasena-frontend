@@ -47,8 +47,8 @@ export const NAV_GROUPS: NavGroup[] = [
 		items: [
 			{ label: "Data catalog", href: "/catalog", icon: Database, ready: true },
 			{ label: "Ontology", href: "/ontology", icon: Network, ready: true },
-			{ label: "Glossary", href: "/glossary", icon: BookOpen, ready: false },
-			{ label: "Domains & products", href: "/products", icon: LayoutGrid, ready: false },
+			{ label: "Glossary", href: "/glossary", icon: BookOpen, ready: true },
+			{ label: "Domains & products", href: "/products", icon: LayoutGrid, ready: true },
 		],
 	},
 	{
