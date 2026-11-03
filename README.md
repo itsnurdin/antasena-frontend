@@ -80,3 +80,21 @@ These commands do not start Docker or the full development stack.
 and linked datasets. `/products` groups declared product assets and consumers with domain
 ownership and stewardship. Both are read-only views over the same normalized metadata;
 proposal workflows, approvals and product authoring are deferred.
+
+### Durin connector and optional OpenMetadata enrichment
+
+The paired backend now installs a commit-pinned Durin compiler dependency and accepts a
+read-only Morax checkout without a PYTHONPATH override. Runtime pages use only backend APIs;
+no mock data is loaded by application code. Current Morax has no approved ontology or glossary
+declarations, so populated semantic views remain fixture-validated; the real checkout correctly
+reports not configured. See the backend's `docs/ontology-api.md` for source and deployment setup.
+
+The earlier OpenMetadata catalog UI is reconciled into Governance alongside Morax fields.
+`openmetadata` is optional/nullable for compatibility with older API responses. Remote descriptions,
+owners and tags are displayed separately and never replace Morax ontology definitions or joins.
+The backend remote adapter is disabled by default, GET-only and independently failure-tolerant.
+
+Production build verified with `node --max-old-space-size=1536 node_modules/next/dist/bin/next
+build --webpack`; `experimental.cpus: 1` bounds build workers. This does not run Docker or the
+application stack. A successful build does not establish live metadata-service connectivity or
+mobile-browser validation.

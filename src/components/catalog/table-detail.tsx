@@ -140,29 +140,81 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 }
 
 function GovernanceTab({ entry }: { entry: CatalogEntry }) {
+	const metadata = entry.openmetadata;
+
 	return (
-		<div className="flex flex-col gap-3">
-			<KeyValues
-				rows={[
-					["Owner", entry.owner || "-"],
-					["Namespace", entry.namespace],
-					["Classification", entry.pii_classification ?? "not stated"],
-					["PII rationale", entry.pii_rationale ?? "-"],
-					["Retention (TTL)", entry.ttl_rule ?? "none declared"],
-					["TTL rationale", entry.ttl_rationale ?? "-"],
-					[
-						"Provenance",
-						entry.federated ? "Federated (spreadsheet or manual)" : "Recorded system",
-					],
-					["Produced by", entry.producer ?? "no job in the specs writes this table"],
-					[
-						"Spec file",
-						<code key="p" className="font-mono text-[12px]">
-							{entry.source_path}
-						</code>,
-					],
-				]}
-			/>
+		<div className="flex flex-col gap-4">
+			<div>
+				<h3 className="mb-2 text-sm font-semibold text-ink">Morax Governance</h3>
+
+				<KeyValues
+					rows={[
+						["Owner", entry.owner || "-"],
+						["Namespace", entry.namespace],
+						["Classification", entry.pii_classification ?? "not stated"],
+						["PII rationale", entry.pii_rationale ?? "-"],
+						["Retention (TTL)", entry.ttl_rule ?? "none declared"],
+						["TTL rationale", entry.ttl_rationale ?? "-"],
+						[
+							"Provenance",
+							entry.federated
+								? "Federated (spreadsheet or manual)"
+								: "Recorded system",
+						],
+						["Produced by", entry.producer ?? "no job in the specs writes this table"],
+						[
+							"Spec file",
+							<code key="p" className="font-mono text-[12px]">
+								{entry.source_path}
+							</code>,
+						],
+					]}
+				/>
+			</div>
+
+			<div>
+				<h3 className="mb-2 text-sm font-semibold text-ink">OpenMetadata</h3>
+
+				{metadata ? (
+					<KeyValues
+						rows={[
+							["Description", metadata.description || "-"],
+							[
+								"Owners",
+								metadata.owners.length
+									? metadata.owners.join(", ")
+									: "Not assigned",
+							],
+							[
+								"Tags",
+								metadata.tags.length ? (
+									<div key="metadata-tags" className="flex flex-wrap gap-1.5">
+										{metadata.tags.map((tag) => (
+											<Tag key={tag} tone="info">
+												{tag}
+											</Tag>
+										))}
+									</div>
+								) : (
+									"No tags assigned"
+								),
+							],
+							[
+								"Fully qualified name",
+								<code key="fqn" className="break-all font-mono text-[12px]">
+									{metadata.fqn}
+								</code>,
+							],
+						]}
+					/>
+				) : (
+					<div className="rounded-md border border-line bg-surface px-3 py-3 text-sm text-muted">
+						OpenMetadata information is not available for this table. The catalog
+						continues to use Morax specifications.
+					</div>
+				)}
+			</div>
+
 			{entry.query ? (
 				<pre className="overflow-x-auto rounded-md bg-code-bg p-3 font-mono text-[12px] text-code-ink">
 					{entry.query}
@@ -207,6 +259,11 @@ export function TableDetail({
 					{entry.federated ? <Tag tone="info">federated</Tag> : null}
 					{entry.has_pii ? <Tag tone="warn">PII</Tag> : null}
 					{entry.example ? <Tag>example</Tag> : null}
+					{entry.openmetadata?.tags.map((tag) => (
+						<Tag key={tag} tone="info">
+							{tag}
+						</Tag>
+					))}
 					<Tag>{formatCount(entry.live.rows)} rows</Tag>
 					<Tag>{formatBytes(entry.live.bytes)}</Tag>
 					{entry.engine ? <Tag>{entry.engine}</Tag> : null}

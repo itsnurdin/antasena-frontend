@@ -41,7 +41,17 @@ export interface CatalogSummary {
 	producer: string | null;
 }
 
+export interface OpenMetadataTable {
+	id: string;
+	fqn: string;
+	name: string;
+	description: string | null;
+	tags: string[];
+	owners: string[];
+}
+
 export interface CatalogEntry extends CatalogSummary {
+	openmetadata?: OpenMetadataTable | null;
 	engine: string | null;
 	order_by: string[];
 	partition_by: string | null;
