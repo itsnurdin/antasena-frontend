@@ -1,5 +1,6 @@
 import {
 	Activity,
+	BookOpen,
 	BookOpenCheck,
 	Boxes,
 	Database,
@@ -12,6 +13,7 @@ import {
 	ListChecks,
 	Lock,
 	type LucideIcon,
+	Network,
 	PlayCircle,
 	Plus,
 	Settings,
@@ -38,7 +40,15 @@ export const NAV_GROUPS: NavGroup[] = [
 		items: [
 			{ label: "Home", href: "/home", icon: Home, ready: false },
 			{ label: "Overview", href: "/overview", icon: LayoutGrid, ready: false },
+		],
+	},
+	{
+		label: "CATALOG",
+		items: [
 			{ label: "Data catalog", href: "/catalog", icon: Database, ready: true },
+			{ label: "Ontology", href: "/ontology", icon: Network, ready: true },
+			{ label: "Glossary", href: "/glossary", icon: BookOpen, ready: false },
+			{ label: "Domains & products", href: "/products", icon: LayoutGrid, ready: false },
 		],
 	},
 	{
