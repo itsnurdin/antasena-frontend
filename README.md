@@ -98,3 +98,23 @@ Production build verified with `node --max-old-space-size=1536 node_modules/next
 build --webpack`; `experimental.cpus: 1` bounds build workers. This does not run Docker or the
 application stack. A successful build does not establish live metadata-service connectivity or
 mobile-browser validation.
+
+
+### Coordinated Facility end-to-end verification
+
+The actual Morax pilot declaration is now rendered through a running local FastAPI service and
+this production-built Next application, rather than a mocked browser API. `review_status` is an
+optional additive API field; current unapproved metadata is explicitly labeled draft. Missing
+entity kind is labeled not declared, rather than assuming a concept/fact classification. Composite
+keys wrap within graph nodes. `src/test/facility-metadata.json` is a test-only captured normalized
+response from the real declaration; application pages never import it.
+
+Use the paired backend runbook `docs/facility-read-only-demo.md` and current feature-branch lockfile.
+The explicit demo factory disables catalog live enrichment; no ClickHouse/OpenMetadata/Docker
+service is needed. It reads the actual Morax checkout. The local inventory service used to test
+GET-only comparison is separately labeled fixture inventory, not a real OpenMetadata deployment.
+
+Basic responsive checks used a 390px iframe and keyboard tab navigation; real devices and a full
+accessibility audit remain outstanding. Domain-owner approval, real resource readiness and live
+metadata-service version/identity/auth validation are still required. No joins, alternate
+representations, terms or products are manufactured to make the demonstration look populated.

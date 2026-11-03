@@ -1,0 +1,77 @@
+{
+	"ontology": {
+		"review_status": "draft",
+		"status": "available",
+		"source": "morax \u2192 Durin compiler",
+		"message": null,
+		"diagnostics": [],
+		"domains": [
+			{
+				"id": "facility",
+				"description": "Weekly PUE input records declared by the existing Facility resource specification.",
+				"owner": null,
+				"steward": null,
+				"source_path": "resources/_ontology/facility.yaml"
+			}
+		],
+		"entities": [
+			{
+				"review_status": "draft",
+				"id": "facility.PueWeekly",
+				"name": "PueWeekly",
+				"domain": "facility",
+				"kind": null,
+				"description": null,
+				"canonical_table": "facility_silver.federated_pue_weekly",
+				"key": ["building", "level", "week_start", "week_end"],
+				"grain": "one row per (building, level, week_start, week_end) that holds real information",
+				"state": "declared",
+				"representations": []
+			}
+		],
+		"relationships": [],
+		"products": []
+	},
+	"dataset": {
+		"review_status": "draft",
+		"status": "available",
+		"source": "morax \u2192 Durin compiler",
+		"message": null,
+		"diagnostics": [],
+		"table_id": "facility_silver.federated_pue_weekly",
+		"domain": "facility",
+		"steward": null,
+		"entities": [
+			{
+				"review_status": "draft",
+				"id": "facility.PueWeekly",
+				"name": "PueWeekly",
+				"domain": "facility",
+				"kind": null,
+				"description": null,
+				"canonical_table": "facility_silver.federated_pue_weekly",
+				"key": ["building", "level", "week_start", "week_end"],
+				"grain": "one row per (building, level, week_start, week_end) that holds real information",
+				"state": "declared",
+				"representations": []
+			}
+		],
+		"related_entities": [],
+		"relationships": [],
+		"products": [],
+		"glossary_terms": [],
+		"contract": null,
+		"quality": {
+			"status": "not_configured",
+			"message": "Quality execution results are not connected. Declared rules are not test results."
+		},
+		"usage": {
+			"status": "not_configured",
+			"message": "Query usage and popularity metrics are not connected."
+		},
+		"access": {
+			"status": "not_configured",
+			"message": "Declared RBAC and enforced ClickHouse grants are not connected."
+		}
+	}
+}

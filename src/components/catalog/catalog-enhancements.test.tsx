@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { catalogApi, metadataApi } from "@/lib/api";
+import type { DatasetMetadata } from "@/lib/metadata-types";
+import facilityMetadata from "@/test/facility-metadata.json";
 import { datasetFixture, tableFixture } from "@/test/metadata-fixtures";
 import { CatalogView } from "./catalog-view";
 import { TableDetail } from "./table-detail";
@@ -117,4 +119,12 @@ it("shows empty and error catalog states", async () => {
 	vi.mocked(catalogApi.list).mockRejectedValue(new Error("unreachable"));
 	view(<CatalogView />);
 	expect(await screen.findByText(/Could not reach the Antasena API/)).toBeTruthy();
+});
+
+it("labels actual Facility dataset metadata draft and keeps its missing joins empty", async () => {
+	vi.mocked(metadataApi.dataset).mockResolvedValue(facilityMetadata.dataset as DatasetMetadata);
+	view(<TableDetail id={tableFixture.id} onOpen={vi.fn()} initialTab="erd" />);
+	expect(await screen.findByText("Draft metadata · awaiting domain-owner approval")).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Select entity PueWeekly" })).toBeTruthy();
+	expect(screen.queryByText("site_code = site_code")).toBeNull();
 });

@@ -1,5 +1,6 @@
 export type MetadataState = "available" | "not_configured" | "unavailable" | "invalid";
 export interface MetadataStatus {
+	review_status?: "draft" | "unverified";
 	status: MetadataState;
 	source: string;
 	message: string | null;
@@ -12,6 +13,7 @@ export interface Representation {
 	canonical: boolean;
 }
 export interface OntologyEntity {
+	review_status?: "draft" | "unverified";
 	id: string;
 	name: string;
 	domain: string;
