@@ -1,0 +1,135 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+
+import { catalogApi } from "@/lib/api";
+import type { CatalogEntry } from "@/lib/types";
+import { TableDetail } from "./table-detail";
+
+vi.mock("@/lib/api", () => ({
+	metadataApi: {
+		dataset: vi.fn().mockResolvedValue({
+			status: "not_configured",
+			diagnostics: [],
+			entities: [],
+			products: [],
+			glossary_terms: [],
+			relationships: [],
+			related_entities: [],
+		}),
+	},
+	catalogApi: {
+		table: vi.fn(),
+		lineage: vi.fn(),
+	},
+}));
+
+const baseEntry: CatalogEntry = {
+	id: "facility_silver.water_usage",
+	database: "facility_silver",
+	name: "water_usage",
+	kind: "table",
+	namespace: "facility",
+	tier: "silver",
+	owner: "facility-team",
+	description: "Description from Morax",
+	federated: false,
+	has_pii: false,
+	example: false,
+	column_count: 0,
+	rows: null,
+	producer: null,
+	engine: null,
+	order_by: [],
+	partition_by: null,
+	ttl_rule: null,
+	ttl_rationale: null,
+	pii_classification: null,
+	pii_rationale: null,
+	query: null,
+	source_path: "resources/facility/water_usage.yaml",
+	columns: [],
+	live: {
+		exists: false,
+		rows: null,
+		bytes: null,
+		engine: null,
+		modified_at: null,
+	},
+	drift_count: 0,
+	upstream: [],
+	downstream: [],
+	openmetadata: null,
+};
+
+function renderTable(entry: CatalogEntry) {
+	vi.mocked(catalogApi.table).mockResolvedValue(entry);
+
+	const queryClient = new QueryClient({
+		defaultOptions: {
+			queries: { retry: false },
+		},
+	});
+
+	return render(
+		<QueryClientProvider client={queryClient}>
+			<TableDetail id={entry.id} onOpen={vi.fn()} />
+		</QueryClientProvider>,
+	);
+}
+
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+});
+
+it("shows OpenMetadata descriptions, owners, and tags", async () => {
+	renderTable({
+		...baseEntry,
+		openmetadata: {
+			id: "metadata-123",
+			fqn: "clickhouse.default.facility_silver.water_usage",
+			name: "water_usage",
+			description: "Description from OpenMetadata",
+			owners: ["data-team"],
+			tags: ["Classification.Internal"],
+		},
+	});
+
+	fireEvent.click(await screen.findByRole("tab", { name: "Governance" }));
+
+	expect(await screen.findByText("Description from OpenMetadata")).toBeTruthy();
+	expect(screen.getByText("data-team")).toBeTruthy();
+	expect(screen.getAllByText("Classification.Internal").length).toBeGreaterThan(0);
+});
+
+it("works when OpenMetadata is unavailable", async () => {
+	renderTable(baseEntry);
+
+	fireEvent.click(await screen.findByRole("tab", { name: "Governance" }));
+
+	expect(await screen.findByText(/OpenMetadata information is not available/)).toBeTruthy();
+
+	expect(screen.getByText("facility-team")).toBeTruthy();
+});
+
+it("preserves Morax ownership and descriptions", async () => {
+	renderTable({
+		...baseEntry,
+		openmetadata: {
+			id: "metadata-123",
+			fqn: "clickhouse.default.facility_silver.water_usage",
+			name: "water_usage",
+			description: "Description from OpenMetadata",
+			owners: ["data-team"],
+			tags: [],
+		},
+	});
+
+	expect((await screen.findAllByText("Description from Morax")).length).toBeGreaterThan(0);
+
+	fireEvent.click(screen.getByRole("tab", { name: "Governance" }));
+
+	expect(screen.getByText("facility-team")).toBeTruthy();
+	expect(screen.getByText("data-team")).toBeTruthy();
+});
