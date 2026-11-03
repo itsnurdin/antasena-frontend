@@ -1,3 +1,4 @@
+import type { DatasetMetadata, GlossaryResponse, OntologyResponse } from "./metadata-types";
 import type {
 	CatalogEntry,
 	CatalogFilters,
@@ -81,4 +82,11 @@ export const jobsApi = {
 		get<JobRunsResponse>(`/api/v1/jobs/${encodeURIComponent(id)}/runs`, {
 			limit: String(limit),
 		}),
+};
+
+export const metadataApi = {
+	ontology: (domain?: string) => get<OntologyResponse>("/api/v1/metadata/ontology", { domain }),
+	dataset: (id: string) =>
+		get<DatasetMetadata>(`/api/v1/catalog/tables/${encodeURIComponent(id)}/metadata`),
+	glossary: () => get<GlossaryResponse>("/api/v1/metadata/glossary"),
 };
