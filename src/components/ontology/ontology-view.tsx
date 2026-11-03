@@ -156,7 +156,7 @@ export function OntologyView() {
 																{e.name}
 															</Link>
 															<p className="mt-1 text-muted">
-																{e.kind ?? "concept"}{" "}
+																{e.kind ?? "kind not declared"}{" "}
 																{e.state === "unresolved" && (
 																	<Tag tone="warn">
 																		Unresolved

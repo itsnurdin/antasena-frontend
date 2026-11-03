@@ -92,10 +92,10 @@ export function EntityGraph({
 								className={`flex h-[100px] w-full flex-col gap-1 rounded-md border px-3 py-2.5 text-left hover:border-hl ${selected === e.id ? "border-hl bg-accent-soft" : "border-line bg-surface"}`}
 							>
 								<span className="text-[10px] font-mono uppercase tracking-widest text-muted">
-									{e.domain} · {e.kind ?? "concept"}
+									{e.domain} · {e.kind ?? "kind not declared"}
 								</span>
 								<b className="text-[15px]">{e.name}</b>
-								<span className="truncate w-full font-mono text-[11px] text-muted">
+								<span className="w-full font-mono text-[11px] leading-tight text-muted">
 									{e.canonical_table
 										? `key: ${e.key.join(", ") || "unresolved"}`
 										: "Canonical table not declared"}

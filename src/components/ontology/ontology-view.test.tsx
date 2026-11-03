@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { metadataApi } from "@/lib/api";
+import type { OntologyResponse } from "@/lib/metadata-types";
+import facilityMetadata from "@/test/facility-metadata.json";
 import { ontologyFixture } from "@/test/metadata-fixtures";
 import { EntityGraph } from "./entity-graph";
 import { OntologyView } from "./ontology-view";
@@ -103,4 +105,20 @@ it("does not draw undeclared relationships", () => {
 	);
 	expect(screen.queryByText("at_site")).toBeNull();
 	expect(screen.getAllByRole("button")).toHaveLength(2);
+});
+
+it("renders the actual draft Facility response without invented relationships", async () => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue(
+		facilityMetadata.ontology as OntologyResponse,
+	);
+	view();
+	expect(await screen.findByRole("button", { name: "Select entity PueWeekly" })).toBeTruthy();
+	expect(screen.getByText("Draft metadata · awaiting domain-owner approval")).toBeTruthy();
+	expect(screen.getAllByText(/building, level, week_start, week_end/).length).toBeGreaterThan(0);
+	expect(
+		screen
+			.getByRole("link", { name: "facility_silver.federated_pue_weekly" })
+			.getAttribute("href"),
+	).toContain("/catalog?table=facility_silver.federated_pue_weekly");
+	expect(screen.queryByRole("table", { name: "Declared ontology relationships" })).toBeNull();
 });

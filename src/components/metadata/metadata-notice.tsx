@@ -1,12 +1,20 @@
 import type { MetadataStatus } from "@/lib/metadata-types";
 
 export function MetadataNotice({ data }: { data: MetadataStatus }) {
-	if (data.status === "available" && !data.message) return null;
+	const draft = data.review_status === "draft";
+	if (data.status === "available" && !data.message && !draft) return null;
 	return (
 		<div
 			className={`rounded-md border p-3 text-[12.5px] ${data.status === "invalid" ? "border-warn bg-warn-soft text-warn" : "border-line bg-surface2 text-muted"}`}
 		>
-			<output className="block">{data.message ?? "Metadata is not available."}</output>
+			{draft && (
+				<output className="block font-semibold">
+					Draft metadata · awaiting domain-owner approval
+				</output>
+			)}
+			{(data.message || data.status !== "available") && (
+				<output className="block">{data.message ?? "Metadata is not available."}</output>
+			)}
 			{data.diagnostics.length > 0 && (
 				<details className="mt-2">
 					<summary className="cursor-pointer">
