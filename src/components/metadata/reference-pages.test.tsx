@@ -1,0 +1,77 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { metadataApi } from "@/lib/api";
+import { ontologyFixture } from "@/test/metadata-fixtures";
+import { GlossaryView } from "./glossary-view";
+import { ProductsView } from "./products-view";
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("@/lib/api", () => ({ metadataApi: { ontology: vi.fn(), glossary: vi.fn() } }));
+function view(ui: React.ReactNode) {
+	const c = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+	return render(<QueryClientProvider client={c}>{ui}</QueryClientProvider>);
+}
+beforeEach(() => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue(ontologyFixture);
+	vi.mocked(metadataApi.glossary).mockResolvedValue({
+		status: "available",
+		source: "Durin compiler",
+		message: null,
+		diagnostics: [],
+		terms: [
+			{
+				id: "business.incident",
+				name: "Incident",
+				definition: "A declared operational event",
+				domain: "proactive",
+				owner: "operations-team",
+				entity: "Incident",
+				unit: null,
+				formula: null,
+				synonyms: ["Outage"],
+				related: [],
+				tables: ["proactive_silver.incident"],
+			},
+		],
+	});
+});
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+});
+it("shows real term definitions and links their referenced datasets", async () => {
+	view(<GlossaryView />);
+	expect(await screen.findByText("A declared operational event")).toBeTruthy();
+	expect(
+		screen.getByRole("link", { name: "proactive_silver.incident" }).getAttribute("href"),
+	).toContain("/catalog?table=");
+	fireEvent.change(screen.getByLabelText("Search glossary"), { target: { value: "Outage" } });
+	expect(screen.getByText("Incident", { selector: "b" })).toBeTruthy();
+	fireEvent.change(screen.getByLabelText("Search glossary"), { target: { value: "unknown" } });
+	expect(screen.getByText(/No business terms match/)).toBeTruthy();
+});
+it("shows domain ownership and product assets without manufactured metrics", async () => {
+	view(<ProductsView />);
+	expect(await screen.findByText("Incident analytics")).toBeTruthy();
+	expect(screen.getByRole("link", { name: "proactive_gold.detail_incident" })).toBeTruthy();
+	expect(screen.getByText("External consumers: none declared")).toBeTruthy();
+});
+it("handles unconfigured reference metadata", async () => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		status: "not_configured",
+		message: "Not configured",
+		domains: [],
+		entities: [],
+		relationships: [],
+		products: [],
+	});
+	view(<ProductsView />);
+	expect(await screen.findByText("No domains declared")).toBeTruthy();
+});
+it("handles a glossary API failure", async () => {
+	vi.mocked(metadataApi.glossary).mockRejectedValue(new Error("offline"));
+	view(<GlossaryView />);
+	expect(await screen.findByText("Glossary unavailable")).toBeTruthy();
+});
