@@ -1,0 +1,35 @@
+import type { MetadataStatus } from "@/lib/metadata-types";
+
+export function MetadataNotice({ data }: { data: MetadataStatus }) {
+	if (data.status === "available" && !data.message) return null;
+	return (
+		<div
+			className={`rounded-md border p-3 text-[12.5px] ${data.status === "invalid" ? "border-warn bg-warn-soft text-warn" : "border-line bg-surface2 text-muted"}`}
+		>
+			<output className="block">{data.message ?? "Metadata is not available."}</output>
+			{data.diagnostics.length > 0 && (
+				<details className="mt-2">
+					<summary className="cursor-pointer">
+						Validation diagnostics ({data.diagnostics.length})
+					</summary>
+					<ul className="mt-2 space-y-1">
+						{data.diagnostics.map((d, index) => (
+							<li key={`${d.path}:${index}`}>
+								<code>{d.path}</code>: {d.message}
+							</li>
+						))}
+					</ul>
+				</details>
+			)}
+		</div>
+	);
+}
+
+export function Unavailable({ title, message }: { title: string; message: string }) {
+	return (
+		<div className="rounded-md border border-dashed border-line bg-surface2 p-5">
+			<p className="font-semibold">{title}</p>
+			<output className="block mt-1 max-w-[65ch] text-muted">{message}</output>
+		</div>
+	);
+}
