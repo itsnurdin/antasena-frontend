@@ -1,14 +1,19 @@
+import type { DatasetMetadata, GlossaryResponse, OntologyResponse } from "./metadata-types";
 import type {
 	CatalogEntry,
 	CatalogFilters,
 	CatalogSummary,
 	JobDetail,
 	JobFilters,
+	JobRunsResponse,
 	JobSummary,
 	Lineage,
 } from "./types";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18000";
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18000").replace(
+	/\/+$/,
+	"",
+);
 
 export class ApiError extends Error {
 	constructor(
@@ -35,6 +40,8 @@ export function buildQuery(params: Params): string {
 async function get<T>(path: string, params: Params = {}): Promise<T> {
 	const response = await fetch(`${API_URL}${path}${buildQuery(params)}`, {
 		headers: { Accept: "application/json" },
+		credentials: "include",
+		cache: "no-store",
 	});
 	if (!response.ok) {
 		let detail = response.statusText;
@@ -76,4 +83,15 @@ export const jobsApi = {
 		}),
 
 	detail: (id: string) => get<JobDetail>(`/api/v1/jobs/${encodeURIComponent(id)}`),
+	runs: (id: string, limit = 20) =>
+		get<JobRunsResponse>(`/api/v1/jobs/${encodeURIComponent(id)}/runs`, {
+			limit: String(limit),
+		}),
+};
+
+export const metadataApi = {
+	ontology: (domain?: string) => get<OntologyResponse>("/api/v1/metadata/ontology", { domain }),
+	dataset: (id: string) =>
+		get<DatasetMetadata>(`/api/v1/catalog/tables/${encodeURIComponent(id)}/metadata`),
+	glossary: () => get<GlossaryResponse>("/api/v1/metadata/glossary"),
 };

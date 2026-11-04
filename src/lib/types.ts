@@ -33,15 +33,25 @@ export interface CatalogSummary {
 	tier: string;
 	owner: string;
 	description: string;
-	federated: boolean;
-	has_pii: boolean;
-	example: boolean;
+	federated: boolean | null;
+	has_pii: boolean | null;
+	example: boolean | null;
 	column_count: number;
 	rows: number | null;
 	producer: string | null;
 }
 
+export interface OpenMetadataTable {
+	id: string;
+	fqn: string;
+	name: string;
+	description: string | null;
+	tags: string[];
+	owners: string[];
+}
+
 export interface CatalogEntry extends CatalogSummary {
+	openmetadata?: OpenMetadataTable | null;
 	engine: string | null;
 	order_by: string[];
 	partition_by: string | null;
@@ -109,11 +119,26 @@ export interface JobDetail extends JobSummary {
 	preset: string | null;
 	window: Record<string, string>;
 	hooks: string[];
-	example: boolean;
+	example: boolean | null;
 }
 
 export interface JobFilters {
 	q?: string;
 	namespace?: string;
 	includeExample?: boolean;
+}
+
+export interface JobRun {
+	run_id: string;
+	state: string;
+	run_type: string | null;
+	logical_date: string | null;
+	started_at: string | null;
+	ended_at: string | null;
+}
+
+export interface JobRunsResponse {
+	job_id: string;
+	runs: JobRun[];
+	count: number;
 }

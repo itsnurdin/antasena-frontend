@@ -1,18 +1,24 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
 import { DriftTag, Tag, TierTag } from "./badges";
 import { LineageGraph } from "./lineage-graph";
+import { CatalogMetadataTab, OverviewTab } from "./metadata-tabs";
 
 const TABS = [
+	["overview", "Overview"],
 	["columns", "Columns"],
 	["lineage", "Lineage"],
+	["erd", "ERD (Ontology)"],
+	["quality", "Quality"],
 	["drift", "Drift"],
 	["governance", "Governance"],
+	["usage", "Usage"],
+	["access", "Access"],
 ] as const;
 type TabId = (typeof TABS)[number][0];
 
@@ -71,7 +77,7 @@ function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) => void }
 		<div className="flex flex-col gap-2">
 			{lineage.edges.length === 0 ? (
 				<p className="text-muted">
-					No upstream or downstream tables were found in the specs.
+					No upstream or downstream edges are available from this metadata source.
 				</p>
 			) : (
 				<LineageGraph lineage={lineage} onOpen={onOpen} />
@@ -85,8 +91,8 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 	if (!entry.live.exists) {
 		return (
 			<p className="text-muted">
-				This table was not found in the connected ClickHouse, so the spec could not be
-				compared.
+				Live column comparison is unavailable; physical table existence has not been
+				verified.
 			</p>
 		);
 	}
@@ -95,8 +101,11 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 			<div>
 				{entry.drift_count ? (
 					<Tag tone="warn">{entry.drift_count} difference(s)</Tag>
+				) : entry.columns.length > 0 &&
+					entry.columns.every((column) => column.drift === "ok") ? (
+					<Tag tone="ok">Declared columns match ClickHouse</Tag>
 				) : (
-					<Tag tone="ok">spec and ClickHouse match</Tag>
+					<Tag>Column comparison incomplete</Tag>
 				)}
 			</div>
 			<table className="w-full border-collapse">
@@ -134,29 +143,85 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 }
 
 function GovernanceTab({ entry }: { entry: CatalogEntry }) {
+	const metadata = entry.openmetadata;
+
 	return (
-		<div className="flex flex-col gap-3">
-			<KeyValues
-				rows={[
-					["Owner", entry.owner || "-"],
-					["Namespace", entry.namespace],
-					["Classification", entry.pii_classification ?? "not stated"],
-					["PII rationale", entry.pii_rationale ?? "-"],
-					["Retention (TTL)", entry.ttl_rule ?? "none declared"],
-					["TTL rationale", entry.ttl_rationale ?? "-"],
-					[
-						"Provenance",
-						entry.federated ? "Federated (spreadsheet or manual)" : "Recorded system",
-					],
-					["Produced by", entry.producer ?? "no job in the specs writes this table"],
-					[
-						"Spec file",
-						<code key="p" className="font-mono text-[12px]">
-							{entry.source_path}
-						</code>,
-					],
-				]}
-			/>
+		<div className="flex flex-col gap-4">
+			<div>
+				<h3 className="mb-2 text-sm font-semibold text-ink">Morax Governance</h3>
+
+				<KeyValues
+					rows={[
+						["Owner", entry.owner || "-"],
+						["Namespace", entry.namespace],
+						["Classification", entry.pii_classification ?? "not stated"],
+						["PII rationale", entry.pii_rationale ?? "-"],
+						["Retention (TTL)", entry.ttl_rule ?? "none declared"],
+						["TTL rationale", entry.ttl_rationale ?? "-"],
+						[
+							"Provenance",
+							entry.federated === null
+								? "Not declared"
+								: entry.federated
+									? "Federated (spreadsheet or manual)"
+									: "Recorded system",
+						],
+						["Produced by", entry.producer ?? "No producer mapping supplied"],
+						[
+							entry.source_path.startsWith("metadata-service:")
+								? "Metadata source"
+								: "Spec file",
+							<code key="p" className="font-mono text-[12px]">
+								{entry.source_path}
+							</code>,
+						],
+					]}
+				/>
+			</div>
+
+			<div>
+				<h3 className="mb-2 text-sm font-semibold text-ink">OpenMetadata</h3>
+
+				{metadata ? (
+					<KeyValues
+						rows={[
+							["Description", metadata.description || "-"],
+							[
+								"Owners",
+								metadata.owners.length
+									? metadata.owners.join(", ")
+									: "Not assigned",
+							],
+							[
+								"Tags",
+								metadata.tags.length ? (
+									<div key="metadata-tags" className="flex flex-wrap gap-1.5">
+										{metadata.tags.map((tag) => (
+											<Tag key={tag} tone="info">
+												{tag}
+											</Tag>
+										))}
+									</div>
+								) : (
+									"No tags assigned"
+								),
+							],
+							[
+								"Fully qualified name",
+								<code key="fqn" className="break-all font-mono text-[12px]">
+									{metadata.fqn}
+								</code>,
+							],
+						]}
+					/>
+				) : (
+					<div className="rounded-md border border-line bg-surface px-3 py-3 text-sm text-muted">
+						OpenMetadata information is not available for this table. The catalog
+						continues to use Morax specifications.
+					</div>
+				)}
+			</div>
+
 			{entry.query ? (
 				<pre className="overflow-x-auto rounded-md bg-code-bg p-3 font-mono text-[12px] text-code-ink">
 					{entry.query}
@@ -175,8 +240,9 @@ export function TableDetail({
 	onOpen: (id: string) => void;
 	initialTab?: string | null;
 }) {
+	const tabsId = useId();
 	const [tab, setTab] = useState<TabId>(
-		TABS.some(([key]) => key === initialTab) ? (initialTab as TabId) : "columns",
+		TABS.some(([key]) => key === initialTab) ? (initialTab as TabId) : "overview",
 	);
 	const query = useQuery({ queryKey: ["table", id], queryFn: () => catalogApi.table(id) });
 
@@ -200,18 +266,49 @@ export function TableDetail({
 					{entry.federated ? <Tag tone="info">federated</Tag> : null}
 					{entry.has_pii ? <Tag tone="warn">PII</Tag> : null}
 					{entry.example ? <Tag>example</Tag> : null}
+					{entry.openmetadata?.tags.map((tag) => (
+						<Tag key={tag} tone="info">
+							{tag}
+						</Tag>
+					))}
 					<Tag>{formatCount(entry.live.rows)} rows</Tag>
 					<Tag>{formatBytes(entry.live.bytes)}</Tag>
 					{entry.engine ? <Tag>{entry.engine}</Tag> : null}
 				</div>
 			</header>
-			<div role="tablist" className="flex gap-0.5 overflow-x-auto border-b border-line px-2">
+			<div
+				role="tablist"
+				aria-label="Dataset details"
+				className="flex gap-0.5 overflow-x-auto border-b border-line px-2"
+			>
 				{TABS.map(([tabId, label]) => (
 					<button
 						key={tabId}
 						type="button"
 						role="tab"
 						aria-selected={tab === tabId}
+						id={`${tabsId}-${tabId}`}
+						aria-controls={`${tabsId}-panel`}
+						tabIndex={tab === tabId ? 0 : -1}
+						onKeyDown={(event) => {
+							const index = TABS.findIndex(([key]) => key === tab);
+							const next =
+								event.key === "ArrowRight"
+									? (index + 1) % TABS.length
+									: event.key === "ArrowLeft"
+										? (index + TABS.length - 1) % TABS.length
+										: event.key === "Home"
+											? 0
+											: event.key === "End"
+												? TABS.length - 1
+												: null;
+							if (next === null) return;
+							event.preventDefault();
+							setTab(TABS[next][0]);
+							event.currentTarget.parentElement
+								?.querySelectorAll<HTMLButtonElement>("[role=tab]")
+								[next]?.focus();
+						}}
 						onClick={() => setTab(tabId)}
 						className={`whitespace-nowrap border-b-2 px-3 py-2.5 ${
 							tab === tabId
@@ -224,7 +321,16 @@ export function TableDetail({
 					</button>
 				))}
 			</div>
-			<div className="p-4">
+			<div
+				className="p-4"
+				role="tabpanel"
+				id={`${tabsId}-panel`}
+				aria-labelledby={`${tabsId}-${tab}`}
+			>
+				{tab === "overview" ? <OverviewTab entry={entry} /> : null}
+				{(["erd", "quality", "usage", "access"] as const).map((key) =>
+					tab === key ? <CatalogMetadataTab key={key} id={entry.id} tab={key} /> : null,
+				)}
 				{tab === "columns" ? <ColumnsTab entry={entry} /> : null}
 				{tab === "lineage" ? <LineageTab id={entry.id} onOpen={onOpen} /> : null}
 				{tab === "drift" ? <DriftTab entry={entry} /> : null}
