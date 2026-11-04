@@ -8,16 +8,15 @@ import {
 	type Kind,
 	operationsApi,
 	type Session,
+	type Validation,
 	type WorkflowRequest,
 } from "@/lib/operations-api";
 
 const inputClass = "w-full rounded border border-line bg-surface p-2 text-sm text-ink";
 const buttonClass = "rounded border border-line bg-surface px-3 py-2 text-sm disabled:opacity-40";
+/** Application policy from /me: the permission is held and the namespace is one of the person's. */
 function can(session: Session, action: string, namespace: string) {
-	const grants = session.grants.length
-		? session.grants
-		: [{ permissions: session.permissions, namespaces: session.namespaces }];
-	return grants.some((g) => g.permissions.includes(action) && g.namespaces.includes(namespace));
+	return (session.permissions ?? []).includes(action) && (session.namespaces ?? []).includes(namespace);
 }
 function jsonObject(text: string): Record<string, unknown> {
 	const parsed: unknown = JSON.parse(text);
@@ -35,39 +34,34 @@ function jsonAssets(text: string): Record<string, string> {
 export function DraftEditor({
 	kind,
 	session,
-	initial,
 	onSaved,
 }: {
 	kind: Kind;
 	session: Session;
-	initial?: WorkflowRequest;
 	onSaved?: (item: WorkflowRequest) => void;
 }) {
-	const [namespace, setNamespace] = useState(initial?.namespace ?? "");
-	const [title, setTitle] = useState(initial?.body.title ?? "");
-	const [justification, setJustification] = useState(initial?.body.justification ?? "");
-	const [name, setName] = useState(String(initial?.body.spec.name ?? ""));
-	const [placement, setPlacement] = useState(initial?.body.placement_database ?? "");
+	const [namespace, setNamespace] = useState("");
+	const [title, setTitle] = useState("");
+	const [justification, setJustification] = useState("");
+	const [name, setName] = useState("");
+	const [placement, setPlacement] = useState("");
 	const [windowSize, setWindowSize] = useState("");
-	const [owner, setOwner] = useState(String(initial?.body.spec.owner ?? ""));
+	const [owner, setOwner] = useState("");
 	const [sourceJob, setSourceJob] = useState("");
 	const [taskVersion, setTaskVersion] = useState("");
 	const [task, setTask] = useState("");
 	const [config, setConfig] = useState("{}");
-	const [assets, setAssets] = useState(JSON.stringify(initial?.body.assets ?? {}, null, 2));
+	const [assets, setAssets] = useState("{}");
 	const [start, setStart] = useState("");
 	const [interval, setInterval] = useState("");
-	const [advanced, setAdvanced] = useState(
-		initial ? JSON.stringify(initial.body.spec, null, 2) : "",
-	);
-	const [dataset, setDataset] = useState(initial?.body.dataset ?? "");
-	const [scope, setScope] = useState<"read" | "metadata">(initial?.body.scope ?? "read");
-	const [change, setChange] = useState(initial?.body.proposed_change ?? "");
-	const [intent, setIntent] = useState<"create" | "modify">(initial?.body.intent ?? "create");
-	const [days, setDays] = useState(initial?.body.valid_for_days ?? 7);
-	const [saved, setSaved] = useState(initial);
+	const [advanced, setAdvanced] = useState("");
+	const [dataset, setDataset] = useState("");
+	const [scope, setScope] = useState<"read" | "metadata">("read");
+	const [change, setChange] = useState("");
+	const [intent, setIntent] = useState<"create" | "modify">("create");
+	const [saved, setSaved] = useState<WorkflowRequest | null>(null);
 	const [message, setMessage] = useState("");
-	const [preview, setPreview] = useState(initial?.body.validation ?? null);
+	const [preview, setPreview] = useState<Validation | null>(null);
 	const [busy, setBusy] = useState(false);
 	const schemas = useQuery({
 		queryKey: ["job-schemas"],
@@ -80,7 +74,7 @@ export function DraftEditor({
 		enabled: kind !== "job",
 	});
 	const namespaces = (
-		kind === "job" ? (schemas.data?.namespaces ?? []) : session.namespaces
+		kind === "job" ? (schemas.data?.namespaces ?? []) : (session.namespaces ?? [])
 	).filter((n) => can(session, `${kind}:submit`, n));
 	function draft(): Draft {
 		const spec = advanced.trim()
@@ -109,8 +103,6 @@ export function DraftEditor({
 			scope,
 			proposed_change: change,
 			intent,
-			valid_for_days: days,
-			revision: saved?.revision,
 			placement_database: kind === "job" ? placement : null,
 		};
 	}
@@ -120,7 +112,7 @@ export function DraftEditor({
 		try {
 			if (action === "validate") setPreview(await operationsApi.validateJob(draft()));
 			else {
-				const result = await operationsApi.save(draft(), saved?.id);
+				const result = await operationsApi.save(draft());
 				setSaved(result);
 				setPreview(result.body.validation);
 				onSaved?.(result);
@@ -180,17 +172,7 @@ export function DraftEditor({
 					onChange={(e) => setJustification(e.target.value)}
 				/>
 			</label>
-			<label className="block">
-				Request validity in days (not a grant duration)
-				<input
-					type="number"
-					min={1}
-					max={30}
-					className={inputClass}
-					value={days}
-					onChange={(e) => setDays(Number(e.target.value))}
-				/>
-			</label>
+
 			{kind === "job" ? (
 				<>
 					<label className="block">
@@ -346,7 +328,7 @@ export function DraftEditor({
 							onChange={(e) => setAssets(e.target.value)}
 						/>
 					</label>
-					<details open={Boolean(initial)}>
+					<details>
 						<summary>
 							Advanced complete job JSON (overrides guided fields; includes
 							dependencies and hooks)
@@ -432,7 +414,8 @@ export function DraftEditor({
 			{message && <output className="whitespace-pre-wrap">{message}</output>}
 			{saved && (
 				<p>
-					Request {saved.id} · revision {saved.revision} · {saved.status}
+					Record {saved.id} · {saved.status} · Applied: {saved.applied ? "yes" : "no"} ·
+					Execution: {saved.execution}
 				</p>
 			)}
 			{preview && (
@@ -497,7 +480,6 @@ export function DecisionNote({ kind }: { kind: Kind }) {
 }
 
 export function ReviewsPage() {
-	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
 	const list = useQuery({ queryKey: ["requests"], queryFn: operationsApi.list });
 	const [selected, setSelected] = useState("");
 	const detail = useQuery({
@@ -533,7 +515,7 @@ export function ReviewsPage() {
 				))}
 			</ul>
 			{detail.isError && <p role="alert">Request detail unavailable or unauthorized.</p>}
-			{item && session.data && (
+			{item && (
 				<section
 					className="space-y-3 rounded border border-line p-4"
 					aria-label="Request record"
@@ -541,12 +523,13 @@ export function ReviewsPage() {
 					<h2 className="text-lg font-semibold">{item.body.title}</h2>
 					<DecisionNote kind={item.kind} />
 					<p>
-						{item.id} · revision {item.revision} · {item.status}
+						{item.id} · {item.status} · recorded{" "}
+						{new Date(item.created_at * 1000).toLocaleString()}
 					</p>
 					<p>
-						Expires: {new Date(item.expires * 1000).toLocaleString()} · source binding{" "}
-						{item.body.binding_hash}
+						Applied: {item.applied ? "yes" : "no"} · Execution: {item.execution}
 					</p>
+					{item.note && <p className="text-sm">{item.note}</p>}
 					<p>{item.body.justification}</p>
 					<pre className="max-h-96 overflow-auto text-xs">
 						{item.kind === "job"
@@ -565,32 +548,10 @@ export function ReviewsPage() {
 						<details open>
 							<summary>Proposed YAML and asset changes</summary>
 							<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
-								{item.body.validation?.diff ??
-									JSON.stringify(item.body.assets, null, 2)}
+								{item.body.validation?.diff ?? JSON.stringify(item.body.assets, null, 2)}
 							</pre>
 						</details>
 					)}
-					{item.status === "draft" && item.actor === session.data.subject && (
-						<DraftEditor
-							key={`${item.id}-${item.revision}`}
-							initial={item}
-							kind={item.kind}
-							session={session.data}
-							onSaved={() => {
-								detail.refetch();
-								list.refetch();
-							}}
-						/>
-					)}
-					<h3 className="font-semibold">Audit history</h3>
-					<ol>
-						{item.history?.map((e) => (
-							<li key={e.seq}>
-								{new Date(e.at * 1000).toLocaleString()} · {e.action} · {e.actor}
-								<pre className="overflow-auto text-xs">{e.details}</pre>
-							</li>
-						))}
-					</ol>
 				</section>
 			)}
 		</div>
@@ -631,21 +592,16 @@ export function PolicyPage() {
 			</p>
 			{session.isError && <p role="alert">Policy unavailable.</p>}
 			{session.data && (
-				<>
-					<p>Policy revision: {session.data.policy_version}</p>
-					<pre className="overflow-auto border border-line p-3 text-sm">
-						{JSON.stringify(
-							session.data.grants.length
-								? session.data.grants
-								: {
-										permissions: session.data.permissions,
-										namespaces: session.data.namespaces,
-									},
-							null,
-							2,
-						)}
-					</pre>
-				</>
+				<pre className="overflow-auto border border-line p-3 text-sm">
+					{JSON.stringify(
+						{
+							permissions: session.data.permissions ?? [],
+							namespaces: session.data.namespaces ?? [],
+						},
+						null,
+						2,
+					)}
+				</pre>
 			)}
 		</section>
 	);

@@ -12,11 +12,14 @@ export const AUTH_ROUTES = {
 } as const;
 
 const DEFAULT_RETURN = "/catalog";
+/** The backend refuses a longer return path and falls back to "/". */
+const MAX_RETURN_LENGTH = 512;
 
 /**
  * A return path is accepted only when it is an internal absolute path. Anything else (another
- * host, a scheme, a protocol-relative "//", a backslash, a control character, or the auth routes
- * themselves, which would loop) falls back to the catalog. This keeps login from becoming an
+ * host, a scheme, a protocol-relative "//", a backslash, a control character, more than 512
+ * characters, or any /api path, the auth routes among them, which would loop) falls back to the
+ * catalog. This keeps login from becoming an
  * open redirect.
  */
 export function safeReturnPath(raw: string | null | undefined): string {
@@ -24,7 +27,9 @@ export function safeReturnPath(raw: string | null | undefined): string {
 	if (raw.startsWith("//") || raw.includes("\\")) return DEFAULT_RETURN;
 	// biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
 	if (/[\u0000-\u001f\u007f]/.test(raw)) return DEFAULT_RETURN;
-	if (raw.startsWith("/api/auth/")) return DEFAULT_RETURN;
+	if (raw.length > MAX_RETURN_LENGTH) return DEFAULT_RETURN;
+	// API routes are never a page to land on (and /api/auth/* would loop).
+	if (raw === "/api" || raw.startsWith("/api/") || raw.startsWith("/api?")) return DEFAULT_RETURN;
 	return raw;
 }
 

@@ -38,6 +38,7 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 	}, [client]);
 
 	const data = session.data;
+	const who = data?.display_name || data?.person_id || "";
 	const unauthorized = session.error instanceof ApiError && session.error.status === 401;
 	if (!data && session.isPending) return <output>Checking session…</output>;
 	if (!data)
@@ -61,14 +62,14 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 		<>
 			<div className="flex flex-wrap items-center justify-end gap-3 border-b border-line px-5 py-1 text-xs">
 				<span>
-					{data.mode === "disabled"
+					{data.auth_mode === "disabled"
 						? "Isolated development preview"
 						: "Authenticated session"}
 				</span>
-				<span className="max-w-64 truncate" title={data.subject}>
-					{data.subject}
+				<span className="max-w-64 truncate" title={data.email || data.person_id}>
+					{who}
 				</span>
-				{data.mode === "oidc" && (
+				{data.auth_mode !== "disabled" && (
 					<button
 						type="button"
 						className="underline"
