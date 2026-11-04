@@ -101,8 +101,11 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 			<div>
 				{entry.drift_count ? (
 					<Tag tone="warn">{entry.drift_count} difference(s)</Tag>
+				) : entry.columns.length > 0 &&
+					entry.columns.every((column) => column.drift === "ok") ? (
+					<Tag tone="ok">Declared columns match ClickHouse</Tag>
 				) : (
-					<Tag tone="ok">spec and ClickHouse match</Tag>
+					<Tag>Column comparison incomplete</Tag>
 				)}
 			</div>
 			<table className="w-full border-collapse">

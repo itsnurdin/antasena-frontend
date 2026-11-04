@@ -133,3 +133,46 @@ it("preserves Morax ownership and descriptions", async () => {
 	expect(screen.getByText("facility-team")).toBeTruthy();
 	expect(screen.getByText("data-team")).toBeTruthy();
 });
+
+it.each(["empty", "name_only"] as const)(
+	"does not claim schema parity when column evidence is %s",
+	async (evidence) => {
+		renderTable({
+			...baseEntry,
+			live: { ...baseEntry.live, exists: true },
+			columns:
+				evidence === "empty"
+					? []
+					: [
+							{
+								name: "record_id",
+								declared_type: "",
+								live_type: "UInt64",
+								comment: "",
+								drift: "name_only",
+							},
+						],
+		});
+		fireEvent.click(await screen.findByRole("tab", { name: "Drift" }));
+		expect(screen.getByText("Column comparison incomplete")).toBeTruthy();
+		expect(screen.queryByText("Declared columns match ClickHouse")).toBeNull();
+	},
+);
+
+it("limits a successful drift verdict to compared columns", async () => {
+	renderTable({
+		...baseEntry,
+		live: { ...baseEntry.live, exists: true },
+		columns: [
+			{
+				name: "record_id",
+				declared_type: "UInt64",
+				live_type: "UInt64",
+				comment: "",
+				drift: "ok",
+			},
+		],
+	});
+	fireEvent.click(await screen.findByRole("tab", { name: "Drift" }));
+	expect(screen.getByText("Declared columns match ClickHouse")).toBeTruthy();
+});
