@@ -118,3 +118,22 @@ Basic responsive checks used a 390px iframe and keyboard tab navigation; real de
 accessibility audit remain outstanding. Domain-owner approval, real resource readiness and live
 metadata-service version/identity/auth validation are still required. No joins, alternate
 representations, terms or products are manufactured to make the demonstration look populated.
+
+### Phase 2 operational records
+
+Routes `/jobs/new`, `/changes`, `/access/request`, `/metadata/change`, `/access/roles` and
+`/access/audit` connect to authenticated record-only APIs. Job schemas/task options are read from the
+configured Morax checkout; complete JSON and text assets can be edited and YAML reviewed. Approval
+never deploys a job, grants access or publishes metadata. Missing datasets and sources stay unavailable.
+
+The application shell checks the backend session, provides organizational sign-in and local logout,
+and hides protected children on missing/expired/unavailable identity. Cookies are HTTP-only; requests
+use browser credentials and a server session CSRF token, never a NEXT_PUBLIC bearer token. Namespace
+permissions are enforced by the backend; disabled UI buttons are an aid, not authorization.
+
+Use an approved HTTPS frontend/API topology. `NEXT_PUBLIC_API_URL=/` explicitly selects a same-origin
+reverse proxy (`/api/*` and `/auth/*` to backend); an absolute approved API origin is also supported.
+See backend `docs/phase2-operational-mvp.md` for IdP registration, policy import, private persistent
+storage and workflow enablement. No organization roles, IdP URL, actual grants or runtime metrics are
+invented. Provider/metadata validation currently uses explicitly labeled fixtures or source preview.
+The remote image build runs check, typecheck and tests before production compilation.

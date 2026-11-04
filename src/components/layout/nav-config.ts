@@ -56,9 +56,9 @@ export const NAV_GROUPS: NavGroup[] = [
 		items: [
 			{ label: "Jobs", href: "/jobs", icon: Boxes, ready: true },
 			{ label: "Runs", href: "/runs", icon: PlayCircle, ready: false },
-			{ label: "Create job", href: "/jobs/new", icon: Plus, ready: false },
+			{ label: "Create job", href: "/jobs/new", icon: Plus, ready: true },
 			{ label: "Table definitions", href: "/tables", icon: FileText, ready: false },
-			{ label: "Change requests", href: "/changes", icon: GitPullRequest, ready: false },
+			{ label: "Change requests", href: "/changes", icon: GitPullRequest, ready: true },
 		],
 	},
 	{
@@ -73,15 +73,21 @@ export const NAV_GROUPS: NavGroup[] = [
 		items: [
 			{ label: "Data contracts", href: "/contracts", icon: BookOpenCheck, ready: false },
 			{ label: "Data quality", href: "/quality", icon: Activity, ready: false },
+			{
+				label: "Propose metadata change",
+				href: "/metadata/change",
+				icon: GitPullRequest,
+				ready: true,
+			},
 			{ label: "Data privacy", href: "/privacy", icon: Lock, ready: false },
 		],
 	},
 	{
 		label: "ACCESS",
 		items: [
-			{ label: "Request access", href: "/access/request", icon: KeyRound, ready: false },
-			{ label: "Roles & permissions", href: "/access/roles", icon: Shield, ready: false },
-			{ label: "Audit log", href: "/access/audit", icon: History, ready: false },
+			{ label: "Request access", href: "/access/request", icon: KeyRound, ready: true },
+			{ label: "Roles & permissions", href: "/access/roles", icon: Shield, ready: true },
+			{ label: "Audit log", href: "/access/audit", icon: History, ready: true },
 		],
 	},
 	{
