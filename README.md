@@ -131,13 +131,30 @@ the app only while there is no session answer yet. After the first answer, a fai
 network error, a real 401) keeps the page and any unsaved draft, and shows a banner; on a 401 the banner
 offers "Sign in again" in a new tab. A 401 from any API call revalidates the session at once. The return
 path sent to login is internal-only (`src/lib/auth-routes.ts`). Cookies are HTTP-only; requests use the
-session cookie, a CSRF token and an Idempotency-Key, never a NEXT_PUBLIC bearer token and nothing in
+session cookie and an Idempotency-Key (there is no CSRF token: the backend accepts a POST only with `Sec-Fetch-Site: same-origin`), never a NEXT_PUBLIC bearer token and nothing in
 `localStorage`. Namespace permissions are enforced by the backend; disabled UI buttons are an aid, not authorization.
 
 Auth routes (the names of the deployment guide phase-P-07, all under `/api`): `GET /api/v1/me` (session),
-`/api/auth/google/login` (browser navigation, `?next=<internal path>`), `/api/auth/google/callback` and
-`/api/auth/refresh` (BFF side), `POST /api/auth/logout`.
+`/api/auth/google/login` (browser navigation, `?next=<internal path, max 512 characters, never /api/...>`),
+`/api/auth/google/callback` (BFF side), `POST /api/auth/refresh`, `POST /api/auth/logout`.
 
+`GET /api/v1/me` returns `{person_id, email, display_name, permissions[], namespaces[], access_expires_at, auth_mode, workflows_enabled}`.
+The UI types mirror it exactly and `src/lib/contract.test.ts` checks them against COPIES of the backend's
+pinned fixtures (`src/test/contract/`, backend commit 8174524, see `SOURCE.md` there).
+
+Refresh: the access cookie lives 15 minutes. On a 401 from ANY call the UI sends `POST /api/auth/refresh` ONCE
+(concurrent 401s share that one request, because the refresh token rotates and a reuse revokes the session),
+then retries the call once. If the refresh cannot renew the session the sign-in banner appears. Logout is one
+direct `POST /api/auth/logout` (it works with an expired access token).
+
+A failed browser login comes back as `/?auth_error=<not_permitted|cancelled|invalid|state|rate_limited|unavailable>`;
+the home page shows a message for the code (with a wait hint for `rate_limited`) and a "Try signing in again" link.
+
+Local development: the release topology is ONE origin. An absolute `NEXT_PUBLIC_API_URL` is a different origin and is
+NOT supported for mutations or login (the backend refuses a cross-origin POST; the login callback redirects to the API
+port). Leave it empty and set `ANTASENA_DEV_API_PROXY=http://localhost:18000` in `.env.local`: `next dev` then forwards
+`/api/*` to the backend (UNVERIFIED with a real Google client; its redirect URI must be
+`http://localhost:3000/api/auth/google/callback`).
 Idempotency keys use `crypto.randomUUID`, with a `getRandomValues` fallback, because the former exists
 only on HTTPS or localhost. Use HTTPS anyway for any real deployment.
 
@@ -146,7 +163,7 @@ only on HTTPS or localhost. Use HTTPS anyway for any real deployment.
 `GET /healthz` answers `{"status":"ok"}` (probe target, no session, no redirect). `next.config.ts` sends
 `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and
 `Permissions-Policy` for every route (`src/lib/security-headers.ts`, decision D-OPEN-16); HSTS is the
-Ingress'. The CSP is same-origin only (`connect-src 'self'`); `script-src` still allows `'unsafe-inline'`
+Ingress'. The CSP is same-origin only (`connect-src 'self'`); `script-src` AND `style-src` still allow `'unsafe-inline'`
 because Next.js emits inline bootstrap scripts, a nonce-based policy is an open item (BL-FE-3).
 
 Use an approved HTTPS frontend/API topology. See backend `docs/phase2-operational-mvp.md` for IdP

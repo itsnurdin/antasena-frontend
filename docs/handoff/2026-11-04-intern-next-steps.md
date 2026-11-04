@@ -14,14 +14,18 @@ Date: 2026-11-04. Written by the hub session under the operator GO of 2026-11-04
 | A 401 from any call revalidates the session at once | Recovery used to wait up to 60 s | `src/lib/api.ts` (`setUnauthorizedHandler`), `src/lib/operations-api.ts` |
 | Auth routes renamed to the planned names under `/api` | The Ingress routes only `/api` and `/`; the plan (P-07) names these routes | `src/lib/auth-routes.ts` |
 | Same-origin API base by default; image builds with an empty `NEXT_PUBLIC_API_URL` | Decision A8: one image for all environments | `src/lib/api.ts`, `Dockerfile`, `.env.example` |
-| Workflows are records only: no approve, reject or submit button | The real approval is the merge request in morax; access decisions are made in the rbac repository | `src/components/operations/workflows.tsx` |
+| Workflows are records only: no approve, reject, submit or edit | The real approval is the merge request in morax; access decisions are made in the rbac repository | `src/components/operations/workflows.tsx` |
 | "Durin" instead of "OpenMetadata" in the UI | Durin is the catalog, OpenMetadata is only its engine (D-M5) | `src/components/catalog/table-detail.tsx` |
 | Security headers with a CSP, and `/healthz` | Decision D-OPEN-16 (headers come from the app); BL-FE-2 | `src/lib/security-headers.ts`, `next.config.ts`, `src/app/healthz/route.ts` |
+| Session and record types did not match the backend (a council found it: no sign-out button, crashes, every save a 422) | The types are now the real `/me` and record shapes, pinned by `src/lib/contract.test.ts` on copies of the backend fixtures (backend 8174524, `src/test/contract/`). Lesson: a test that mocks a shape you invented proves nothing; copy the other side's fixture | `src/lib/operations-api.ts`, `src/lib/contract.test.ts` |
+| Access cookie expires every 15 minutes | On a 401 the UI refreshes ONCE (shared by concurrent 401s) and retries once; logout is one direct POST | `src/lib/api.ts` (`apiRequest`, `refreshSession`), `operations-api.ts` |
+| Records have no edit, expiry, history or validity | The backend refuses those fields (422) and has no PUT | `workflows.tsx`, `operations-api.ts` (`DRAFT_KEYS`, `toDraftPayload`) |
+| Failed login showed raw JSON | The backend redirects to `/?auth_error=<code>`; the home page shows a message per code | `src/lib/auth-errors.ts`, `auth-error-view.tsx`, `src/app/page.tsx` |
 | `crypto.randomUUID` fallback | It is undefined on plain HTTP outside localhost, every save would throw | `newIdempotencyKey` in `src/lib/operations-api.ts` |
 
 The auth route names are exactly those of the deployment guide phase-P-07:
-`GET /api/v1/me` (session), `/api/auth/google/login`, `/api/auth/google/callback`, `/api/auth/refresh`, `POST /api/auth/logout`.
-The backend is being changed to the same names in parallel; until it lands they are UNVERIFIED against a live backend.
+`GET /api/v1/me` (session), `/api/auth/google/login`, `/api/auth/google/callback`, `POST /api/auth/refresh`, `POST /api/auth/logout`.
+The backend (antasena-backend 8174524, pushed) uses the same names; its pinned response fixtures are copied in `src/test/contract/`.
 
 ## Rules to keep
 
@@ -37,10 +41,10 @@ Each item has: confirm (what to read or ask first), check (what to look at in th
 
 ### 1. Login page and redirect (BL-FE-6, blocks P-07)
 
-- Confirm: ask the backend owner for the final session shape of `GET /api/v1/me` and whether the login route reads `?next=`. Today the UI sends `?next=<internal path>` (UNVERIFIED).
+- Confirm: the backend contract is final (commit 8174524: `/me` shape, `?next=` read by the login route, `auth_error` codes). What is NOT proven is a real Google login end to end; do it once in a browser with the operator.
 - Check: `src/lib/auth-routes.ts` (`safeReturnPath`, `loginUrl`), `session-boundary.tsx`.
 - Validate: with the real backend (or a scratch BFF), an expired cookie shows the sign-in screen, the link goes to `/api/auth/google/login?next=%2Fjobs`, and after login you return to `/jobs`. `next=//evil.example` must come back to `/catalog`.
-- Test: add the 403 "no access" state test; a test that the login link never contains an absolute URL as `next`.
+- Test: add the 403 "no access" state test; a test that the login link never contains an absolute URL as `next`. Decide with the operator whether an expired session should redirect automatically or keep the banner (today: banner, no data loss).
 
 ### 2. Nonce-based CSP (BL-FE-3)
 
@@ -71,7 +75,6 @@ Each item has: confirm (what to read or ask first), check (what to look at in th
 
 - Hard-coded colours `#526B43` and `#A8C795` in `jobs-view.tsx`, `job-detail-view.tsx`, `job-runs.tsx`: use design tokens and check contrast.
 - `experimental.cpus: 1` in `next.config.ts` slows CI builds: make it an environment variable.
-- `valid_for_days` can become NaN or 0 when the field is cleared (`workflows.tsx`): clamp it and add a test.
 - The `placement` select can show a stale value after "Load authorized Morax job".
 - Job drafts are free-text JSON; per-task-type typed forms (13 task types) are a later step.
 
