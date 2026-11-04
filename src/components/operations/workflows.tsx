@@ -125,7 +125,7 @@ export function DraftEditor({
 				setPreview(result.body.validation);
 				onSaved?.(result);
 				setMessage(
-					"Draft saved. Submit it from Change requests. No upstream changes were applied.",
+					"Record saved. No upstream change was made.",
 				);
 			}
 		} catch (error) {
@@ -428,7 +428,7 @@ export function DraftEditor({
 					}
 					onClick={() => run("save")}
 				>
-					Save draft
+					Save record
 				</button>
 			</div>
 			{message && <output className="whitespace-pre-wrap">{message}</output>}
@@ -512,8 +512,8 @@ export function ReviewsPage() {
 		<div className="space-y-4">
 			<h1 className="text-2xl font-semibold">Change requests (records)</h1>
 			<p>
-				Requests are kept here as records. Nothing is approved, rejected, applied or granted from
-				this page.
+				Requests are kept here as records. Nothing is approved, rejected, applied or granted
+				from this page.
 			</p>
 			{list.isPending && <output>Loading requests…</output>}
 			{list.isError && <p role="alert">Requests unavailable or unauthorized.</p>}
@@ -567,7 +567,8 @@ export function ReviewsPage() {
 						<details open>
 							<summary>Proposed YAML and asset changes</summary>
 							<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
-								{item.body.validation?.diff ?? JSON.stringify(item.body.assets, null, 2)}
+								{item.body.validation?.diff ??
+									JSON.stringify(item.body.assets, null, 2)}
 							</pre>
 						</details>
 					)}

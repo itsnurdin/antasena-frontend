@@ -88,7 +88,10 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 				{message && <p role="alert">{message}</p>}
 			</div>
 			{session.isError && unauthorized && (
-				<div role="alert" className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm">
+				<div
+					role="alert"
+					className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm"
+				>
 					<span>
 						Your session has expired. What is on screen is kept; sign in again, then continue.
 					</span>
@@ -103,7 +106,9 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 				</div>
 			)}
 			{session.isError && !unauthorized && (
-				<div role="status" className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm">
+				<output
+					className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm"
+				>
 					<span>
 						Identity service temporarily unreachable. Showing the last known session; saving may
 						fail until it returns.
@@ -111,7 +116,7 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 					<button type="button" onClick={() => session.refetch()} className="underline">
 						Retry
 					</button>
-				</div>
+				</output>
 			)}
 			{children}
 		</>
