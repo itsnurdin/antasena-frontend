@@ -27,6 +27,7 @@ export function OntologyView() {
 		);
 	const data = query.data;
 	if (
+		(data.status === "partial" && !data.domains.length) ||
 		data.status === "unauthorized" ||
 		data.status === "unavailable" ||
 		(data.status === "not_configured" && data.source.includes("service"))
@@ -64,7 +65,14 @@ export function OntologyView() {
 						the Medallion layers.
 					</p>
 				</div>
-				<Tag tone="info">Read-only · {data.source}</Tag>
+				<Tag tone="info">
+					Read-only ·{" "}
+					{data.source.includes("preview")
+						? "Development preview"
+						: data.source.includes("service")
+							? "Metadata service"
+							: data.source}
+				</Tag>
 			</header>
 			<MetadataNotice data={data} />
 			{!data.domains.length ? (
