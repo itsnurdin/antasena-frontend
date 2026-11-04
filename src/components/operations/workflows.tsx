@@ -124,9 +124,7 @@ export function DraftEditor({
 				setSaved(result);
 				setPreview(result.body.validation);
 				onSaved?.(result);
-				setMessage(
-					"Record saved. No upstream change was made.",
-				);
+				setMessage("Record saved. No upstream change was made.");
 			}
 		} catch (error) {
 			setMessage(error instanceof Error ? error.message : "Operation failed");
@@ -137,8 +135,8 @@ export function DraftEditor({
 	return (
 		<section className="space-y-4" aria-label={`${kind} draft`}>
 			<p className="rounded border border-line p-3 text-sm">
-				Records only. Saving a record never creates jobs, changes metadata, or grants access.
-				Do not enter credentials or sensitive data.
+				Records only. Saving a record never creates jobs, changes metadata, or grants
+				access. Do not enter credentials or sensitive data.
 			</p>
 			{!session.workflows_enabled && (
 				<p role="alert">Workflow record submission is disabled by the operator.</p>
