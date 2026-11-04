@@ -1,0 +1,26 @@
+{
+  "id": "00000000-0000-0000-0000-000000000000",
+  "kind": "access",
+  "namespace": "operations",
+  "actor": "alice",
+  "status": "recorded",
+  "revision": 1,
+  "body": {
+    "kind": "access",
+    "namespace": "operations",
+    "title": "Read fixture dataset",
+    "justification": "Fixture-only business access review",
+    "spec": {},
+    "assets": {},
+    "dataset": "operations_bronze.detail_fixture",
+    "scope": "read",
+    "proposed_change": "",
+    "intent": "create",
+    "placement_database": null,
+    "validation": null
+  },
+  "created_at": 0,
+  "applied": false,
+  "execution": "disabled",
+  "note": "Record only, not applied. The decision is the morax merge request (jobs, metadata) or the rbac repo (access); nothing in this service executes or approves it."
+}
