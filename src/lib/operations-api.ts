@@ -90,7 +90,55 @@ async function mutate<T>(path: string, body?: unknown, method = "POST"): Promise
 	pendingKeys.delete(fingerprint);
 	return result;
 }
+export interface GitPlan {
+	request_id: string;
+	head_branch: string;
+	base_branch: string | null;
+	repository: string | null;
+	diff: string;
+	body_hash: string;
+	files: { path: string; content: string; sha256: string }[];
+	proposed_file_deletions: string[];
+	requirements: string[];
+	live_creation_enabled: false;
+}
+export interface GitReview {
+	status?: string;
+	plan?: GitPlan;
+	provider?: {
+		status: string;
+		message: string;
+		base_sha?: string;
+		base_protected?: boolean;
+		review?: {
+			url: string;
+			number: number;
+			state: string;
+			draft: boolean;
+			merged: boolean;
+		} | null;
+	};
+	live_creation_enabled: false;
+}
+export interface Notification {
+	id: number;
+	request_id: string;
+	title: string;
+	action: string;
+	status: string;
+	read: boolean;
+	at: number;
+}
 export const operationsApi = {
+	prepareGit: (id: string) =>
+		mutate<GitPlan>(`/api/v1/workflows/requests/${encodeURIComponent(id)}/git-prepare`),
+	gitReview: (id: string) =>
+		read<GitReview>(`/api/v1/workflows/requests/${encodeURIComponent(id)}/git-review`),
+	notifications: () =>
+		read<{ items: Notification[]; has_more: boolean; next: number }>(
+			"/api/v1/workflows/notifications",
+		),
+	readNotification: (id: number) => mutate<void>(`/api/v1/workflows/notifications/${id}/read`),
 	session: () => read<Session>("/auth/session"),
 	logout: () => mutate<void>("/auth/logout"),
 	jobSource: (id: string) =>

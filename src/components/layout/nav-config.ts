@@ -1,5 +1,6 @@
 import {
 	Activity,
+	Bell,
 	BookOpen,
 	BookOpenCheck,
 	Boxes,
@@ -87,6 +88,7 @@ export const NAV_GROUPS: NavGroup[] = [
 		items: [
 			{ label: "Request access", href: "/access/request", icon: KeyRound, ready: true },
 			{ label: "Roles & permissions", href: "/access/roles", icon: Shield, ready: true },
+			{ label: "Notifications", href: "/notifications", icon: Bell, ready: true },
 			{ label: "Audit log", href: "/access/audit", icon: History, ready: true },
 		],
 	},
