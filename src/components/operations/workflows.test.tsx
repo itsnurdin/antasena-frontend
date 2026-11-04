@@ -6,7 +6,8 @@ import { ApiError, catalogApi } from "@/lib/api";
 import { operationsApi, type Session, type WorkflowRequest } from "@/lib/operations-api";
 import { DraftEditor, PolicyPage, ReviewsPage } from "./workflows";
 
-vi.mock("@/lib/operations-api", () => ({
+vi.mock("@/lib/operations-api", async (original) => ({
+	...(await original<typeof import("@/lib/operations-api")>()),
 	operationsApi: {
 		session: vi.fn(),
 		logout: vi.fn(),
@@ -22,23 +23,23 @@ vi.mock("@/lib/api", async (original) => ({
 	catalogApi: { list: vi.fn() },
 }));
 const session: Session = {
-	subject: "fixture-subject",
-	csrf: "fixture-csrf",
-	mode: "oidc",
-	policy_version: "fixture-v1",
-	workflows_enabled: true,
+	person_id: "fixture-person",
+	email: "fixture@example.test",
+	display_name: "Fixture Person",
+	permissions: ["access:submit", "job:submit", "metadata:submit"],
 	namespaces: ["fixture"],
-	permissions: ["access:submit", "access:review"],
-	grants: [{ permissions: ["access:submit", "access:review"], namespaces: ["fixture"] }],
+	access_expires_at: null,
+	auth_mode: "oidc",
+	workflows_enabled: true,
 };
 const item: WorkflowRequest = {
 	id: "fixture-request",
 	kind: "access",
 	namespace: "fixture",
 	actor: "fixture-requester",
-	status: "pending",
+	status: "recorded",
 	revision: 1,
-	expires: 4102444800,
+	created_at: 4102444800,
 	body: {
 		kind: "access",
 		namespace: "fixture",
@@ -50,11 +51,12 @@ const item: WorkflowRequest = {
 		scope: "read",
 		proposed_change: "",
 		intent: "create",
-		valid_for_days: 7,
-		binding_hash: "fixture-source",
+		placement_database: null,
 		validation: null,
 	},
-	history: [],
+	applied: false,
+	execution: "disabled",
+	note: "Record only, not applied. Fixture note from the server.",
 };
 function view(children: ReactNode) {
 	const client = new QueryClient({
@@ -77,7 +79,7 @@ afterEach(() => {
 	vi.resetAllMocks();
 });
 
-it("disables draft saving when workflow records are not explicitly enabled", async () => {
+it("disables record saving when workflow records are not explicitly enabled", async () => {
 	view(<DraftEditor kind="access" session={{ ...session, workflows_enabled: false }} />);
 	expect(await screen.findByText(/submission is disabled/)).toBeTruthy();
 	expect(
@@ -90,8 +92,43 @@ it("shows a catalog failure without fixture dataset choices", async () => {
 	expect(await screen.findByText(/No datasets are substituted/)).toBeTruthy();
 	expect(screen.queryByRole("option", { name: "fixture.table" })).toBeNull();
 });
-it("shows a request as a record only, without approve, reject or submit controls", async () => {
-	vi.mocked(operationsApi.list).mockResolvedValue({ items: [item], total: 1 });
+it("offers only namespaces where the person holds the submit permission", async () => {
+	view(
+		<DraftEditor
+			kind="access"
+			session={{ ...session, namespaces: ["fixture", "other"], permissions: ["job:submit"] }}
+		/>,
+	);
+	await screen.findByLabelText("Namespace");
+	expect(screen.queryByRole("option", { name: "fixture" })).toBeNull();
+	cleanup();
+	view(
+		<DraftEditor
+			kind="access"
+			session={{ ...session, namespaces: ["fixture", "other"] }}
+		/>,
+	);
+	expect(await screen.findByRole("option", { name: "other" })).toBeTruthy();
+});
+it("does not crash on a session with absent fields", async () => {
+	view(<DraftEditor kind="access" session={{} as Session} />);
+	expect(await screen.findByLabelText("Namespace")).toBeTruthy();
+	cleanup();
+	vi.mocked(operationsApi.session).mockResolvedValue({} as Session);
+	view(<PolicyPage />);
+	expect(await screen.findByText(/not actual database/)).toBeTruthy();
+});
+it("has no validity input: a record has no expiry, the backend refuses the field", async () => {
+	view(<DraftEditor kind="access" session={session} />);
+	await screen.findByLabelText("Namespace");
+	expect(screen.queryByLabelText(/validity/i)).toBeNull();
+});
+it("shows a record as recorded, applied false, execution disabled, without approve, reject or submit", async () => {
+	vi.mocked(operationsApi.list).mockResolvedValue({
+		items: [item],
+		total: 1,
+		execution: "disabled",
+	});
 	vi.mocked(operationsApi.detail).mockResolvedValue(item);
 	view(<ReviewsPage />);
 	fireEvent.click(await screen.findByRole("button", { name: /Fixture access review/ }));
@@ -99,6 +136,26 @@ it("shows a request as a record only, without approve, reject or submit controls
 	for (const name of [/approve/i, /reject/i, /submit for review/i, /execute|provision|apply/i])
 		expect(screen.queryByRole("button", { name })).toBeNull();
 	expect(screen.queryByLabelText("Decision or submission reason")).toBeNull();
+	expect(screen.getAllByText(/recorded/).length).toBeGreaterThan(0);
+	expect(screen.getByText(/Applied: no/)).toBeTruthy();
+	expect(screen.getByText(/Execution: disabled/)).toBeTruthy();
+	expect(screen.getByText(/Fixture note from the server/)).toBeTruthy();
+});
+it("shows no expiry, no audit history and no source binding, and offers no editing of a record", async () => {
+	vi.mocked(operationsApi.list).mockResolvedValue({
+		items: [{ ...item, actor: session.person_id }],
+		total: 1,
+		execution: "disabled",
+	});
+	vi.mocked(operationsApi.detail).mockResolvedValue({ ...item, actor: session.person_id });
+	view(<ReviewsPage />);
+	fireEvent.click(await screen.findByRole("button", { name: /Fixture access review/ }));
+	await screen.findByRole("region", { name: "Request record" });
+	expect(screen.queryByText(/Expires/)).toBeNull();
+	expect(screen.queryByText(/Invalid Date/)).toBeNull();
+	expect(screen.queryByText(/binding/i)).toBeNull();
+	expect(screen.queryByText(/Audit history/)).toBeNull();
+	expect(screen.queryByRole("button", { name: "Save record" })).toBeNull();
 });
 it("says where the real decision is made, per kind", async () => {
 	const job = {
@@ -107,7 +164,11 @@ it("says where the real decision is made, per kind", async () => {
 		kind: "job" as const,
 		body: { ...item.body, title: "Fixture job" },
 	};
-	vi.mocked(operationsApi.list).mockResolvedValue({ items: [item, job], total: 2 });
+	vi.mocked(operationsApi.list).mockResolvedValue({
+		items: [item, job],
+		total: 2,
+		execution: "disabled",
+	});
 	vi.mocked(operationsApi.detail).mockImplementation(async (id) => (id === job.id ? job : item));
 	view(<ReviewsPage />);
 	fireEvent.click(await screen.findByRole("button", { name: /Fixture access review/ }));
@@ -117,23 +178,19 @@ it("says where the real decision is made, per kind", async () => {
 });
 it("distinguishes application policy from real system grants", async () => {
 	view(<PolicyPage />);
-	expect(await screen.findByText(/fixture-v1/)).toBeTruthy();
-	expect(screen.getByText(/not actual database/)).toBeTruthy();
+	expect(await screen.findByText(/not actual database/)).toBeTruthy();
+	expect(await screen.findByText(/job:submit/)).toBeTruthy();
+	expect(screen.getByText(/fixture/)).toBeTruthy();
 });
 
-it("builds a guided job draft and shows server-validated YAML", async () => {
-	const jobSession = {
-		...session,
-		permissions: ["job:submit"],
-		grants: [{ permissions: ["job:submit"], namespaces: ["fixture"] }],
-	};
+it("builds a guided job draft and shows server-validated YAML, without validity or revision", async () => {
 	vi.mocked(operationsApi.validateJob).mockResolvedValue({
 		valid: true,
 		errors: [],
 		yaml: "name: fixture.review_job\n",
 		warnings: ["No execution"],
 	});
-	view(<DraftEditor kind="job" session={jobSession} />);
+	view(<DraftEditor kind="job" session={session} />);
 	await screen.findByRole("option", { name: "fixture" });
 	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
 	fireEvent.change(screen.getByLabelText("Database folder"), {
@@ -158,9 +215,15 @@ it("builds a guided job draft and shows server-validated YAML", async () => {
 			spec: expect.objectContaining({ name: "fixture.review_job" }),
 		}),
 	);
+	const sent = vi.mocked(operationsApi.validateJob).mock.calls[0][0] as unknown as Record<
+		string,
+		unknown
+	>;
+	expect(sent).not.toHaveProperty("valid_for_days");
+	expect(sent).not.toHaveProperty("revision");
 });
 
-it("saves a selected catalog dataset as a request without claiming a grant", async () => {
+it("saves a selected catalog dataset as a record without claiming a grant", async () => {
 	vi.mocked(catalogApi.list).mockResolvedValue([
 		{
 			id: "fixture.table",
@@ -179,11 +242,7 @@ it("saves a selected catalog dataset as a request without claiming a grant", asy
 			producer: null,
 		},
 	]);
-	vi.mocked(operationsApi.save).mockResolvedValue({
-		...item,
-		actor: session.subject,
-		status: "draft",
-	});
+	vi.mocked(operationsApi.save).mockResolvedValue(item);
 	view(<DraftEditor kind="access" session={session} />);
 	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
 	await screen.findByRole("option", { name: "fixture.table" });
@@ -196,8 +255,13 @@ it("saves a selected catalog dataset as a request without claiming a grant", asy
 	});
 	fireEvent.click(screen.getByRole("button", { name: "Save record" }));
 	expect(await screen.findByText(/Record saved. No upstream change was made/)).toBeTruthy();
-	expect(operationsApi.save).toHaveBeenCalledWith(
+	expect(operationsApi.save).toHaveBeenCalledTimes(1);
+	const args = vi.mocked(operationsApi.save).mock.calls[0];
+	expect(args).toHaveLength(1);
+	expect(args[0]).toEqual(
 		expect.objectContaining({ kind: "access", dataset: "fixture.table", scope: "read" }),
-		undefined,
 	);
+	expect(args[0]).not.toHaveProperty("valid_for_days");
+	expect(args[0]).not.toHaveProperty("revision");
+	expect(screen.getByText(/Applied: no/)).toBeTruthy();
 });

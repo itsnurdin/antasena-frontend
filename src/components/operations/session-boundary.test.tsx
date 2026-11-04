@@ -11,16 +11,15 @@ vi.mock("@/lib/operations-api", () => ({
 }));
 
 const session: Session = {
-	subject: "fixture-subject",
-	csrf: "fixture-csrf",
-	mode: "oidc",
-	policy_version: "fixture-v1",
-	workflows_enabled: true,
-	namespaces: ["fixture"],
+	person_id: "fixture-person",
+	email: "fixture@example.test",
+	display_name: "Fixture Person",
 	permissions: [],
-	grants: [],
-};
-function Draft() {
+	namespaces: ["fixture"],
+	access_expires_at: null,
+	auth_mode: "oidc",
+	workflows_enabled: true,
+};function Draft() {
 	const [text, setText] = useState("");
 	return (
 		<label>
@@ -135,4 +134,36 @@ it("does not claim a revoked session when logout fails", async () => {
 	view(<Draft />);
 	fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
 	expect(await screen.findByText(/do not assume the session was revoked/)).toBeTruthy();
+});
+it("shows who is signed in from the /me shape, and offers sign-out for an oidc session", async () => {
+	view(<Draft />);
+	expect(await screen.findByText("Fixture Person")).toBeTruthy();
+	expect(screen.getByTitle("fixture@example.test")).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+});
+it("shows the person id when there is no display name, and no sign-out in disabled auth mode", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue({
+		...session,
+		display_name: "",
+		auth_mode: "disabled",
+	});
+	view(<Draft />);
+	expect(await screen.findByText("fixture-person")).toBeTruthy();
+	expect(screen.getByText("Isolated development preview")).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+});
+it("does not crash on a session with absent fields", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue({} as Session);
+	view(<Draft />);
+	expect(await screen.findByLabelText("Draft text")).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+});
+it("signs out even when the refresh and the access token are both gone (direct logout call)", async () => {
+	vi.mocked(operationsApi.logout).mockResolvedValue(undefined);
+	const assign = vi.fn();
+	vi.stubGlobal("location", { ...window.location, assign, pathname: "/jobs", search: "" });
+	view(<Draft />);
+	fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+	await waitFor(() => expect(operationsApi.logout).toHaveBeenCalledTimes(1));
+	await waitFor(() => expect(assign).toHaveBeenCalledWith("/catalog"));
 });
