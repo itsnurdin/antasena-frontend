@@ -1,13 +1,13 @@
 # Contract fixtures copied from antasena-backend
 
-Source: repo `antasena-backend`, commit `8174524` (local main, 2026-11-04), directory `tests/fixtures/contract/`.
+Source: repo `antasena-backend`, commit `9e0f082` (main, 2026-11-04; content unchanged since `8174524`, only the generator's JSON formatting), directory `tests/fixtures/contract/`.
 They are generated there from the real API responses (volatile values zeroed) by `tests/test_api_contract.py`.
 
 | File | sha256 (byte-exact copy, LF) |
 |---|---|
-| `me.json` | `dcf61d9d9c5c335ee30b37e7d629533ce9ef14110b0d9d9eb7d620ac78ffe57d` |
-| `record.json` | `1eaa849f3361828630f5b98fa696786cb592d4d6f791228b41214f72c656c61e` |
-| `records-list.json` | `409385dc32585f9c72f74f53f3cabf2ddd1834440435ecefa7e5310ccd9ece01` |
+| `me.json` | `6099387ae7e5b82c0553880a18ba6df174462fad151da1f615dbe730fcf49236` |
+| `record.json` | `70799c31c4219d01d124df4205311ad83a527b41070789b80e066ec16db68531` |
+| `records-list.json` | `b5fa2f3bd984dc3fca5a32d837d951634e6f9d230574c6543175834b99e629a1` |
 
 Do not edit these files and do not let biome reformat them (they are excluded in `biome.json`).
 When the backend changes a shape deliberately it regenerates its fixtures and tells the frontend: copy the new

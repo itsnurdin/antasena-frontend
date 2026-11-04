@@ -1,7 +1,7 @@
 /**
  * Contract test against COPIES of the pinned backend fixtures.
  *
- * Source: antasena-backend commit 8174524, tests/fixtures/contract/{me,record,records-list}.json
+ * Source: antasena-backend commit 9e0f082 (content as of 8174524), tests/fixtures/contract/{me,record,records-list}.json
  * (generated there from the real API responses). The copies live in src/test/contract/ and are
  * byte-exact; see src/test/contract/SOURCE.md. This test fails when the copies and the frontend
  * types disagree, so a backend shape change cannot hide behind a mock that the frontend invented.
