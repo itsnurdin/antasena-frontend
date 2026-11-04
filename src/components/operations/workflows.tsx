@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { catalogApi } from "@/lib/api";
 import {
@@ -137,8 +137,8 @@ export function DraftEditor({
 	return (
 		<section className="space-y-4" aria-label={`${kind} draft`}>
 			<p className="rounded border border-line p-3 text-sm">
-				Records only. Submission and approval never create jobs, change metadata, or grant
-				access. Do not enter credentials or sensitive data.
+				Records only. Saving a record never creates jobs, changes metadata, or grants access.
+				Do not enter credentials or sensitive data.
 			</p>
 			{!session.workflows_enabled && (
 				<p role="alert">Workflow record submission is disabled by the operator.</p>
@@ -475,19 +475,30 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 		<div className="space-y-4">
 			<h1 className="text-2xl font-semibold">
 				{kind === "job"
-					? "Create or modify job draft"
+					? "Record a job request"
 					: kind === "access"
-						? "Request dataset access"
-						: "Propose metadata change"}
+						? "Record a dataset access request"
+						: "Record a metadata change proposal"}
 			</h1>
 			{session.isError && <p role="alert">Session unavailable. Sign in again.</p>}
+			<DecisionNote kind={kind} />
 			{session.data && <DraftEditor kind={kind} session={session.data} />}
 		</div>
 	);
 }
 
+/** Where the real decision for a record happens. Antasena only keeps the record (IP-2). */
+export function DecisionNote({ kind }: { kind: Kind }) {
+	return (
+		<p className="rounded border border-line p-3 text-sm">
+			{kind === "access"
+				? "This is a record only. Access is decided in the rbac repository, not here, and nothing is granted by this page."
+				: "This is a record only. The real approval is the merge request in morax: a maintainer reviews and merges it there. Nothing is changed by this page."}
+		</p>
+	);
+}
+
 export function ReviewsPage() {
-	const client = useQueryClient();
 	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
 	const list = useQuery({ queryKey: ["requests"], queryFn: operationsApi.list });
 	const [selected, setSelected] = useState("");
@@ -496,30 +507,13 @@ export function ReviewsPage() {
 		queryFn: () => operationsApi.detail(selected),
 		enabled: Boolean(selected),
 	});
-	const [reason, setReason] = useState("");
-	const [message, setMessage] = useState("");
-	const [busy, setBusy] = useState(false);
-	async function transition(action: "submit" | "approve" | "reject") {
-		if (!detail.data) return;
-		setBusy(true);
-		setMessage("");
-		try {
-			await operationsApi.transition(detail.data, action, reason);
-			await client.invalidateQueries({ queryKey: ["requests"] });
-			await detail.refetch();
-		} catch (error) {
-			setMessage(error instanceof Error ? error.message : "Decision failed");
-		} finally {
-			setBusy(false);
-		}
-	}
 	const item = detail.data;
 	return (
 		<div className="space-y-4">
-			<h1 className="text-2xl font-semibold">Change requests</h1>
+			<h1 className="text-2xl font-semibold">Change requests (records)</h1>
 			<p>
-				Draft → pending review → approved or rejected. Approval records a decision only;
-				execution is disabled.
+				Requests are kept here as records. Nothing is approved, rejected, applied or granted from
+				this page.
 			</p>
 			{list.isPending && <output>Loading requests…</output>}
 			{list.isError && <p role="alert">Requests unavailable or unauthorized.</p>}
@@ -533,11 +527,7 @@ export function ReviewsPage() {
 						<button
 							type="button"
 							className={`${buttonClass} w-full text-left`}
-							onClick={() => {
-								setSelected(r.id);
-								setReason("");
-								setMessage("");
-							}}
+							onClick={() => setSelected(r.id)}
 						>
 							{r.body.title} · {r.kind} · {r.namespace} · {r.status}
 						</button>
@@ -548,9 +538,10 @@ export function ReviewsPage() {
 			{item && session.data && (
 				<section
 					className="space-y-3 rounded border border-line p-4"
-					aria-label="Request review"
+					aria-label="Request record"
 				>
 					<h2 className="text-lg font-semibold">{item.body.title}</h2>
+					<DecisionNote kind={item.kind} />
 					<p>
 						{item.id} · revision {item.revision} · {item.status}
 					</p>
@@ -576,8 +567,7 @@ export function ReviewsPage() {
 						<details open>
 							<summary>Proposed YAML and asset changes</summary>
 							<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
-								{item.body.validation?.diff ??
-									JSON.stringify(item.body.assets, null, 2)}
+								{item.body.validation?.diff ?? JSON.stringify(item.body.assets, null, 2)}
 							</pre>
 						</details>
 					)}
@@ -593,49 +583,6 @@ export function ReviewsPage() {
 							}}
 						/>
 					)}
-					<label className="block">
-						Decision or submission reason
-						<textarea
-							className={inputClass}
-							value={reason}
-							onChange={(e) => setReason(e.target.value)}
-							maxLength={2000}
-						/>
-					</label>
-					<div className="flex flex-wrap gap-2">
-						{(["submit", "approve", "reject"] as const).map((action) => {
-							const submit = action === "submit";
-							const eligible = submit
-								? item.status === "draft" && item.actor === session.data?.subject
-								: item.status === "pending" && item.actor !== session.data?.subject;
-							return (
-								<button
-									key={action}
-									type="button"
-									className={buttonClass}
-									disabled={
-										busy ||
-										!session.data?.workflows_enabled ||
-										reason.trim().length < 10 ||
-										!eligible ||
-										!can(
-											session.data,
-											`${item.kind}:${submit ? "submit" : "review"}`,
-											item.namespace,
-										)
-									}
-									onClick={() => transition(action)}
-								>
-									{action === "submit"
-										? "Submit for review"
-										: action === "approve"
-											? "Approve record only"
-											: "Reject"}
-								</button>
-							);
-						})}
-					</div>
-					{message && <p role="alert">{message}</p>}
 					<h3 className="font-semibold">Audit history</h3>
 					<ol>
 						{item.history?.map((e) => (
@@ -650,7 +597,6 @@ export function ReviewsPage() {
 		</div>
 	);
 }
-
 export function AuditPage() {
 	const query = useQuery({ queryKey: ["audit"], queryFn: operationsApi.audit });
 	return (
