@@ -48,3 +48,10 @@ it("reads the first value of a query parameter", () => {
 	expect(firstParam([])).toBeUndefined();
 	expect(firstParam(undefined)).toBeUndefined();
 });
+
+it("treats names inherited from Object.prototype as unknown codes (generic message)", () => {
+	const generic = describeAuthError("definitely-unknown");
+	for (const code of ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"]) {
+		expect(describeAuthError(code)).toEqual(generic);
+	}
+});
