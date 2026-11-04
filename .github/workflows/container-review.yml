@@ -1,0 +1,31 @@
+name: Review container build
+on:
+  push:
+    branches: [feature/ontology-catalog-ui]
+    paths: ['.github/workflows/container-review.yml', 'Dockerfile', '.dockerignore', 'package.json', 'bun.lock', 'next.config.ts', 'src/**']
+  pull_request:
+    paths: ['.github/workflows/container-review.yml', 'Dockerfile', '.dockerignore', 'package.json', 'bun.lock', 'next.config.ts', 'src/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build the actual Dockerfile (no registry push or deployment)
+        run: docker build --build-arg NEXT_PUBLIC_API_URL=http://127.0.0.1:43818 --tag antasena-ui:review .
+      - name: Verify non-root standalone runtime
+        shell: bash
+        run: |
+          test "$(docker image inspect antasena-ui:review --format '{{.Config.User}}')" = '10001:10001'
+          docker run --detach --name ui-review --publish 127.0.0.1:43817:3000 antasena-ui:review
+          trap 'docker rm --force ui-review >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:43817/ontology > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
