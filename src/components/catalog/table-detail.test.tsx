@@ -83,7 +83,7 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
-it("shows OpenMetadata descriptions, owners, and tags", async () => {
+it("labels the remote catalog block Durin and shows descriptions, owners, and tags", async () => {
 	renderTable({
 		...baseEntry,
 		openmetadata: {
@@ -99,16 +99,18 @@ it("shows OpenMetadata descriptions, owners, and tags", async () => {
 	fireEvent.click(await screen.findByRole("tab", { name: "Governance" }));
 
 	expect(await screen.findByText("Description from OpenMetadata")).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Durin catalog" })).toBeTruthy();
+	expect(screen.queryByRole("heading", { name: "OpenMetadata" })).toBeNull();
 	expect(screen.getByText("data-team")).toBeTruthy();
 	expect(screen.getAllByText("Classification.Internal").length).toBeGreaterThan(0);
 });
 
-it("works when OpenMetadata is unavailable", async () => {
+it("works when the Durin catalog is unavailable", async () => {
 	renderTable(baseEntry);
 
 	fireEvent.click(await screen.findByRole("tab", { name: "Governance" }));
 
-	expect(await screen.findByText(/OpenMetadata information is not available/)).toBeTruthy();
+	expect(await screen.findByText(/Durin catalog information is not available/)).toBeTruthy();
 
 	expect(screen.getByText("facility-team")).toBeTruthy();
 });
