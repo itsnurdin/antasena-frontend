@@ -54,7 +54,8 @@ const KNOWN: Record<AuthErrorCode, AuthErrorDescription> = {
 
 const GENERIC: AuthErrorDescription = {
 	title: "Sign-in failed",
-	message: "The sign-in did not complete. Start it again; if it keeps failing, tell the platform team.",
+	message:
+		"The sign-in did not complete. Start it again; if it keeps failing, tell the platform team.",
 };
 
 /** null when there is no code at all (a normal visit). */

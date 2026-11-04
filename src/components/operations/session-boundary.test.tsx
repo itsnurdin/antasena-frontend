@@ -19,7 +19,8 @@ const session: Session = {
 	access_expires_at: null,
 	auth_mode: "oidc",
 	workflows_enabled: true,
-};function Draft() {
+};
+function Draft() {
 	const [text, setText] = useState("");
 	return (
 		<label>

@@ -184,7 +184,10 @@ it("a mutation that gets a 401 refreshes once and retries with the SAME idempote
 it("reports a final 401 of a mutation to the session layer", async () => {
 	const handler = vi.fn();
 	setUnauthorizedHandler(handler);
-	vi.stubGlobal("fetch", vi.fn(async () => json({ detail: "expired" }, 401)));
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async () => json({ detail: "expired" }, 401)),
+	);
 	await expect(operationsApi.save(draft)).rejects.toMatchObject({ status: 401 });
 	expect(handler).toHaveBeenCalledTimes(1);
 });
@@ -192,7 +195,10 @@ it("reports a final 401 of a mutation to the session layer", async () => {
 it("does not report the session query's own 401 (that would loop)", async () => {
 	const handler = vi.fn();
 	setUnauthorizedHandler(handler);
-	vi.stubGlobal("fetch", vi.fn(async () => json({ detail: "expired" }, 401)));
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async () => json({ detail: "expired" }, 401)),
+	);
 	await expect(operationsApi.session()).rejects.toMatchObject({ status: 401 });
 	expect(handler).not.toHaveBeenCalled();
 });
