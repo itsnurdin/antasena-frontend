@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, catalogApi } from "@/lib/api";
 import { operationsApi, type Session, type WorkflowRequest } from "@/lib/operations-api";
-import { DraftEditor, PolicyPage, ReviewsPage } from "./workflows";
+import { AuditPage, DraftEditor, PolicyPage, ReviewsPage } from "./workflows";
 
 vi.mock("@/lib/operations-api", async (original) => ({
 	...(await original<typeof import("@/lib/operations-api")>()),
@@ -15,6 +15,7 @@ vi.mock("@/lib/operations-api", async (original) => ({
 		list: vi.fn(),
 		detail: vi.fn(),
 		save: vi.fn(),
+		audit: vi.fn(),
 		validateJob: vi.fn(),
 	},
 }));
@@ -259,4 +260,41 @@ it("saves a selected catalog dataset as a record without claiming a grant", asyn
 	expect(args[0]).not.toHaveProperty("valid_for_days");
 	expect(args[0]).not.toHaveProperty("revision");
 	expect(screen.getByText(/Applied: no/)).toBeTruthy();
+});
+
+it("says the workflow records are disabled by the operator, not 'unavailable or unauthorized'", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue({ ...session, workflows_enabled: false });
+	vi.mocked(operationsApi.list).mockRejectedValue(new ApiError(404, "Not Found"));
+	vi.mocked(operationsApi.audit).mockRejectedValue(new ApiError(404, "Not Found"));
+	view(<ReviewsPage />);
+	expect(await screen.findByText(/Workflow records are disabled by the operator/)).toBeTruthy();
+	expect(screen.queryByText(/unavailable or unauthorized/)).toBeNull();
+	cleanup();
+	view(<AuditPage />);
+	expect(await screen.findByText(/Workflow records are disabled by the operator/)).toBeTruthy();
+	expect(screen.queryByText(/unavailable or unauthorized/)).toBeNull();
+	cleanup();
+	view(<DraftEditor kind="job" session={{ ...session, workflows_enabled: false }} />);
+	await screen.findByText(/Workflow records are disabled by the operator/);
+	expect(screen.queryByText(/schemas unavailable or unauthorized/)).toBeNull();
+	expect(operationsApi.schemas).not.toHaveBeenCalled();
+});
+it("still reports a real failure when workflow records are enabled", async () => {
+	vi.mocked(operationsApi.list).mockRejectedValue(new ApiError(503, "down"));
+	view(<ReviewsPage />);
+	expect(await screen.findByText(/Requests unavailable or unauthorized/)).toBeTruthy();
+});
+it("sends an empty database folder as null", async () => {
+	vi.mocked(operationsApi.validateJob).mockResolvedValue({
+		valid: true,
+		errors: [],
+		yaml: "x",
+		warnings: [],
+	});
+	view(<DraftEditor kind="job" session={session} />);
+	await screen.findByRole("option", { name: "fixture" });
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
+	fireEvent.click(screen.getByRole("button", { name: "Validate and preview YAML" }));
+	await screen.findByText(/Schema checks passed/);
+	expect(vi.mocked(operationsApi.validateJob).mock.calls[0][0].placement_database).toBeNull();
 });

@@ -111,3 +111,12 @@ it("the Session parser does not crash when fields are absent or wrong", () => {
 		expect(s.workflows_enabled).toBe(false);
 	}
 });
+
+it("an empty placement database is sent as null, never as an empty string", () => {
+	const { validation: _v, ...fields } = recordJson.body;
+	const payload = toDraftPayload({ ...fields, placement_database: "" } as unknown as Draft);
+	expect(payload.placement_database).toBeNull();
+	expect(toDraftPayload({ ...fields, placement_database: "db_silver" } as Draft).placement_database).toBe(
+		"db_silver",
+	);
+});

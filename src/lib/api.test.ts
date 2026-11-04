@@ -220,3 +220,33 @@ it("sends the refresh as a same-origin POST without a body or a token", async ()
 	expect(seen[0].body).toBeUndefined();
 	expect(JSON.stringify(seen[0].headers ?? {})).not.toMatch(/authorization|bearer/i);
 });
+
+it("formats a 422 array detail as readable `field: message` lines, not raw JSON", async () => {
+	stubRoutes({
+		"/api/v1/workflows/requests": () =>
+			json(
+				{
+					detail: [
+						{ loc: ["body", "title"], msg: "Field required", type: "missing" },
+						{ loc: ["body", "spec", "name"], msg: "Invalid name", type: "value_error" },
+						{ loc: [], msg: "Something general" },
+					],
+				},
+				422,
+			),
+	});
+	const error = await apiRequest("/api/v1/workflows/requests").catch((e: unknown) => e);
+	expect(error).toBeInstanceOf(ApiError);
+	expect((error as ApiError).message).toBe(
+		"title: Field required\nspec.name: Invalid name\nSomething general",
+	);
+});
+
+it("keeps a string detail as is and falls back to the status text for an unreadable body", async () => {
+	stubRoutes({
+		"/api/a": () => json({ detail: "plain" }, 409),
+		"/api/b": () => new Response("<html>", { status: 502, statusText: "Bad Gateway" }),
+	});
+	await expect(apiRequest("/api/a")).rejects.toThrow("plain");
+	await expect(apiRequest("/api/b")).rejects.toThrow("Bad Gateway");
+});
