@@ -56,7 +56,19 @@ async function get<T>(path: string, params: Params = {}): Promise<T> {
 	return (await response.json()) as T;
 }
 
+export interface ObservationEvidence {
+	status: string;
+	source: string;
+	message: string;
+	rows: Record<string, unknown>[];
+	observed_at: number;
+	limitations: string[];
+}
 export const catalogApi = {
+	observations: (id: string, kind: "quality" | "usage" | "access") =>
+		get<ObservationEvidence>(
+			`/api/v1/catalog/tables/${encodeURIComponent(id)}/observations/${kind}`,
+		),
 	list: (filters: CatalogFilters) =>
 		get<CatalogSummary[]>("/api/v1/catalog/tables", {
 			q: filters.q,

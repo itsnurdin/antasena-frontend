@@ -18,8 +18,9 @@ vi.mock("next/navigation", () => ({
 	useSearchParams: () => navigation.params,
 }));
 vi.mock("./lineage-graph", () => ({ LineageGraph: () => <p>Lineage diagram</p> }));
-vi.mock("@/lib/api", () => ({
-	catalogApi: { table: vi.fn(), list: vi.fn(), lineage: vi.fn() },
+vi.mock("@/lib/api", async (original) => ({
+	...(await original<typeof import("@/lib/api")>()),
+	catalogApi: { table: vi.fn(), list: vi.fn(), lineage: vi.fn(), observations: vi.fn() },
 	metadataApi: { dataset: vi.fn() },
 }));
 function view(component: React.ReactNode) {
@@ -28,6 +29,13 @@ function view(component: React.ReactNode) {
 }
 beforeEach(() => {
 	navigation.params = new URLSearchParams();
+	vi.mocked(catalogApi.observations).mockImplementation(async (_id, kind) => ({
+		...datasetFixture[kind],
+		source: "explicit test fixture",
+		rows: [],
+		observed_at: Date.now(),
+		limitations: [],
+	}));
 	vi.mocked(catalogApi.table).mockResolvedValue(tableFixture);
 	vi.mocked(catalogApi.list).mockResolvedValue([tableFixture]);
 	vi.mocked(metadataApi.dataset).mockResolvedValue(datasetFixture);

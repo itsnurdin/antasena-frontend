@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { catalogApi } from "@/lib/api";
+import { API_URL, catalogApi } from "@/lib/api";
 import {
 	type Draft,
 	type Kind,
@@ -10,6 +10,8 @@ import {
 	type Session,
 	type WorkflowRequest,
 } from "@/lib/operations-api";
+
+import { GitReviewPanel } from "./integrations";
 
 const inputClass = "w-full rounded border border-line bg-surface p-2 text-sm text-ink";
 const buttonClass = "rounded border border-line bg-surface px-3 py-2 text-sm disabled:opacity-40";
@@ -486,11 +488,11 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 	);
 }
 
-export function ReviewsPage() {
+export function ReviewsPage({ requestId }: { requestId?: string } = {}) {
 	const client = useQueryClient();
 	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
 	const list = useQuery({ queryKey: ["requests"], queryFn: operationsApi.list });
-	const [selected, setSelected] = useState("");
+	const [selected, setSelected] = useState(requestId ?? "");
 	const detail = useQuery({
 		queryKey: ["request", selected],
 		queryFn: () => operationsApi.detail(selected),
@@ -636,6 +638,9 @@ export function ReviewsPage() {
 						})}
 					</div>
 					{message && <p role="alert">{message}</p>}
+					{item.kind === "job" && item.status === "approved" && (
+						<GitReviewPanel id={item.id} enabled={session.data.workflows_enabled} />
+					)}
 					<h3 className="font-semibold">Audit history</h3>
 					<ol>
 						{item.history?.map((e) => (
@@ -660,6 +665,9 @@ export function AuditPage() {
 				Namespace-scoped operational events. Central retention and archive are separate
 				deployment requirements.
 			</p>
+			<a className="underline" href={`${API_URL}/api/v1/workflows/audit/export`}>
+				Export first 1000 events (NDJSON; API cursor supports continuation)
+			</a>
 			{query.isError && <p role="alert">Audit records unavailable or unauthorized.</p>}
 			{query.isPending && <output>Loading audit records…</output>}
 			{query.data?.items.length === 0 && <p>No visible namespace events.</p>}

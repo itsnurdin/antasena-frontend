@@ -10,6 +10,7 @@ import { metadataApi } from "@/lib/api";
 import { type DatasetMetadata, entityHref } from "@/lib/metadata-types";
 import type { CatalogEntry } from "@/lib/types";
 import { Tag } from "./badges";
+import { ObservationTab } from "./observation-tab";
 
 export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 	const metadata = useQuery({
@@ -127,13 +128,7 @@ function SemanticOverview({ data }: { data: DatasetMetadata }) {
 	);
 }
 
-export function CatalogMetadataTab({
-	id,
-	tab,
-}: {
-	id: string;
-	tab: "erd" | "quality" | "usage" | "access";
-}) {
+function ERDMetadataTab({ id }: { id: string }) {
 	const router = useRouter();
 	const query = useQuery({
 		queryKey: ["dataset-metadata", id],
@@ -148,63 +143,50 @@ export function CatalogMetadataTab({
 			/>
 		);
 	const data = query.data;
-	if (tab === "erd")
-		return (
-			<div className="space-y-4">
-				<MetadataNotice data={data} />
-				{data.entities.length ? (
-					<>
-						<div className="flex flex-wrap gap-2">
-							{data.entities.map((e) => (
-								<Link
-									href={entityHref(e)}
-									key={e.id}
-									className="text-accent underline"
-								>
-									{e.name} · view domain ontology
-								</Link>
-							))}
-						</div>
-						<EntityGraph
-							entities={[...data.entities, ...(data.related_entities ?? [])]}
-							relationships={data.relationships}
-							onSelect={(entityId) => {
-								const e = [...data.entities, ...(data.related_entities ?? [])].find(
-									(x) => x.id === entityId,
-								);
-								if (e) router.push(entityHref(e));
-							}}
-						/>
-					</>
-				) : (
-					<Unavailable
-						title="No ontology mapping"
-						message="This dataset has no validated entity mapping. Relationships below show only what is explicitly declared in Morax."
-					/>
-				)}
-				<Relationships rows={data.relationships} />
-				<p className="text-[11px] text-muted">
-					Business relationships are distinct from transformation lineage. No joins are
-					inferred.
-				</p>
-			</div>
-		);
-	const capability = data[tab];
 	return (
 		<div className="space-y-4">
-			<Unavailable
-				title={`${tab[0].toUpperCase() + tab.slice(1)} not configured`}
-				message={capability.message}
-			/>
-			{tab === "quality" && data.contract && (
-				<section>
-					<h3>Declared quality configuration</h3>
-					<p className="my-2 text-muted">These are definitions, not measured results.</p>
-					<pre className="overflow-x-auto rounded-md bg-code-bg p-3 text-[11px] text-code-ink">
-						{JSON.stringify(data.contract.quality, null, 2)}
-					</pre>
-				</section>
+			<MetadataNotice data={data} />
+			{data.entities.length ? (
+				<>
+					<div className="flex flex-wrap gap-2">
+						{data.entities.map((e) => (
+							<Link href={entityHref(e)} key={e.id} className="text-accent underline">
+								{e.name} · view domain ontology
+							</Link>
+						))}
+					</div>
+					<EntityGraph
+						entities={[...data.entities, ...(data.related_entities ?? [])]}
+						relationships={data.relationships}
+						onSelect={(entityId) => {
+							const e = [...data.entities, ...(data.related_entities ?? [])].find(
+								(x) => x.id === entityId,
+							);
+							if (e) router.push(entityHref(e));
+						}}
+					/>
+				</>
+			) : (
+				<Unavailable
+					title="No ontology mapping"
+					message="This dataset has no validated entity mapping. Relationships below show only what is explicitly declared in Morax."
+				/>
 			)}
+			<Relationships rows={data.relationships} />
+			<p className="text-[11px] text-muted">
+				Business relationships are distinct from transformation lineage. No joins are
+				inferred.
+			</p>
 		</div>
 	);
+}
+
+export function CatalogMetadataTab({
+	id,
+	tab,
+}: {
+	id: string;
+	tab: "erd" | "quality" | "usage" | "access";
+}) {
+	return tab === "erd" ? <ERDMetadataTab id={id} /> : <ObservationTab id={id} kind={tab} />;
 }
