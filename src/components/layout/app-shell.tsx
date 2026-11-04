@@ -112,8 +112,27 @@ export function AppShell({ children }: { children: ReactNode }) {
 			<div className="flex min-w-0 flex-col">
 				<header className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-line bg-bg px-5 py-2">
 					<span className="mr-auto rounded-sm bg-warn-soft px-2 py-0.5 font-mono text-[11px] text-warn">
-						local development
+						Antasena workspace
 					</span>
+					<nav
+						aria-label="Mobile navigation"
+						className="flex max-w-[65vw] gap-3 overflow-x-auto text-[12px] min-[901px]:hidden"
+					>
+						{NAV_GROUPS.flatMap((group) => group.items)
+							.filter((item) => item.ready)
+							.map((item) => (
+								<Link
+									key={item.href}
+									href={item.href}
+									aria-current={
+										pathname.startsWith(item.href) ? "page" : undefined
+									}
+									className="whitespace-nowrap text-accent"
+								>
+									{item.label}
+								</Link>
+							))}
+					</nav>
 					<ThemeToggle />
 				</header>
 				<main className="flex min-w-0 flex-col gap-4 px-5 py-5">{children}</main>

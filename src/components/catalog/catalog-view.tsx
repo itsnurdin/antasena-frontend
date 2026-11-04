@@ -130,39 +130,62 @@ export function CatalogView() {
 						</p>
 					) : null}
 					{list.data ? (
-						<ul className="divide-y divide-line" aria-label="Catalog tables">
-							{list.data.length === 0 ? (
-								<li className="p-4 text-muted">No table matches these filters.</li>
-							) : null}
-							{list.data.map((item) => (
-								<li key={item.id}>
-									<button
-										type="button"
-										onClick={() => open(item.id)}
-										aria-current={item.id === selected ? "true" : undefined}
-										className={`flex w-full flex-col gap-1 px-3 py-2.5 text-left hover:bg-surface2 ${
-											item.id === selected ? "bg-accent-soft" : ""
-										}`}
-									>
-										<span className="break-all font-mono text-[12.5px] font-semibold">
-											{item.id}
-										</span>
-										<span className="flex flex-wrap items-center gap-1.5">
-											<TierTag tier={item.tier} />
-											<Tag tone="info">{item.kind.replace("_", " ")}</Tag>
-											{item.federated ? (
-												<Tag tone="info">federated</Tag>
-											) : null}
-											{item.has_pii ? <Tag tone="warn">PII</Tag> : null}
-											{item.example ? <Tag>example</Tag> : null}
-											<span className="ml-auto font-mono text-[11px] text-muted">
-												{formatCount(item.rows)} rows
-											</span>
-										</span>
-									</button>
-								</li>
-							))}
-						</ul>
+						<div className="overflow-x-auto">
+							<table className="metadata-table" aria-label="Catalog tables">
+								<thead>
+									<tr>
+										<th>Dataset</th>
+										<th>Owner</th>
+										<th>Rows</th>
+									</tr>
+								</thead>
+								<tbody>
+									{list.data.length === 0 && (
+										<tr>
+											<td colSpan={3} className="text-muted">
+												No table matches these filters.
+											</td>
+										</tr>
+									)}
+									{list.data.map((item) => (
+										<tr
+											key={item.id}
+											className={item.id === selected ? "bg-accent-soft" : ""}
+										>
+											<td>
+												<button
+													type="button"
+													onClick={() => open(item.id)}
+													aria-current={
+														item.id === selected ? "true" : undefined
+													}
+													className="text-left font-mono text-[12px] font-semibold text-accent hover:underline"
+												>
+													{item.id}
+												</button>
+												<div className="mt-1.5 flex flex-wrap gap-1">
+													<TierTag tier={item.tier} />
+													<Tag tone="info">
+														{item.kind.replace("_", " ")}
+													</Tag>
+													{item.federated && (
+														<Tag tone="info">federated</Tag>
+													)}
+													{item.has_pii && <Tag tone="warn">PII</Tag>}
+													{item.example && <Tag>example</Tag>}
+												</div>
+											</td>
+											<td className="text-[11px] text-muted">
+												{item.owner || "Not declared"}
+											</td>
+											<td className="whitespace-nowrap font-mono text-[11px] text-muted">
+												{formatCount(item.rows)}
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
 					) : null}
 					{list.data ? (
 						<footer className="border-t border-line px-3 py-2 font-mono text-[11px] text-muted">
@@ -179,7 +202,7 @@ export function CatalogView() {
 					/>
 				) : (
 					<section className="rounded-lg border border-dashed border-line p-8 text-center text-muted">
-						Select a table to see its columns, lineage, drift and governance.
+						Select a table to inspect its overview, schema, ontology and governance.
 					</section>
 				)}
 			</div>

@@ -35,10 +35,10 @@ export function JobsView() {
 	return (
 		<div className="flex flex-col gap-5">
 			<div>
-				<h1 className="text-2xl font-semibold text-ink">Jobs</h1>
+				<h1 className="text-2xl font-semibold text-[#526B43] dark:text-[#A8C795]">Jobs</h1>
 				<p className="mt-1 text-sm text-muted">
-					Job definitions from Morax. Execution status will be available when Airflow
-					integration is implemented.
+					Job definitions from Morax. Open a job to inspect available Airflow execution
+					history.
 				</p>
 			</div>
 
@@ -111,7 +111,7 @@ export function JobsView() {
 			) : (
 				<div className="overflow-x-auto rounded-md border border-line bg-surface">
 					<table className="w-full text-left text-sm">
-						<thead className="border-b border-line text-muted">
+						<thead className="border-b border-line text-[#526B43] dark:text-[#A8C795]">
 							<tr>
 								<th className="px-4 py-3 font-medium">Job</th>
 								<th className="px-4 py-3 font-medium">Namespace</th>
@@ -122,11 +122,14 @@ export function JobsView() {
 						</thead>
 						<tbody>
 							{filtered.map((job) => (
-								<tr key={job.id} className="border-b border-line last:border-0">
+								<tr
+									key={job.id}
+									className="border-b border-line transition-colors hover:bg-[#8FAF78]/10 last:border-0"
+								>
 									<td className="px-4 py-3">
 										<Link
 											href={`/jobs/${encodeURIComponent(job.id)}`}
-											className="font-mono font-medium text-ink hover:underline"
+											className="font-mono font-medium text-[#526B43] transition-colors hover:text-[#8FAF78] hover:underline dark:text-[#A8C795]"
 										>
 											{job.id}
 										</Link>

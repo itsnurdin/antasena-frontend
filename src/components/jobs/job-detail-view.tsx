@@ -5,6 +5,7 @@ import { AlertCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 import { jobsApi } from "@/lib/api";
+import { JobRuns } from "./job-runs";
 
 interface JobDetailViewProps {
 	jobId: string;
@@ -67,11 +68,11 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 						<p className="mb-1 text-xs uppercase tracking-wide text-muted">
 							{job.namespace} / {job.tier || "Unclassified"}
 						</p>
-						<h1 className="break-all font-mono text-2xl font-semibold text-ink">
+						<h1 className="break-all font-mono text-2xl font-semibold text-[#526B43] dark:text-[#A8C795]">
 							{job.id}
 						</h1>
 						<p className="mt-2 text-sm text-muted">
-							Definition from Morax. Execution information is not yet available.
+							Job definition from Morax. Execution history is retrieved from Airflow.
 						</p>
 					</div>
 
@@ -89,6 +90,8 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 							<DetailField label="Example job" value={job.example ? "Yes" : "No"} />
 						</dl>
 					</section>
+
+					<JobRuns jobId={job.id} />
 
 					<section className="rounded-md border border-line bg-surface p-5">
 						<h2 className="mb-4 text-lg font-semibold text-ink">Dependencies</h2>
