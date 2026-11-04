@@ -25,9 +25,20 @@ it("accepts only an internal absolute path as a return path", () => {
 		"javascript:alert(1)",
 		"/ok\nLocation: x",
 		"/api/auth/logout",
+		"/api/v1/me",
+		"/api/",
+		"/api",
+		`/${"a".repeat(512)}`,
 	]) {
 		expect(safeReturnPath(bad)).toBe("/catalog");
 	}
+});
+
+it("allows a return path of exactly 512 characters (the backend cap) and not one more", () => {
+	const ok = `/${"a".repeat(511)}`;
+	expect(ok).toHaveLength(512);
+	expect(safeReturnPath(ok)).toBe(ok);
+	expect(safeReturnPath(`${ok}a`)).toBe("/catalog");
 });
 
 it("builds the login URL with an encoded internal return path", () => {
