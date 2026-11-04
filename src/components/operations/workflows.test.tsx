@@ -102,12 +102,7 @@ it("offers only namespaces where the person holds the submit permission", async 
 	await screen.findByLabelText("Namespace");
 	expect(screen.queryByRole("option", { name: "fixture" })).toBeNull();
 	cleanup();
-	view(
-		<DraftEditor
-			kind="access"
-			session={{ ...session, namespaces: ["fixture", "other"] }}
-		/>,
-	);
+	view(<DraftEditor kind="access" session={{ ...session, namespaces: ["fixture", "other"] }} />);
 	expect(await screen.findByRole("option", { name: "other" })).toBeTruthy();
 });
 it("does not crash on a session with absent fields", async () => {

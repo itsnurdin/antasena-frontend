@@ -16,7 +16,9 @@ const inputClass = "w-full rounded border border-line bg-surface p-2 text-sm tex
 const buttonClass = "rounded border border-line bg-surface px-3 py-2 text-sm disabled:opacity-40";
 /** Application policy from /me: the permission is held and the namespace is one of the person's. */
 function can(session: Session, action: string, namespace: string) {
-	return (session.permissions ?? []).includes(action) && (session.namespaces ?? []).includes(namespace);
+	return (
+		(session.permissions ?? []).includes(action) && (session.namespaces ?? []).includes(namespace)
+	);
 }
 function jsonObject(text: string): Record<string, unknown> {
 	const parsed: unknown = JSON.parse(text);
@@ -548,7 +550,8 @@ export function ReviewsPage() {
 						<details open>
 							<summary>Proposed YAML and asset changes</summary>
 							<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
-								{item.body.validation?.diff ?? JSON.stringify(item.body.assets, null, 2)}
+								{item.body.validation?.diff ??
+									JSON.stringify(item.body.assets, null, 2)}
 							</pre>
 						</details>
 					)}
