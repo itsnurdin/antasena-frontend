@@ -13,13 +13,14 @@ From the `antasena-frontend` directory:
 bun install
 ```
 
-Configure the environment using `.env.example`.
+Configure the environment using `.env.example` (local development only; leave `NEXT_PUBLIC_API_URL` empty for the release build, see README).
 
 ## 2. Code Validation
 
 ```bash
+bun run check
 bun run lint
-bunx tsc --noEmit
+bun run typecheck
 ```
 
 ## 3. Frontend Tests
@@ -27,6 +28,8 @@ bunx tsc --noEmit
 ```bash
 bun run test
 ```
+
+The tests are vitest with happy-dom (79 tests in 13 files on 2026-11-04). Run them on the CI/VM runner, not on a laptop, when the operator asks for that.
 
 ## 4. Start Frontend
 
@@ -61,16 +64,3 @@ Check the following:
 - Backend API access is required for live job data.
 - Mocked tests can run without Airflow or Docker.
 - Live integration testing requires a configured backend and Airflow environment.
-```
-
-Then commit it from your frontend repository:
-
-```bash
-git add docs/TESTING.md
-git commit -m "docs: add frontend testing instructions"
-git push
-```
-
-**My recommendation:** Add each testing file to its respective feature branch (`feature/airflow-runs-api` and `feature/airflow-runs-page`).
-
-That way, your supervisor can review and test the backend and frontend independently, without needing to configure the entire system immediately.

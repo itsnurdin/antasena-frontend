@@ -1,4 +1,4 @@
-﻿# antasena-frontend
+# antasena-frontend
 
 Next.js 16 + React 19 UI for Antasena, a self-service data platform. Today it ships the Data catalog (table list, columns, lineage graph, drift, governance). It only reads from `antasena-backend`; it has no server-side logic of its own.
 
@@ -31,27 +31,23 @@ Needs `antasena-backend` reachable (default `http://localhost:18000`).
 
 ## Docker image
 
-`next.config.ts` sets `output: "standalone"`. The multi-stage `Dockerfile` installs with `bun install --frozen-lockfile`, builds with Node (`next build`; Bun's runtime crashed with SIGILL in Docker Desktop), and runs `node server.js` on `node:22.20-slim` as the non-root uid 10001. It listens on `0.0.0.0:3000` and has a Node-based health check on `/`. The command sets `HOSTNAME=0.0.0.0` itself, because Kubernetes overrides a `HOSTNAME` image variable with the pod name and the standalone server binds to it.
+`next.config.ts` sets `output: "standalone"`. The multi-stage `Dockerfile` installs with `bun install --frozen-lockfile`, builds with Node (`next build`; Bun's runtime crashed with SIGILL in Docker Desktop), and runs `node server.js` on `node:22.20-slim` as the non-root uid 10001. It listens on `0.0.0.0:3000` and has a Node-based health check on `/healthz`. The command sets `HOSTNAME=0.0.0.0` itself, because Kubernetes overrides a `HOSTNAME` image variable with the pod name and the standalone server binds to it.
 
-    docker build -t antasena-frontend --build-arg NEXT_PUBLIC_API_URL=http://localhost:18000 .
+    docker build -t antasena-frontend .
     docker run --rm -p 3000:3000 antasena-frontend
 
-### NEXT_PUBLIC_API_URL is a build-time value
+The release image is built WITHOUT an API URL (empty `NEXT_PUBLIC_API_URL`): the browser calls the same origin. For a local image that must reach a backend on your machine, pass `--build-arg NEXT_PUBLIC_API_URL=http://localhost:18000`; that image is never released.
 
-`NEXT_PUBLIC_API_URL` is read in `src/lib/api.ts` and Next.js inlines it into the client JavaScript during `next build`. Setting it as a container environment variable at run time has no effect on the browser code. The image therefore carries one fixed API URL, chosen with the `NEXT_PUBLIC_API_URL` build argument. The argument is required: the build fails without it, so an image can never silently call the visitor's own localhost.
+### NEXT_PUBLIC_API_URL is a build-time value, and empty by default
 
-The URL is also called from the user's browser, not from the container, so it must be an address the browser can reach.
+`NEXT_PUBLIC_API_URL` is read in `src/lib/api.ts` and Next.js inlines it into the client JavaScript during `next build`. Setting it as a container environment variable at run time has no effect on the browser code.
 
-What this means for Kubernetes is a decision for the deployment phase. Nothing below is implemented:
-
-- One image per environment: build with that environment's public API URL. Simple, but the image is not promotable unchanged from staging to production.
-- One origin: serve the frontend and the API behind the same ingress host (for example the API under `/api`), make the URL relative or empty, and build one image for all environments. This needs a small change in `src/lib/api.ts` and an ingress route, and it avoids CORS.
-
+The default is EMPTY: the browser calls the same origin (`/api/v1/...`). That is decision A8: the UI and the BFF sit behind one Ingress host (`/` is the UI, `/api` is the BFF), there is no CORS, and ONE image serves every environment. The source has no `localhost` fallback, so an image built without the argument can never call the visitor's own machine. `NEXT_PUBLIC_API_URL=/` also means same origin. A non-empty absolute value (for example `http://localhost:18000`) is for local development; the browser then needs CORS on that backend and cookies are sent with `credentials: "include"`.
 ## Configuration
 
 | Variable | When | Default |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | Build time (inlined) | `http://localhost:18000` |
+| `NEXT_PUBLIC_API_URL` | Build time (inlined) | empty = same origin (release); `http://localhost:18000` only for local dev |
 | `PORT`, `HOSTNAME` | Run time (standalone server) | `3000`, `0.0.0.0` in the image |
 
 ## Ontology and enhanced catalog
@@ -119,21 +115,42 @@ accessibility audit remain outstanding. Domain-owner approval, real resource rea
 metadata-service version/identity/auth validation are still required. No joins, alternate
 representations, terms or products are manufactured to make the demonstration look populated.
 
-### Phase 2 operational records
+### Phase 2 operational records (record-only)
 
 Routes `/jobs/new`, `/changes`, `/access/request`, `/metadata/change`, `/access/roles` and
-`/access/audit` connect to authenticated record-only APIs. Job schemas/task options are read from the
-configured Morax checkout; complete JSON and text assets can be edited and YAML reviewed. Approval
-never deploys a job, grants access or publishes metadata. Missing datasets and sources stay unavailable.
+`/access/audit` connect to authenticated APIs that keep RECORDS. Job schemas/task options are read from the
+configured Morax checkout; complete JSON and text assets can be edited and YAML reviewed. The UI has
+no approve, reject or submit button: the real approval of a job or metadata change is the merge request
+in morax (a maintainer reviews and merges it), and access decisions are made in the rbac repository.
+A saved record never deploys a job, grants access or publishes metadata. Missing datasets and sources stay unavailable.
 
-The application shell checks the backend session, provides organizational sign-in and local logout,
-and hides protected children on missing/expired/unavailable identity. Cookies are HTTP-only; requests
-use browser credentials and a server session CSRF token, never a NEXT_PUBLIC bearer token. Namespace
-permissions are enforced by the backend; disabled UI buttons are an aid, not authorization.
+### Sign-in, session and auth routes
 
-Use an approved HTTPS frontend/API topology. `NEXT_PUBLIC_API_URL=/` explicitly selects a same-origin
-reverse proxy (`/api/*` and `/auth/*` to backend); an absolute approved API origin is also supported.
-See backend `docs/phase2-operational-mvp.md` for IdP registration, policy import, private persistent
-storage and workflow enablement. No organization roles, IdP URL, actual grants or runtime metrics are
-invented. Provider/metadata validation currently uses explicitly labeled fixtures or source preview.
-The remote image build runs check, typecheck and tests before production compilation.
+The application shell checks the backend session, provides organizational sign-in and logout. It blocks
+the app only while there is no session answer yet. After the first answer, a failed background poll (503,
+network error, a real 401) keeps the page and any unsaved draft, and shows a banner; on a 401 the banner
+offers "Sign in again" in a new tab. A 401 from any API call revalidates the session at once. The return
+path sent to login is internal-only (`src/lib/auth-routes.ts`). Cookies are HTTP-only; requests use the
+session cookie, a CSRF token and an Idempotency-Key, never a NEXT_PUBLIC bearer token and nothing in
+`localStorage`. Namespace permissions are enforced by the backend; disabled UI buttons are an aid, not authorization.
+
+Auth routes (the names of the deployment guide phase-P-07, all under `/api`): `GET /api/v1/me` (session),
+`/api/auth/google/login` (browser navigation, `?next=<internal path>`), `/api/auth/google/callback` and
+`/api/auth/refresh` (BFF side), `POST /api/auth/logout`.
+
+Idempotency keys use `crypto.randomUUID`, with a `getRandomValues` fallback, because the former exists
+only on HTTPS or localhost. Use HTTPS anyway for any real deployment.
+
+### Release endpoints and headers
+
+`GET /healthz` answers `{"status":"ok"}` (probe target, no session, no redirect). `next.config.ts` sends
+`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and
+`Permissions-Policy` for every route (`src/lib/security-headers.ts`, decision D-OPEN-16); HSTS is the
+Ingress'. The CSP is same-origin only (`connect-src 'self'`); `script-src` still allows `'unsafe-inline'`
+because Next.js emits inline bootstrap scripts, a nonce-based policy is an open item (BL-FE-3).
+
+Use an approved HTTPS frontend/API topology. See backend `docs/phase2-operational-mvp.md` for IdP
+registration, policy import, private persistent storage and workflow enablement. No organization roles,
+IdP URL, actual grants or runtime metrics are invented. Provider/metadata validation currently uses
+explicitly labeled fixtures or source preview. The remote image build runs check, typecheck and tests
+before production compilation.

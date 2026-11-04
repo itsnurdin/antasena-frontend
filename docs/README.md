@@ -1,6 +1,6 @@
 # antasena-frontend docs
 
-Status date: 2026-11-03. Nothing from this repo is deployed.
+Status date: 2026-11-04. Nothing from this repo is deployed. Intern PR #5 is merged on `main` with fixes (see DEPLOYMENT-BACKLOG, "Status after the merge of PR #5").
 
 This repo is application code only. The deployment SSOT is the repo `new-antasena-deployment`
 (namespace `antasena`, Helm chart, phases P-00..P-14). This `docs/` folder holds only what the UI owes that repo.
@@ -12,6 +12,7 @@ This repo is application code only. The deployment SSOT is the repo `new-antasen
 | `RELEASE-READINESS.md` | App-side checklist (R-FE-1..) that feeds phase P-02 of `new-antasena-deployment`. Exact commands, expected output, config contract. |
 | `DEPLOYMENT-BACKLOG.md` | Code changes needed before each deploy phase (BL-FE-1..). Each has why, acceptance test, blocking phase. |
 | `blocker/active/README.md` | How blockers are tracked here, and the open list. |
+| `handoff/2026-11-04-intern-next-steps.md` | What the intern does next, with confirm, check, validate and test steps. |
 
 ## How this relates to the other repos
 
@@ -24,20 +25,14 @@ This repo is application code only. The deployment SSOT is the repo `new-antasen
 
 ## Rules that still hold here
 
-From `CLAUDE.md:14-18`: the API base is `NEXT_PUBLIC_API_URL`, inlined at build time; UI text is English; the UI is read-only
-against the API for now; commit locally, do not push unless the operator says so. The "read-only" rule changes when the write
-phases start (P-07 login, P-13 authoring); the owner amends it then (BL-FE-6, BL-FE-9).
+From `CLAUDE.md` (Rules): the API base is `NEXT_PUBLIC_API_URL`, EMPTY by default (same origin, decision A8), inlined at build time; UI text is English; writes are only the record-only workflow calls and logout, through the BFF with CSRF and an Idempotency-Key (BL-FE-9, amended 2026-11-04); the UI says Durin, not OpenMetadata; commit locally, do not push unless the operator says so.
 
-The hub session may write docs in this repo (decision A6). It never edits application source, never pushes, never touches the cluster.
+The hub session may write docs in this repo (decision A6). It never edits application source, never pushes, never touches the cluster. The 2026-11-04 merge of PR #5 and its fixes were done under an explicit operator GO.
+## Facts verified on 2026-11-04 (VM runner, main after the merge)
 
-## Facts verified when these docs were written (2026-11-03)
+Run on kube-master-1 in `node:22-bookworm` with bun 1.3.14, not on a laptop.
 
-Read from the code, not run. Lint, tests and build were NOT executed by the author.
-
-- Next.js 16.3.6, React 19.2.8, Node 22.20 runtime image, Bun 1.3.14 only installs (`package.json:20,22`, `Dockerfile:4,12,27`).
-- One built page: `/catalog` (`src/app/page.tsx:3-5` redirects `/` to it). 20 nav items, only "Data catalog" is ready (`src/components/layout/nav-config.ts`).
-- API client: plain GET `fetch` with only an `Accept` header, no credentials option, no auth handling (`src/lib/api.ts:27-30`).
-- `API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18000"` (`src/lib/api.ts:3`), inlined at build time.
-- One test file with 6 tests (`src/lib/lineage-layout.test.ts`). No component, API-client or e2e tests, no coverage config.
-- Fonts come from `next/font/google` (Figtree, DM Sans, JetBrains Mono) and are fetched at build time (`src/app/layout.tsx:2-13`).
-- No CI file, no Makefile, no Kubernetes manifest, no `/healthz` route, no security headers (`next.config.ts:3-7`).
+- install (frozen lockfile), `biome lint`, `biome check` (58 files), `tsc --noEmit`, `vitest run` (13 files, 79 tests), `next build` all pass, also with `NEXT_PUBLIC_API_URL` empty (no `localhost:18000` in the bundle).
+- Standalone server: `/healthz` returns 200 `{"status":"ok"}`; `/ontology` carries CSP, nosniff, frame DENY, referrer policy and permissions policy.
+- Routes built: `/`, `/catalog`, `/ontology`, `/glossary`, `/products`, `/jobs`, `/jobs/[jobId]`, `/jobs/new`, `/changes`, `/metadata/change`, `/access/request`, `/access/roles`, `/access/audit`, `/healthz`.
+- Not run: `docker build`, a read-only-root run, Trivy, a browser/e2e test, anything against a live backend. Fonts still need internet at build (BL-FE-4).
