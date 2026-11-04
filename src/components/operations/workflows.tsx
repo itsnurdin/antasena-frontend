@@ -452,6 +452,14 @@ export function DraftEditor({
 					<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
 						{preview.yaml}
 					</pre>
+					{preview.diff && (
+						<details>
+							<summary>Proposed file changes</summary>
+							<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
+								{preview.diff}
+							</pre>
+						</details>
+					)}
 					{preview.warnings.map((w) => (
 						<p key={w}>{w}</p>
 					))}
@@ -564,6 +572,15 @@ export function ReviewsPage() {
 									2,
 								)}
 					</pre>
+					{item.kind === "job" && (
+						<details open>
+							<summary>Proposed YAML and asset changes</summary>
+							<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
+								{item.body.validation?.diff ??
+									JSON.stringify(item.body.assets, null, 2)}
+							</pre>
+						</details>
+					)}
 					{item.status === "draft" && item.actor === session.data.subject && (
 						<DraftEditor
 							key={`${item.id}-${item.revision}`}

@@ -27,6 +27,7 @@ export interface Draft {
 	valid_for_days: number;
 }
 export interface Validation {
+	diff?: string;
 	valid: boolean;
 	errors: string[];
 	yaml: string;
