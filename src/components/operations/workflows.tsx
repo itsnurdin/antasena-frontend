@@ -17,7 +17,8 @@ const buttonClass = "rounded border border-line bg-surface px-3 py-2 text-sm dis
 /** Application policy from /me: the permission is held and the namespace is one of the person's. */
 function can(session: Session, action: string, namespace: string) {
 	return (
-		(session.permissions ?? []).includes(action) && (session.namespaces ?? []).includes(namespace)
+		(session.permissions ?? []).includes(action) &&
+		(session.namespaces ?? []).includes(namespace)
 	);
 }
 function jsonObject(text: string): Record<string, unknown> {
