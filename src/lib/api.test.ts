@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
 	API_URL,
 	ApiError,
+	apiRequest,
 	catalogApi,
 	normalizeApiUrl,
 	requestCredentials,
@@ -60,4 +61,162 @@ it("uses a relative URL and same-origin credentials for a default build", async 
 	await catalogApi.list({});
 	expect(calls[0][0]).toBe("/api/v1/catalog/tables");
 	expect(calls[0][1].credentials).toBe("same-origin");
+});
+
+type Route = (url: string, init: RequestInit) => Response | Promise<Response>;
+function stubRoutes(routes: Record<string, Route>) {
+	const calls: [string, string][] = [];
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async (url: string, init: RequestInit = {}) => {
+			calls.push([init.method ?? "GET", url]);
+			const route = routes[url];
+			if (!route) throw new Error(`unexpected request ${url}`);
+			return route(url, init);
+		}),
+	);
+	return calls;
+}
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+it("on a 401 it refreshes ONCE, then retries the call once and returns its answer", async () => {
+	let fresh = false;
+	const calls = stubRoutes({
+		"/api/v1/catalog/tables/a.b": () => (fresh ? json({ id: "a.b" }) : json({}, 401)),
+		"/api/auth/refresh": () => {
+			fresh = true;
+			return json({ expires_in: 900 });
+		},
+	});
+	await expect(catalogApi.table("a.b")).resolves.toEqual({ id: "a.b" });
+	expect(calls).toEqual([
+		["GET", "/api/v1/catalog/tables/a.b"],
+		["POST", "/api/auth/refresh"],
+		["GET", "/api/v1/catalog/tables/a.b"],
+	]);
+});
+
+it("concurrent 401s share ONE refresh (single flight), and each call is retried once", async () => {
+	let fresh = false;
+	let release: () => void = () => {};
+	const gate = new Promise<void>((r) => {
+		release = r;
+	});
+	const calls = stubRoutes({
+		"/api/v1/catalog/tables/a": () => (fresh ? json({ id: "a" }) : json({}, 401)),
+		"/api/v1/catalog/tables/b": () => (fresh ? json({ id: "b" }) : json({}, 401)),
+		"/api/v1/catalog/tables/c": () => (fresh ? json({ id: "c" }) : json({}, 401)),
+		"/api/auth/refresh": async () => {
+			await gate;
+			fresh = true;
+			return json({ expires_in: 900 });
+		},
+	});
+	const all = Promise.all([catalogApi.table("a"), catalogApi.table("b"), catalogApi.table("c")]);
+	await vi.waitFor(() => expect(calls.filter(([, u]) => u.endsWith("/refresh"))).toHaveLength(1));
+	release();
+	await expect(all).resolves.toEqual([{ id: "a" }, { id: "b" }, { id: "c" }]);
+	expect(calls.filter(([, u]) => u === "/api/auth/refresh")).toHaveLength(1);
+	expect(calls).toHaveLength(7);
+});
+
+it("a later 401 starts a new refresh once the first one is finished", async () => {
+	let fresh = false;
+	const calls = stubRoutes({
+		"/api/v1/catalog/tables/a": () => (fresh ? json({ id: "a" }) : json({}, 401)),
+		"/api/auth/refresh": () => {
+			fresh = true;
+			return json({});
+		},
+	});
+	await catalogApi.table("a");
+	fresh = false;
+	await catalogApi.table("a");
+	expect(calls.filter(([, u]) => u === "/api/auth/refresh")).toHaveLength(2);
+});
+
+it("when the refresh fails the call is retried once, then the 401 is reported to the session layer", async () => {
+	const handler = vi.fn();
+	setUnauthorizedHandler(handler);
+	const calls = stubRoutes({
+		"/api/v1/catalog/tables/a": () => json({ detail: "expired" }, 401),
+		"/api/auth/refresh": () => json({ detail: "gone" }, 401),
+	});
+	await expect(catalogApi.table("a")).rejects.toMatchObject({ status: 401 });
+	expect(calls).toHaveLength(3);
+	expect(handler).toHaveBeenCalledTimes(1);
+});
+
+it("keeps working when another tab won the refresh (our refresh answers 401, the retry is fine)", async () => {
+	let retried = false;
+	const calls = stubRoutes({
+		"/api/v1/catalog/tables/a": () => {
+			if (calls.filter(([, u]) => u.endsWith("/a")).length === 1) return json({}, 401);
+			retried = true;
+			return json({ id: "a" });
+		},
+		"/api/auth/refresh": () => json({}, 401),
+	});
+	await expect(catalogApi.table("a")).resolves.toEqual({ id: "a" });
+	expect(retried).toBe(true);
+});
+
+it("a network error during the refresh counts as a failed refresh, not a crash", async () => {
+	const handler = vi.fn();
+	setUnauthorizedHandler(handler);
+	stubRoutes({
+		"/api/v1/catalog/tables/a": () => json({}, 401),
+		"/api/auth/refresh": () => {
+			throw new TypeError("Failed to fetch");
+		},
+	});
+	await expect(catalogApi.table("a")).rejects.toMatchObject({ status: 401 });
+	expect(handler).toHaveBeenCalledTimes(1);
+});
+
+it("never refreshes for 503 or 403, and never refreshes the refresh itself", async () => {
+	const calls = stubRoutes({
+		"/api/x503": () => json({}, 503),
+		"/api/x403": () => json({}, 403),
+		"/api/auth/refresh": () => json({}, 401),
+	});
+	await expect(apiRequest("/api/x503")).rejects.toMatchObject({ status: 503 });
+	await expect(apiRequest("/api/x403")).rejects.toMatchObject({ status: 403 });
+	expect(calls.some(([, u]) => u.endsWith("/refresh"))).toBe(false);
+	await expect(apiRequest("/api/auth/refresh", {}, { refresh: false })).rejects.toMatchObject({
+		status: 401,
+	});
+	expect(calls.filter(([, u]) => u.endsWith("/refresh"))).toHaveLength(1);
+});
+
+it("the session poll refreshes too, but does not report its own 401", async () => {
+	const handler = vi.fn();
+	setUnauthorizedHandler(handler);
+	const calls = stubRoutes({
+		"/api/v1/me": () => json({}, 401),
+		"/api/auth/refresh": () => json({}, 401),
+	});
+	await expect(apiRequest("/api/v1/me", {}, { reportUnauthorized: false })).rejects.toMatchObject({
+		status: 401,
+	});
+	expect(calls.filter(([, u]) => u.endsWith("/refresh"))).toHaveLength(1);
+	expect(handler).not.toHaveBeenCalled();
+});
+
+it("sends the refresh as a same-origin POST without a body or a token", async () => {
+	const seen: RequestInit[] = [];
+	let fresh = false;
+	stubRoutes({
+		"/api/v1/catalog/tables/a": () => (fresh ? json({ id: "a" }) : json({}, 401)),
+		"/api/auth/refresh": (_url, init) => {
+			seen.push(init);
+			fresh = true;
+			return json({});
+		},
+	});
+	await catalogApi.table("a");
+	expect(seen[0].method).toBe("POST");
+	expect(seen[0].credentials).toBe("same-origin");
+	expect(seen[0].body).toBeUndefined();
+	expect(JSON.stringify(seen[0].headers ?? {})).not.toMatch(/authorization|bearer/i);
 });
