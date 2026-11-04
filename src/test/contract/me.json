@@ -1,0 +1,10 @@
+{
+  "person_id": "alice",
+  "email": "alice@dci-indonesia.com",
+  "display_name": "Alice",
+  "permissions": ["metadata:read", "jobs:read", "job:submit", "access:submit", "metadata:submit"],
+  "namespaces": ["operations"],
+  "access_expires_at": 0,
+  "auth_mode": "oidc",
+  "workflows_enabled": true
+}
