@@ -1,3 +1,4 @@
+import { AUTH_ROUTES } from "./auth-routes";
 import type { DatasetMetadata, GlossaryResponse, OntologyResponse } from "./metadata-types";
 import type {
 	CatalogEntry,
@@ -59,26 +60,86 @@ export function buildQuery(params: Params): string {
 	return text ? `?${text}` : "";
 }
 
-async function get<T>(path: string, params: Params = {}): Promise<T> {
-	const response = await fetch(`${API_URL}${path}${buildQuery(params)}`, {
-		headers: { Accept: "application/json" },
+let refreshInFlight: Promise<boolean> | null = null;
+
+/**
+ * Renews the access cookie with the refresh cookie (POST /api/auth/refresh). SINGLE FLIGHT: while one
+ * refresh is running every caller shares it, because the refresh token rotates and reusing it
+ * revokes the whole session family. Never throws; false means "could not renew".
+ */
+export function refreshSession(): Promise<boolean> {
+	if (refreshInFlight) return refreshInFlight;
+	const run = (async () => {
+		try {
+			const response = await fetch(`${API_URL}${AUTH_ROUTES.refresh}`, {
+				method: "POST",
+				credentials: requestCredentials(),
+				cache: "no-store",
+				headers: { Accept: "application/json" },
+			});
+			return response.ok;
+		} catch {
+			return false;
+		}
+	})();
+	refreshInFlight = run;
+	void run.finally(() => {
+		if (refreshInFlight === run) refreshInFlight = null;
+	});
+	return run;
+}
+
+export interface RequestOptions {
+	/** Try one refresh and one retry on a 401 (default true). Off for logout. */
+	refresh?: boolean;
+	/** Tell the session layer about a final 401 (default true). Off for the session read itself. */
+	reportUnauthorized?: boolean;
+}
+
+function send(path: string, init: RequestInit): Promise<Response> {
+	return fetch(`${API_URL}${path}`, {
+		...init,
 		credentials: requestCredentials(),
 		cache: "no-store",
+		headers: { Accept: "application/json", ...init.headers },
 	});
+}
+
+/**
+ * The one request core of the UI. On a 401 it refreshes the session once (shared by concurrent
+ * callers) and retries the call once. The retry also happens when OUR refresh failed, because
+ * another tab may have won the rotation and set fresh cookies (backend grace window); a retry that
+ * is still 401 is final and is reported to the session layer, which shows the sign-in banner.
+ */
+export async function apiRequest(
+	path: string,
+	init: RequestInit = {},
+	{ refresh = true, reportUnauthorized = true }: RequestOptions = {},
+): Promise<Response> {
+	let response = await send(path, init);
+	if (response.status === 401 && refresh) {
+		await refreshSession();
+		response = await send(path, init);
+	}
 	if (!response.ok) {
 		let detail = response.statusText;
 		try {
 			const body = (await response.json()) as { detail?: unknown };
 			if (typeof body.detail === "string") detail = body.detail;
+			else if (body.detail !== undefined) detail = JSON.stringify(body.detail);
 		} catch {
 			// keep the status text
 		}
-		if (response.status === 401) notifyUnauthorized();
+		if (response.status === 401 && reportUnauthorized) notifyUnauthorized();
 		throw new ApiError(response.status, detail);
 	}
-	return (await response.json()) as T;
+	return response;
 }
 
+async function get<T>(path: string, params: Params = {}): Promise<T> {
+	const response = await apiRequest(`${path}${buildQuery(params)}`);
+	return (await response.json()) as T;
+}
 export const catalogApi = {
 	list: (filters: CatalogFilters) =>
 		get<CatalogSummary[]>("/api/v1/catalog/tables", {

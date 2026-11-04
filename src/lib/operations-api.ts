@@ -1,17 +1,64 @@
-import { API_URL, ApiError, notifyUnauthorized, requestCredentials } from "./api";
+import { apiRequest } from "./api";
 import { AUTH_ROUTES } from "./auth-routes";
 
+/**
+ * Shapes of GET /api/v1/me and of the record-only workflow API. They mirror the pinned backend
+ * fixtures (antasena-backend commit 8174524, copies in src/test/contract/) and
+ * `src/lib/contract.test.ts` fails when they drift. There is no CSRF token, no `subject`, no
+ * `grants`, no `mode`: the subject is `person_id`, the mode is `auth_mode`, the browser's Fetch
+ * Metadata is the CSRF defence.
+ */
 export interface Session {
-	subject: string;
+	person_id: string;
+	email: string;
+	display_name: string;
 	permissions: string[];
 	namespaces: string[];
-	grants: { permissions: string[]; namespaces: string[] }[];
-	policy_version: string;
-	csrf: string | null;
-	mode: "oidc" | "bearer" | "disabled";
+	/** Epoch seconds, null with auth disabled. */
+	access_expires_at: number | null;
+	auth_mode: "oidc" | "disabled";
 	workflows_enabled: boolean;
 }
+
+const strings = (value: unknown): string[] =>
+	Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+
+/**
+ * Reads a /me answer without trusting it: absent or wrong fields get safe values instead of
+ * crashing the UI. An unknown auth mode counts as "oidc" so a sign-out stays available.
+ */
+export function parseSession(raw: unknown): Session {
+	const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+	const text = (v: unknown) => (typeof v === "string" ? v : "");
+	return {
+		person_id: text(r.person_id),
+		email: text(r.email),
+		display_name: text(r.display_name),
+		permissions: strings(r.permissions),
+		namespaces: strings(r.namespaces),
+		access_expires_at: typeof r.access_expires_at === "number" ? r.access_expires_at : null,
+		auth_mode: r.auth_mode === "disabled" ? "disabled" : "oidc",
+		workflows_enabled: r.workflows_enabled === true,
+	};
+}
+
 export type Kind = "job" | "access" | "metadata";
+
+/** Exactly the keys the backend accepts in a draft; any other key is a 422. */
+export const DRAFT_KEYS = [
+	"kind",
+	"namespace",
+	"title",
+	"justification",
+	"spec",
+	"assets",
+	"dataset",
+	"scope",
+	"proposed_change",
+	"intent",
+	"placement_database",
+] as const;
+
 export interface Draft {
 	kind: Kind;
 	namespace: string;
@@ -23,10 +70,21 @@ export interface Draft {
 	scope: "metadata" | "read";
 	proposed_change: string;
 	intent: "create" | "modify";
-	revision?: number;
 	placement_database?: string | null;
-	valid_for_days: number;
 }
+
+/** Copies only the accepted keys, so a stray field can never reach the backend. */
+export function toDraftPayload(draft: Draft): Draft {
+	const source = draft as unknown as Record<string, unknown>;
+	const out: Record<string, unknown> = {};
+	for (const key of DRAFT_KEYS) {
+		if (key in source) out[key] = source[key];
+	}
+	out.dataset = source.dataset ?? null;
+	out.placement_database = source.placement_database ?? null;
+	return out as unknown as Draft;
+}
+
 export interface Validation {
 	diff?: string;
 	valid: boolean;
@@ -34,16 +92,25 @@ export interface Validation {
 	yaml: string;
 	warnings: string[];
 }
+
+/** A saved workflow record. Record only: never approved, never applied, nothing executes. */
 export interface WorkflowRequest {
 	id: string;
 	kind: Kind;
 	namespace: string;
 	actor: string;
-	status: "draft" | "pending" | "approved" | "rejected";
+	status: "recorded";
 	revision: number;
-	expires: number;
-	body: Draft & { validation: Validation | null; binding_hash: string };
-	history?: { seq: number; at: number; actor: string; action: string; details: string }[];
+	created_at: number;
+	body: Draft & { validation: Validation | null };
+	applied: boolean;
+	execution: string;
+	note: string;
+}
+export interface RecordList {
+	items: WorkflowRequest[];
+	total: number;
+	execution: string;
 }
 export interface JobSchemas {
 	databases: Record<string, string[]>;
@@ -52,32 +119,12 @@ export interface JobSchemas {
 	source: string;
 }
 
-/**
- * `reportUnauthorized: false` is for the session query itself: its 401 is the state the session
- * layer already shows, and reporting it would revalidate the session in a loop.
- */
 async function read<T>(
 	path: string,
 	init: RequestInit = {},
-	{ reportUnauthorized = true }: { reportUnauthorized?: boolean } = {},
+	options?: Parameters<typeof apiRequest>[2],
 ): Promise<T> {
-	const response = await fetch(`${API_URL}${path}`, {
-		...init,
-		credentials: requestCredentials(),
-		cache: "no-store",
-		headers: { Accept: "application/json", ...init.headers },
-	});
-	if (!response.ok) {
-		let detail = response.statusText;
-		try {
-			const body = (await response.json()) as { detail?: unknown };
-			detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
-		} catch {
-			/* preserve safe status */
-		}
-		if (response.status === 401 && reportUnauthorized) notifyUnauthorized();
-		throw new ApiError(response.status, detail);
-	}
+	const response = await apiRequest(path, init, options);
 	return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }
 const pendingKeys = new Map<string, string>();
@@ -99,37 +146,38 @@ export function newIdempotencyKey(): string {
 	return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-/** The session read that every mutation needs for its CSRF token; its 401 is reported. */
-async function currentSession(): Promise<Session> {
-	try {
-		return await operationsApi.session();
-	} catch (error) {
-		if (error instanceof ApiError && error.status === 401) notifyUnauthorized();
-		throw error;
-	}
-}
-
-async function mutate<T>(path: string, body?: unknown, method = "POST"): Promise<T> {
-	const session = await currentSession();
-	const fingerprint = JSON.stringify([session.subject, path, method, body]);
+/**
+ * POST with an Idempotency-Key. No session read and no CSRF header: the cookie authenticates and
+ * the browser's Fetch Metadata (same-origin) is the CSRF defence. The key is kept after a failure
+ * so an identical retry (also the one after a refresh) reuses it.
+ */
+async function mutate<T>(path: string, body: unknown): Promise<T> {
+	const fingerprint = JSON.stringify([path, body]);
 	const key = pendingKeys.get(fingerprint) ?? newIdempotencyKey();
 	if (pendingKeys.size > 100) pendingKeys.clear();
 	pendingKeys.set(fingerprint, key);
 	const result = await read<T>(path, {
-		method,
-		headers: {
-			"Content-Type": "application/json",
-			"Idempotency-Key": key,
-			...(session.csrf ? { "X-CSRF-Token": session.csrf } : {}),
-		},
-		body: body === undefined ? undefined : JSON.stringify(body),
+		method: "POST",
+		headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+		body: JSON.stringify(body),
 	});
 	pendingKeys.delete(fingerprint);
 	return result;
 }
 export const operationsApi = {
-	session: () => read<Session>(AUTH_ROUTES.me, {}, { reportUnauthorized: false }),
-	logout: () => mutate<void>(AUTH_ROUTES.logout),
+	/** The poll refreshes on a 401 like any call, but reports nothing: its 401 IS the session state. */
+	session: async () =>
+		parseSession(await read<unknown>(AUTH_ROUTES.me, {}, { reportUnauthorized: false })),
+	/**
+	 * One direct POST. No /me read first, no refresh: it must work with an expired access token (the
+	 * backend answers 204 whatever the cookies), and a 401 here is not a reason to refresh.
+	 */
+	logout: () =>
+		read<void>(
+			AUTH_ROUTES.logout,
+			{ method: "POST" },
+			{ refresh: false, reportUnauthorized: false },
+		),
 	jobSource: (id: string) =>
 		read<{
 			namespace: string;
@@ -138,17 +186,14 @@ export const operationsApi = {
 			placement_database: string;
 		}>(`/api/v1/workflows/job-source/${encodeURIComponent(id)}`),
 	schemas: () => read<JobSchemas>("/api/v1/workflows/job-schemas"),
-	validateJob: (draft: Draft) => mutate<Validation>("/api/v1/workflows/validate-job", draft),
-	list: () =>
-		read<{ items: WorkflowRequest[]; total: number }>("/api/v1/workflows/requests?limit=100"),
+	validateJob: (draft: Draft) =>
+		mutate<Validation>("/api/v1/workflows/validate-job", toDraftPayload(draft)),
+	list: () => read<RecordList>("/api/v1/workflows/requests?limit=100"),
 	detail: (id: string) =>
 		read<WorkflowRequest>(`/api/v1/workflows/requests/${encodeURIComponent(id)}`),
-	save: (draft: Draft, id?: string) =>
-		mutate<WorkflowRequest>(
-			`/api/v1/workflows/requests${id ? `/${encodeURIComponent(id)}` : ""}`,
-			draft,
-			id ? "PUT" : "POST",
-		),
+	/** Creates a new record. There is no edit: a corrected request is a new record. */
+	save: (draft: Draft) =>
+		mutate<WorkflowRequest>("/api/v1/workflows/requests", toDraftPayload(draft)),
 	audit: () =>
 		read<{
 			items: {
