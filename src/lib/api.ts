@@ -10,7 +10,10 @@ import type {
 	Lineage,
 } from "./types";
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18000";
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18000").replace(
+	/\/+$/,
+	"",
+);
 
 export class ApiError extends Error {
 	constructor(
@@ -37,6 +40,8 @@ export function buildQuery(params: Params): string {
 async function get<T>(path: string, params: Params = {}): Promise<T> {
 	const response = await fetch(`${API_URL}${path}${buildQuery(params)}`, {
 		headers: { Accept: "application/json" },
+		credentials: "include",
+		cache: "no-store",
 	});
 	if (!response.ok) {
 		let detail = response.statusText;

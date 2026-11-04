@@ -112,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 			<div className="flex min-w-0 flex-col">
 				<header className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-line bg-bg px-5 py-2">
 					<span className="mr-auto rounded-sm bg-warn-soft px-2 py-0.5 font-mono text-[11px] text-warn">
-						local development
+						Antasena workspace
 					</span>
 					<nav
 						aria-label="Mobile navigation"

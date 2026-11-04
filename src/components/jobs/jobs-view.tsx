@@ -37,8 +37,8 @@ export function JobsView() {
 			<div>
 				<h1 className="text-2xl font-semibold text-[#526B43] dark:text-[#A8C795]">Jobs</h1>
 				<p className="mt-1 text-sm text-muted">
-					Job definitions from Morax. Execution status will be available when Airflow
-					integration is implemented.
+					Job definitions from Morax. Open a job to inspect available Airflow execution
+					history.
 				</p>
 			</div>
 
