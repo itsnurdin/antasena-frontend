@@ -28,7 +28,7 @@ BL-FE-3 (CSP) is easiest to get right once BL-FE-4 (no external fonts) and BL-FE
 
 ## Status after the merge of PR #5 (2026-11-04)
 
-PR #5 (which contains #2 and #4; #3 is superseded) was merged on `main` with fixes. Gate on the VM: install, lint, check, typecheck, test (13 files, 79 tests), build, also with an empty `NEXT_PUBLIC_API_URL`.
+PR #5 (which contains #2 and #4; #3 is superseded) was merged on `main` with fixes. Gate on the VM: install, lint, check, typecheck, test (17 files, 121 tests), build, also with an empty `NEXT_PUBLIC_API_URL`.
 
 | ID | Status | What was delivered, what stays open |
 |---|---|---|
@@ -38,7 +38,7 @@ PR #5 (which contains #2 and #4; #3 is superseded) was merged on `main` with fix
 | BL-FE-4 | OPEN | Fonts still come from `next/font/google` at build time. |
 | BL-FE-5 | OPEN | `readOnlyRootFilesystem` run of the image (R-FE-12) not done. |
 | BL-FE-6 | PARTLY DONE | Done: session boundary that never unmounts the app on a failed poll (draft kept); on a 401 ONE refresh (single flight, `POST /api/auth/refresh`) and one retry, then the sign-in banner; direct logout; the `Session` type is the real `/me` shape, pinned by a contract test on copies of the backend fixtures (backend 8174524); `/?auth_error=<code>` page with a message per code; sign-in link with an internal-only return path (max 512, never /api); route names of the guide phase-P-07 in one file (`src/lib/auth-routes.ts`); no token in storage. OPEN: a dedicated `/login` page and an automatic redirect, a distinct 403 "no access" state, and everything that needs the real backend (P-07): the shape of `GET /api/v1/me` and the `next` parameter are now confirmed by the backend contract (8174524) but not exercised against a live login. |
-| BL-FE-7 | PARTLY DONE | 79 tests in 13 files (API client, 401 hook, auth routes, session boundary cases 401/503/network/refetch, record-only pages, headers, healthz). OPEN: coverage provider and thresholds (R-FE-5), Playwright e2e (R-FE-6), tests for `catalog-view.tsx`, `entity-graph.tsx`, `products-view.tsx`. |
+| BL-FE-7 | PARTLY DONE | 121 tests in 17 files (API client, 401 hook, auth routes, session boundary cases 401/503/network/refetch, record-only pages, headers, healthz). OPEN: coverage provider and thresholds (R-FE-5), Playwright e2e (R-FE-6), tests for `catalog-view.tsx`, `entity-graph.tsx`, `products-view.tsx`. |
 | BL-FE-8 | OPEN | No GitLab CI, base images not pinned by digest, no OCI labels. The GitHub workflow `container-review.yml` was adapted (empty API URL, probes `/healthz` and the CSP header, push on `main`). |
 | BL-FE-9 | DONE | `CLAUDE.md` rule amended 2026-11-04 (GET plus record-only workflow calls and logout, always through the BFF; POSTs carry an Idempotency-Key, there is no CSRF token; no approve, reject, submit or edit in the UI). |
 
