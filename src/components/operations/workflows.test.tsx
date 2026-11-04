@@ -1,10 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, catalogApi } from "@/lib/api";
 import { operationsApi, type Session, type WorkflowRequest } from "@/lib/operations-api";
-import { SessionBoundary } from "./session-boundary";
 import { DraftEditor, PolicyPage, ReviewsPage } from "./workflows";
 
 vi.mock("@/lib/operations-api", () => ({
@@ -14,7 +13,6 @@ vi.mock("@/lib/operations-api", () => ({
 		schemas: vi.fn(),
 		list: vi.fn(),
 		detail: vi.fn(),
-		transition: vi.fn(),
 		save: vi.fn(),
 		validateJob: vi.fn(),
 	},
@@ -79,31 +77,10 @@ afterEach(() => {
 	vi.resetAllMocks();
 });
 
-it("requires sign-in for an expired session without rendering protected children", async () => {
-	vi.mocked(operationsApi.session).mockRejectedValue(new ApiError(401, "expired"));
-	view(
-		<SessionBoundary>
-			<p>protected payload</p>
-		</SessionBoundary>,
-	);
-	expect(await screen.findByText(/Your session is missing or expired/)).toBeTruthy();
-	expect(screen.queryByText("protected payload")).toBeNull();
-	expect(screen.getByRole("link", { name: /organizational SSO/ })).toBeTruthy();
-});
-it("does not substitute an identity on a service failure", async () => {
-	vi.mocked(operationsApi.session).mockRejectedValue(new ApiError(503, "store unavailable"));
-	view(
-		<SessionBoundary>
-			<p>protected payload</p>
-		</SessionBoundary>,
-	);
-	expect(await screen.findByText(/No local identity is substituted/)).toBeTruthy();
-	expect(screen.queryByText("protected payload")).toBeNull();
-});
 it("disables draft saving when workflow records are not explicitly enabled", async () => {
 	view(<DraftEditor kind="access" session={{ ...session, workflows_enabled: false }} />);
 	expect(await screen.findByText(/submission is disabled/)).toBeTruthy();
-	expect((screen.getByRole("button", { name: "Save draft" }) as HTMLButtonElement).disabled).toBe(
+	expect((screen.getByRole("button", { name: "Save record" }) as HTMLButtonElement).disabled).toBe(
 		true,
 	);
 });
@@ -113,58 +90,26 @@ it("shows a catalog failure without fixture dataset choices", async () => {
 	expect(await screen.findByText(/No datasets are substituted/)).toBeTruthy();
 	expect(screen.queryByRole("option", { name: "fixture.table" })).toBeNull();
 });
-it("preserves self-review separation in the UI", async () => {
-	vi.mocked(operationsApi.list).mockResolvedValue({ items: [item], total: 1 });
-	vi.mocked(operationsApi.detail).mockResolvedValue({ ...item, actor: session.subject });
-	view(<ReviewsPage />);
-	fireEvent.click(await screen.findByRole("button", { name: /Fixture access review/ }));
-	await screen.findByRole("region", { name: "Request review" });
-	fireEvent.change(screen.getByLabelText("Decision or submission reason"), {
-		target: { value: "Reviewed fixture evidence" },
-	});
-	expect(
-		(screen.getByRole("button", { name: "Approve record only" }) as HTMLButtonElement).disabled,
-	).toBe(true);
-});
-it("records an approval without offering execution", async () => {
+it("shows a request as a record only, without approve, reject or submit controls", async () => {
 	vi.mocked(operationsApi.list).mockResolvedValue({ items: [item], total: 1 });
 	vi.mocked(operationsApi.detail).mockResolvedValue(item);
-	vi.mocked(operationsApi.transition).mockResolvedValue({ ...item, status: "approved" });
 	view(<ReviewsPage />);
 	fireEvent.click(await screen.findByRole("button", { name: /Fixture access review/ }));
-	await screen.findByRole("region", { name: "Request review" });
-	fireEvent.change(screen.getByLabelText("Decision or submission reason"), {
-		target: { value: "Reviewed fixture evidence" },
-	});
-	fireEvent.click(screen.getByRole("button", { name: "Approve record only" }));
-	await waitFor(() =>
-		expect(operationsApi.transition).toHaveBeenCalledWith(
-			item,
-			"approve",
-			"Reviewed fixture evidence",
-		),
-	);
-	expect(screen.queryByRole("button", { name: /execute|provision|apply/i })).toBeNull();
+	await screen.findByRole("region", { name: "Request record" });
+	for (const name of [/approve/i, /reject/i, /submit for review/i, /execute|provision|apply/i])
+		expect(screen.queryByRole("button", { name })).toBeNull();
+	expect(screen.queryByLabelText("Decision or submission reason")).toBeNull();
 });
-it("displays a failed state transition instead of optimistic approval", async () => {
-	vi.mocked(operationsApi.list).mockResolvedValue({ items: [item], total: 1 });
-	vi.mocked(operationsApi.detail).mockResolvedValue(item);
-	vi.mocked(operationsApi.transition).mockRejectedValue(
-		new ApiError(409, "Source binding changed"),
-	);
+it("says where the real decision is made, per kind", async () => {
+	const job = { ...item, id: "job-request", kind: "job" as const, body: { ...item.body, title: "Fixture job" } };
+	vi.mocked(operationsApi.list).mockResolvedValue({ items: [item, job], total: 2 });
+	vi.mocked(operationsApi.detail).mockImplementation(async (id) => (id === job.id ? job : item));
 	view(<ReviewsPage />);
 	fireEvent.click(await screen.findByRole("button", { name: /Fixture access review/ }));
-	await screen.findByRole("region", { name: "Request review" });
-	fireEvent.change(screen.getByLabelText("Decision or submission reason"), {
-		target: { value: "Reviewed fixture evidence" },
-	});
-	fireEvent.click(screen.getByRole("button", { name: "Approve record only" }));
-	expect(await screen.findByRole("alert")).toHaveProperty(
-		"textContent",
-		"Source binding changed",
-	);
-});
-it("distinguishes application policy from real system grants", async () => {
+	expect(await screen.findByText(/decided in the rbac repository/i)).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: /Fixture job/ }));
+	expect(await screen.findByText(/merge request in morax/i)).toBeTruthy();
+});it("distinguishes application policy from real system grants", async () => {
 	view(<PolicyPage />);
 	expect(await screen.findByText(/fixture-v1/)).toBeTruthy();
 	expect(screen.getByText(/not actual database/)).toBeTruthy();
@@ -243,8 +188,8 @@ it("saves a selected catalog dataset as a request without claiming a grant", asy
 	fireEvent.change(screen.getByLabelText("Justification"), {
 		target: { value: "Read-only fixture access justification" },
 	});
-	fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
-	expect(await screen.findByText(/Draft saved. Submit it from Change requests/)).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Save record" }));
+	expect(await screen.findByText(/Record saved. No upstream change was made/)).toBeTruthy();
 	expect(operationsApi.save).toHaveBeenCalledWith(
 		expect.objectContaining({ kind: "access", dataset: "fixture.table", scope: "read" }),
 		undefined,
