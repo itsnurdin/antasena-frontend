@@ -2,11 +2,27 @@ import type { MetadataStatus } from "@/lib/metadata-types";
 
 export function MetadataNotice({ data }: { data: MetadataStatus }) {
 	const draft = data.review_status === "draft";
-	if (data.status === "available" && !data.message && !draft) return null;
+	const preview = Boolean(data.source?.toLowerCase().includes("preview"));
+	if (
+		data.status === "available" &&
+		!data.message &&
+		!draft &&
+		!preview &&
+		data.review_status !== "unverified"
+	)
+		return null;
 	return (
 		<div
 			className={`rounded-md border p-3 text-[12.5px] ${data.status === "invalid" ? "border-warn bg-warn-soft text-warn" : "border-line bg-surface2 text-muted"}`}
 		>
+			{preview && (
+				<output className="block font-semibold">
+					Development preview · local Morax compilation
+				</output>
+			)}
+			{data.review_status === "unverified" && (
+				<output className="block">Approval status unverified</output>
+			)}
 			{draft && (
 				<output className="block font-semibold">
 					Draft metadata · awaiting domain-owner approval

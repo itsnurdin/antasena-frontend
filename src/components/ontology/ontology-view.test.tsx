@@ -122,3 +122,41 @@ it("renders the actual draft Facility response without invented relationships", 
 	).toContain("/catalog?table=facility_silver.federated_pue_weekly");
 	expect(screen.queryByRole("table", { name: "Declared ontology relationships" })).toBeNull();
 });
+
+it("shows a configured-service failure without preview entities", async () => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		source: "configured metadata service",
+		status: "unauthorized",
+		message: "Metadata service access was refused.",
+		domains: [],
+		entities: [],
+		relationships: [],
+		products: [],
+	});
+	view();
+	expect(await screen.findByText("Metadata service access was refused.")).toBeTruthy();
+	expect(screen.queryByRole("link", { name: "Incident" })).toBeNull();
+});
+
+it("labels explicit local compilation as development preview", async () => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		source: "morax → Durin compiler (development preview)",
+	});
+	view();
+	expect(await screen.findByText("Development preview · local Morax compilation")).toBeTruthy();
+});
+
+it("retains supplied entities with partial service metadata and an unverified approval notice", async () => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		source: "configured metadata service",
+		status: "partial",
+		review_status: "unverified",
+		message: "Some metadata is incomplete; unresolved semantics were withheld.",
+	});
+	view();
+	expect(await screen.findByText("Approval status unverified")).toBeTruthy();
+	expect(screen.getByRole("link", { name: "Incident" })).toBeTruthy();
+});

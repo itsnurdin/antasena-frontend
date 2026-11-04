@@ -26,6 +26,17 @@ export function OntologyView() {
 			</div>
 		);
 	const data = query.data;
+	if (
+		data.status === "unauthorized" ||
+		data.status === "unavailable" ||
+		(data.status === "not_configured" && data.source.includes("service"))
+	)
+		return (
+			<section>
+				<h1>Ontology</h1>
+				<MetadataNotice data={data} />
+			</section>
+		);
 	const domain = params.get("domain") ?? data.domains[0]?.id;
 	const current = data.domains.find((d) => d.id === domain);
 	const entities = data.entities.filter((e) => e.domain === domain);
@@ -53,7 +64,7 @@ export function OntologyView() {
 						the Medallion layers.
 					</p>
 				</div>
-				<Tag tone="info">Read-only · Morax / Durin</Tag>
+				<Tag tone="info">Read-only · {data.source}</Tag>
 			</header>
 			<MetadataNotice data={data} />
 			{!data.domains.length ? (

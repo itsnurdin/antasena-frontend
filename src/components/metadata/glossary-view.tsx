@@ -21,6 +21,17 @@ export function GlossaryView() {
 			/>
 		);
 	const data = query.data;
+	if (
+		data.status === "unauthorized" ||
+		data.status === "unavailable" ||
+		(data.status === "not_configured" && data.source.includes("service"))
+	)
+		return (
+			<section>
+				<h1>Glossary</h1>
+				<MetadataNotice data={data} />
+			</section>
+		);
 	const needle = search.trim().toLowerCase();
 	const terms = data.terms.filter((t) =>
 		[t.name, t.id, t.definition, ...t.synonyms].join(" ").toLowerCase().includes(needle),

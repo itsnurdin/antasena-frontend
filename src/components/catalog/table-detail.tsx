@@ -77,7 +77,7 @@ function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) => void }
 		<div className="flex flex-col gap-2">
 			{lineage.edges.length === 0 ? (
 				<p className="text-muted">
-					No upstream or downstream tables were found in the specs.
+					No upstream or downstream edges are available from this metadata source.
 				</p>
 			) : (
 				<LineageGraph lineage={lineage} onOpen={onOpen} />
@@ -91,8 +91,8 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 	if (!entry.live.exists) {
 		return (
 			<p className="text-muted">
-				This table was not found in the connected ClickHouse, so the spec could not be
-				compared.
+				Live column comparison is unavailable; physical table existence has not been
+				verified.
 			</p>
 		);
 	}
@@ -160,13 +160,17 @@ function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 						["TTL rationale", entry.ttl_rationale ?? "-"],
 						[
 							"Provenance",
-							entry.federated
-								? "Federated (spreadsheet or manual)"
-								: "Recorded system",
+							entry.federated === null
+								? "Not declared"
+								: entry.federated
+									? "Federated (spreadsheet or manual)"
+									: "Recorded system",
 						],
-						["Produced by", entry.producer ?? "no job in the specs writes this table"],
+						["Produced by", entry.producer ?? "No producer mapping supplied"],
 						[
-							"Spec file",
+							entry.source_path.startsWith("metadata-service:")
+								? "Metadata source"
+								: "Spec file",
 							<code key="p" className="font-mono text-[12px]">
 								{entry.source_path}
 							</code>,

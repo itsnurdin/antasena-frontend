@@ -18,6 +18,17 @@ export function ProductsView() {
 			/>
 		);
 	const data = query.data;
+	if (
+		data.status === "unauthorized" ||
+		data.status === "unavailable" ||
+		(data.status === "not_configured" && data.source.includes("service"))
+	)
+		return (
+			<section>
+				<h1>Domains & products</h1>
+				<MetadataNotice data={data} />
+			</section>
+		);
 	return (
 		<>
 			<header className="flex flex-wrap justify-between gap-2">

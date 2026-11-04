@@ -1,4 +1,10 @@
-export type MetadataState = "available" | "not_configured" | "unavailable" | "invalid";
+export type MetadataState =
+	| "available"
+	| "not_configured"
+	| "unavailable"
+	| "invalid"
+	| "unauthorized"
+	| "partial";
 export interface MetadataStatus {
 	review_status?: "draft" | "unverified";
 	status: MetadataState;
