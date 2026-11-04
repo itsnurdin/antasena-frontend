@@ -22,6 +22,7 @@ export function GlossaryView() {
 		);
 	const data = query.data;
 	if (
+		(data.status === "partial" && !data.terms.length) ||
 		data.status === "unauthorized" ||
 		data.status === "unavailable" ||
 		(data.status === "not_configured" && data.source.includes("service"))

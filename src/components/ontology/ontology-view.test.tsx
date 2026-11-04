@@ -160,3 +160,19 @@ it("retains supplied entities with partial service metadata and an unverified ap
 	expect(await screen.findByText("Approval status unverified")).toBeTruthy();
 	expect(screen.getByRole("link", { name: "Incident" })).toBeTruthy();
 });
+
+it("does not claim no declarations when a partial service inventory is empty", async () => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		source: "configured metadata service",
+		status: "partial",
+		message: "Incomplete inventory.",
+		domains: [],
+		entities: [],
+		relationships: [],
+		products: [],
+	});
+	view();
+	expect(await screen.findByText("Incomplete inventory.")).toBeTruthy();
+	expect(screen.queryByText(/No ontology domains are declared/)).toBeNull();
+});
