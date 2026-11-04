@@ -29,7 +29,7 @@ bun run typecheck
 bun run test
 ```
 
-The tests are vitest with happy-dom (79 tests in 13 files on 2026-11-04). Run them on the CI/VM runner, not on a laptop, when the operator asks for that.
+The tests are vitest with happy-dom (121 tests in 17 files on 2026-11-04). Run them on the CI/VM runner, not on a laptop, when the operator asks for that.
 
 ## 4. Start Frontend
 
