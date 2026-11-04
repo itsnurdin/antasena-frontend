@@ -5,8 +5,9 @@
  * Plain module on purpose (no `@/` alias, no framework import): next.config.ts imports it.
  *
  * CSP notes. With the UI and the BFF on one origin (decision A8) `connect-src 'self'` is enough.
- * Next.js App Router emits inline bootstrap scripts, so `script-src` keeps 'unsafe-inline' unless
- * every page is rendered per request with a nonce (middleware/proxy). That is a stricter step
+ * Next.js App Router emits inline bootstrap scripts and inline styles, so BOTH `script-src` and
+ * `style-src` keep 'unsafe-inline' unless every page is rendered per request with a nonce
+ * (middleware/proxy). That is a stricter step
  * still open (see docs/DEPLOYMENT-BACKLOG.md, BL-FE-3). Everything else is locked down: no object,
  * no framing, no foreign base or form target, no third-party host. Fonts are self-hosted by
  * next/font at build time. 'unsafe-eval' is allowed only in `next dev` (React debugging, HMR).
