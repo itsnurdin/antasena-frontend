@@ -28,7 +28,12 @@ it("reads the session from /api/v1/me", async () => {
 		"fetch",
 		vi.fn(async (url: string) => {
 			calls.push(url);
-			return json({ person_id: "alice", auth_mode: "oidc", permissions: ["a"], namespaces: ["n"] });
+			return json({
+				person_id: "alice",
+				auth_mode: "oidc",
+				permissions: ["a"],
+				namespaces: ["n"],
+			});
 		}),
 	);
 	const s = await operationsApi.session();
@@ -107,7 +112,17 @@ it("retains the idempotency key after a failed response and reuses it for the id
 
 it("has no edit, no PUT and no state-transition call: workflows are record-only", () => {
 	expect(Object.keys(operationsApi).sort()).toEqual(
-		["audit", "detail", "jobSource", "list", "logout", "save", "schemas", "session", "validateJob"].sort(),
+		[
+			"audit",
+			"detail",
+			"jobSource",
+			"list",
+			"logout",
+			"save",
+			"schemas",
+			"session",
+			"validateJob",
+		].sort(),
 	);
 	expect(operationsApi.save.length).toBeLessThanOrEqual(1);
 });

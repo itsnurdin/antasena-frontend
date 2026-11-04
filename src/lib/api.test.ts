@@ -196,9 +196,9 @@ it("the session poll refreshes too, but does not report its own 401", async () =
 		"/api/v1/me": () => json({}, 401),
 		"/api/auth/refresh": () => json({}, 401),
 	});
-	await expect(apiRequest("/api/v1/me", {}, { reportUnauthorized: false })).rejects.toMatchObject({
-		status: 401,
-	});
+	await expect(
+		apiRequest("/api/v1/me", {}, { reportUnauthorized: false }),
+	).rejects.toMatchObject({ status: 401 });
 	expect(calls.filter(([, u]) => u.endsWith("/refresh"))).toHaveLength(1);
 	expect(handler).not.toHaveBeenCalled();
 });
