@@ -1,0 +1,38 @@
+import { expect, it } from "vitest";
+import { AUTH_ROUTES, loginUrl, safeReturnPath } from "./auth-routes";
+
+it("uses exactly the route names of the deployment guide phase-P-07", () => {
+	expect(AUTH_ROUTES).toEqual({
+		login: "/api/auth/google/login",
+		callback: "/api/auth/google/callback",
+		refresh: "/api/auth/refresh",
+		logout: "/api/auth/logout",
+		me: "/api/v1/me",
+	});
+});
+
+it("accepts only an internal absolute path as a return path", () => {
+	expect(safeReturnPath("/jobs/new")).toBe("/jobs/new");
+	expect(safeReturnPath("/catalog?table=a.b&tab=columns")).toBe("/catalog?table=a.b&tab=columns");
+	for (const bad of [
+		"",
+		undefined,
+		null,
+		"jobs",
+		"//evil.example/x",
+		"/\\evil.example",
+		"https://evil.example",
+		"javascript:alert(1)",
+		"/ok\nLocation: x",
+		"/api/auth/logout",
+	]) {
+		expect(safeReturnPath(bad)).toBe("/catalog");
+	}
+});
+
+it("builds the login URL with an encoded internal return path", () => {
+	expect(loginUrl("", "/jobs/new")).toBe("/api/auth/google/login?next=%2Fjobs%2Fnew");
+	expect(loginUrl("http://localhost:18000", "//evil.example")).toBe(
+		"http://localhost:18000/api/auth/google/login?next=%2Fcatalog",
+	);
+});

@@ -1,0 +1,138 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { type ReactNode, useState } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ApiError, catalogApi, setUnauthorizedHandler } from "@/lib/api";
+import { operationsApi, type Session } from "@/lib/operations-api";
+import { SessionBoundary } from "./session-boundary";
+
+vi.mock("@/lib/operations-api", () => ({
+	operationsApi: { session: vi.fn(), logout: vi.fn() },
+}));
+
+const session: Session = {
+	subject: "fixture-subject",
+	csrf: "fixture-csrf",
+	mode: "oidc",
+	policy_version: "fixture-v1",
+	workflows_enabled: true,
+	namespaces: ["fixture"],
+	permissions: [],
+	grants: [],
+};
+function Draft() {
+	const [text, setText] = useState("");
+	return (
+		<label>
+			Draft text
+			<input value={text} onChange={(e) => setText(e.target.value)} />
+		</label>
+	);
+}
+function view(children: ReactNode) {
+	const client = new QueryClient({
+		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+	});
+	const ui = render(
+		<QueryClientProvider client={client}>
+			<SessionBoundary>{children}</SessionBoundary>
+		</QueryClientProvider>,
+	);
+	return { client, ...ui };
+}
+async function refetchSession(client: QueryClient) {
+	await act(async () => {
+		await client.refetchQueries({ queryKey: ["session"] });
+	});
+}
+beforeEach(() => {
+	vi.mocked(operationsApi.session).mockResolvedValue(session);
+});
+afterEach(() => {
+	cleanup();
+	vi.resetAllMocks();
+	vi.unstubAllGlobals();
+	setUnauthorizedHandler(null);
+});
+
+it("requires sign-in for an initial 401 without rendering protected children", async () => {
+	vi.mocked(operationsApi.session).mockRejectedValue(new ApiError(401, "expired"));
+	view(<p>protected payload</p>);
+	expect(await screen.findByText(/Your session is missing or expired/)).toBeTruthy();
+	expect(screen.queryByText("protected payload")).toBeNull();
+	const link = screen.getByRole("link", { name: /organizational SSO/ });
+	expect(link.getAttribute("href")).toMatch(/^\/api\/auth\/google\/login\?next=%2F/);
+});
+it("does not substitute an identity on an initial service failure", async () => {
+	vi.mocked(operationsApi.session).mockRejectedValue(new ApiError(503, "store unavailable"));
+	view(<p>protected payload</p>);
+	expect(await screen.findByText(/No local identity is substituted/)).toBeTruthy();
+	expect(screen.queryByText("protected payload")).toBeNull();
+});
+it("keeps the app and the unsaved draft when a background refetch fails with 503", async () => {
+	const { client } = view(<Draft />);
+	const input = (await screen.findByLabelText("Draft text")) as HTMLInputElement;
+	fireEvent.change(input, { target: { value: "half-written justification" } });
+	vi.mocked(operationsApi.session).mockRejectedValue(new ApiError(503, "rollout"));
+	await refetchSession(client);
+	expect(await screen.findByText(/temporarily unreachable/)).toBeTruthy();
+	expect((screen.getByLabelText("Draft text") as HTMLInputElement).value).toBe(
+		"half-written justification",
+	);
+	expect(screen.queryByText(/Sign in to Antasena/)).toBeNull();
+});
+it("keeps the app and the unsaved draft on a network error during a refetch", async () => {
+	const { client } = view(<Draft />);
+	fireEvent.change(await screen.findByLabelText("Draft text"), { target: { value: "keep me" } });
+	vi.mocked(operationsApi.session).mockRejectedValue(new TypeError("Failed to fetch"));
+	await refetchSession(client);
+	expect(await screen.findByText(/temporarily unreachable/)).toBeTruthy();
+	expect((screen.getByLabelText("Draft text") as HTMLInputElement).value).toBe("keep me");
+});
+it("shows an expired-session banner on a real 401 refetch but keeps the draft on screen", async () => {
+	const { client } = view(<Draft />);
+	fireEvent.change(await screen.findByLabelText("Draft text"), { target: { value: "keep me" } });
+	vi.mocked(operationsApi.session).mockRejectedValue(new ApiError(401, "expired"));
+	await refetchSession(client);
+	const alert = await screen.findByRole("alert");
+	expect(alert.textContent).toMatch(/session has expired/i);
+	const link = screen.getByRole("link", { name: /Sign in again/ });
+	expect(link.getAttribute("href")).toMatch(/^\/api\/auth\/google\/login\?next=%2F/);
+	expect(link.getAttribute("target")).toBe("_blank");
+	expect(link.getAttribute("rel")).toContain("noopener");
+	expect((screen.getByLabelText("Draft text") as HTMLInputElement).value).toBe("keep me");
+});
+it("clears the banner when the next refetch succeeds again", async () => {
+	const { client } = view(<Draft />);
+	await screen.findByLabelText("Draft text");
+	vi.mocked(operationsApi.session).mockRejectedValueOnce(new ApiError(503, "blip"));
+	await refetchSession(client);
+	await screen.findByText(/temporarily unreachable/);
+	await refetchSession(client);
+	await waitFor(() => expect(screen.queryByText(/temporarily unreachable/)).toBeNull());
+});
+it("revalidates the session when any API call answers 401", async () => {
+	view(<Draft />);
+	await screen.findByLabelText("Draft text");
+	expect(operationsApi.session).toHaveBeenCalledTimes(1);
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async () => new Response(JSON.stringify({ detail: "expired" }), { status: 401 })),
+	);
+	await expect(catalogApi.table("a.b")).rejects.toMatchObject({ status: 401 });
+	await waitFor(() => expect(operationsApi.session).toHaveBeenCalledTimes(2));
+});
+it("signs out through the logout route and returns to the catalog", async () => {
+	vi.mocked(operationsApi.logout).mockResolvedValue(undefined);
+	const assign = vi.fn();
+	vi.stubGlobal("location", { ...window.location, assign, pathname: "/jobs", search: "" });
+	view(<Draft />);
+	fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+	await waitFor(() => expect(assign).toHaveBeenCalledWith("/catalog"));
+});
+it("does not claim a revoked session when logout fails", async () => {
+	vi.mocked(operationsApi.logout).mockRejectedValue(new ApiError(503, "down"));
+	view(<Draft />);
+	fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+	expect(await screen.findByText(/do not assume the session was revoked/)).toBeTruthy();
+});
