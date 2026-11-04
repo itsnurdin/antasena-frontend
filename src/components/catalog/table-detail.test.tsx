@@ -176,3 +176,17 @@ it("limits a successful drift verdict to compared columns", async () => {
 	fireEvent.click(await screen.findByRole("tab", { name: "Drift" }));
 	expect(screen.getByText("Declared columns match ClickHouse")).toBeTruthy();
 });
+
+it("does not infer provenance or physical absence from incomplete service metadata", async () => {
+	renderTable({
+		...baseEntry,
+		federated: null,
+		has_pii: null,
+		example: null,
+		source_path: "metadata-service:clickhouse.default.facility_silver.water_usage",
+	});
+	fireEvent.click(await screen.findByRole("tab", { name: "Governance" }));
+	expect(screen.queryByText("Recorded system")).toBeNull();
+	fireEvent.click(screen.getByRole("tab", { name: "Drift" }));
+	expect(screen.getByText(/physical table existence has not been verified/)).toBeTruthy();
+});

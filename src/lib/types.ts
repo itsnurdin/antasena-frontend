@@ -33,9 +33,9 @@ export interface CatalogSummary {
 	tier: string;
 	owner: string;
 	description: string;
-	federated: boolean;
-	has_pii: boolean;
-	example: boolean;
+	federated: boolean | null;
+	has_pii: boolean | null;
+	example: boolean | null;
 	column_count: number;
 	rows: number | null;
 	producer: string | null;
@@ -119,7 +119,7 @@ export interface JobDetail extends JobSummary {
 	preset: string | null;
 	window: Record<string, string>;
 	hooks: string[];
-	example: boolean;
+	example: boolean | null;
 }
 
 export interface JobFilters {

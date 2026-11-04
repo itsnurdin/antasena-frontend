@@ -23,7 +23,7 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 				<dd>{entry.description || "Not declared"}</dd>
 				<dt className="text-muted">Namespace / tier</dt>
 				<dd>
-					{entry.namespace} / {entry.tier || "Not declared"}
+					{entry.namespace || "Not declared"} / {entry.tier || "Not declared"}
 				</dd>
 				<dt className="text-muted">Owner</dt>
 				<dd>{entry.owner || "Not declared"}</dd>
@@ -31,7 +31,7 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 				<dd>{entry.pii_classification ?? "Not declared"}</dd>
 				<dt className="text-muted">Produced by</dt>
 				<dd className="break-all font-mono text-[11px]">
-					{entry.producer ?? "No producer declared in the specs"}
+					{entry.producer ?? "No producer mapping supplied"}
 				</dd>
 				<dt className="text-muted">Observed storage</dt>
 				<dd>
@@ -39,7 +39,9 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 						? "Found in connected ClickHouse"
 						: "Live storage unavailable or table not found"}
 				</dd>
-				<dt className="text-muted">Spec</dt>
+				<dt className="text-muted">
+					{entry.source_path.startsWith("metadata-service:") ? "Metadata source" : "Spec"}
+				</dt>
 				<dd className="break-all font-mono text-[11px]">{entry.source_path}</dd>
 			</dl>
 			{metadata.isPending && (
