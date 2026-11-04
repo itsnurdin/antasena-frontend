@@ -180,7 +180,7 @@ function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 			</div>
 
 			<div>
-				<h3 className="mb-2 text-sm font-semibold text-ink">OpenMetadata</h3>
+				<h3 className="mb-2 text-sm font-semibold text-ink">Durin catalog</h3>
 
 				{metadata ? (
 					<KeyValues
@@ -216,7 +216,7 @@ function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 					/>
 				) : (
 					<div className="rounded-md border border-line bg-surface px-3 py-3 text-sm text-muted">
-						OpenMetadata information is not available for this table. The catalog
+						Durin catalog information is not available for this table. The catalog
 						continues to use Morax specifications.
 					</div>
 				)}
