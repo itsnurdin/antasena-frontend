@@ -1,7 +1,7 @@
 name: Review container build
 on:
   push:
-    branches: [feature/ontology-catalog-ui]
+    branches: [main]
     paths: ['.github/workflows/container-review.yml', 'Dockerfile', '.dockerignore', 'package.json', 'bun.lock', 'next.config.ts', 'src/**']
   pull_request:
     paths: ['.github/workflows/container-review.yml', 'Dockerfile', '.dockerignore', 'package.json', 'bun.lock', 'next.config.ts', 'src/**']
@@ -17,7 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the actual Dockerfile (no registry push or deployment)
-        run: docker build --build-arg NEXT_PUBLIC_API_URL=http://127.0.0.1:43818 --tag antasena-ui:review .
+        run: docker build --build-arg NEXT_PUBLIC_API_URL= --tag antasena-ui:review .
       - name: Verify non-root standalone runtime
         shell: bash
         run: |
@@ -25,7 +25,9 @@ jobs:
           docker run --detach --name ui-review --publish 127.0.0.1:43817:3000 antasena-ui:review
           trap 'docker rm --force ui-review >/dev/null 2>&1 || true' EXIT
           for attempt in {1..30}; do
-            if curl --fail --silent http://127.0.0.1:43817/ontology > /dev/null; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:43817/healthz | grep -q '"status":"ok"'; then
+              curl --silent --head http://127.0.0.1:43817/ontology | grep -qi '^content-security-policy:' && exit 0
+            fi
             sleep 2
           done
           exit 1

@@ -10,11 +10,33 @@ import type {
 	Lineage,
 } from "./types";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18000").replace(
-	/\/+$/,
-	"",
-);
+/**
+ * API base for browser calls. Empty (the default) means the same origin: the UI and the BFF sit
+ * behind one Ingress host, `/api` goes to the BFF, no CORS (decision A8). A build may still set an
+ * absolute origin for local development. A trailing slash is removed so "/" also means same origin.
+ * NOTE: keep `process.env.NEXT_PUBLIC_API_URL` literal below, Next inlines it at build time.
+ */
+export function normalizeApiUrl(raw: string | undefined): string {
+	return (raw ?? "").trim().replace(/\/+$/, "");
+}
 
+export const API_URL = normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL);
+
+/** Cookies go only to the same origin; an absolute API origin is the dev topology and needs CORS. */
+export function requestCredentials(apiUrl: string = API_URL): RequestCredentials {
+	return apiUrl ? "include" : "same-origin";
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+/** The session layer registers here so a 401 from ANY call revalidates the session at once. */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+	unauthorizedHandler = handler;
+}
+
+export function notifyUnauthorized() {
+	unauthorizedHandler?.();
+}
 export class ApiError extends Error {
 	constructor(
 		readonly status: number,
@@ -40,7 +62,7 @@ export function buildQuery(params: Params): string {
 async function get<T>(path: string, params: Params = {}): Promise<T> {
 	const response = await fetch(`${API_URL}${path}${buildQuery(params)}`, {
 		headers: { Accept: "application/json" },
-		credentials: "include",
+		credentials: requestCredentials(),
 		cache: "no-store",
 	});
 	if (!response.ok) {
@@ -51,6 +73,7 @@ async function get<T>(path: string, params: Params = {}): Promise<T> {
 		} catch {
 			// keep the status text
 		}
+		if (response.status === 401) notifyUnauthorized();
 		throw new ApiError(response.status, detail);
 	}
 	return (await response.json()) as T;

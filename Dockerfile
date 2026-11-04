@@ -12,14 +12,14 @@ RUN bun install --frozen-lockfile
 FROM node:22.20-slim AS build
 WORKDIR /app
 # NEXT_PUBLIC_* is inlined into the client bundle at build time. Changing it needs a rebuild.
-# No default on purpose: a build that forgets it would ship a browser bundle calling the end
-# user's own localhost, and nothing would warn.
-ARG NEXT_PUBLIC_API_URL
+# Empty is the release value (decision A8): the browser calls the same origin, `/api/...` behind the
+# Ingress, one image for every environment. The source has no localhost fallback, so a build that
+# forgets the argument cannot call the visitor's own machine. A non-empty value is for local dev.
+ARG NEXT_PUBLIC_API_URL=""
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN test -n "$NEXT_PUBLIC_API_URL" || (echo "build arg NEXT_PUBLIC_API_URL is required" >&2; exit 1)
 # public/ is empty today and git does not track empty dirs; the runtime stage copies it.
 RUN npm run check && npm run typecheck && npm run test
 RUN mkdir -p public && npm run build
@@ -44,7 +44,7 @@ USER 10001:10001
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+  CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 
 # Kubernetes sets HOSTNAME to the pod name, and the standalone server binds to $HOSTNAME, so an
 # image ENV would be overridden there. Set it in the command; exec keeps node as PID 1.
