@@ -1,6 +1,6 @@
 # Blockers: antasena-frontend
 
-Status date: 2026-11-03.
+Status date: 2026-11-04.
 
 This folder holds open blockers for the UI. The path is singular (`docs/blocker/active/` and `docs/blocker/done/`),
 the same convention as `new-antasena-deployment`. The deployment repo tracks cross-repo blockers; this folder tracks only
@@ -16,17 +16,17 @@ what the UI code itself must fix.
 
 ## Open list
 
-No blocker file exists yet. These items from `../../DEPLOYMENT-BACKLOG.md` are the candidates, in the order they block deployment.
-Open a file here when an item is started or when it blocks a phase that is otherwise ready.
+No blocker file exists yet. State of the candidates from `../../DEPLOYMENT-BACKLOG.md` on 2026-11-04:
 
 | Backlog item | One line | Blocks phase |
 |---|---|---|
-| BL-FE-1 | Dockerfile rejects an empty `NEXT_PUBLIC_API_URL` (`Dockerfile:22`) and `src/lib/api.ts:3` falls back to `http://localhost:18000`: the one-origin design (A8) cannot be built | P-02, P-08 |
-| BL-FE-4 | `next/font/google` needs internet at build (`src/app/layout.tsx:2-13`) | P-02 |
-| BL-FE-8 | No CI; base images tag-only and from Docker Hub | P-02 |
-| BL-FE-2 | No `/healthz` route (probe target) | P-06 |
-| BL-FE-6 | No auth-aware fetch and no `/login` page | P-07 |
+| BL-FE-4 | `next/font/google` needs internet at build (`src/app/layout.tsx`) | P-02 |
+| BL-FE-8 | No CI in GitLab; base images tag-only and from Docker Hub; no OCI labels | P-02 |
+| BL-FE-6 (rest) | `/login` page and redirect, 403 state; session shape of `GET /api/v1/me` and the `next` parameter are UNVERIFIED until the backend change lands | P-07 |
+| BL-FE-3 (rest) | CSP still allows inline scripts; nonce policy and a report-only phase | P-08 |
+| BL-FE-5, BL-FE-7 (rest) | Read-only-root run of the image; coverage gate and Playwright e2e | P-02, P-10 |
 
+Closed on 2026-11-04: BL-FE-1 (same-origin base, empty build arg), BL-FE-2 (`/healthz`), BL-FE-9 (rule amended).
 ## Known external dependencies (not code blockers of this repo)
 
 Tracked in `new-antasena-deployment` `docs/blocker/active/`: Harbor project and egress (PARENT), ingress host `antasena.cluster.local`,

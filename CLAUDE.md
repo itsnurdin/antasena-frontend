@@ -7,14 +7,17 @@ Design SSOT: hub repo `new-airflow-deployment`, `docs/architecture/antasena-ui-m
 ## Commands
 - `bun install`, `bun run dev` (port 3000), `bun run build`, `bun run test`
 - `bunx biome check --write ./src`, `bunx tsc --noEmit`
-- Docker: `docker build -t antasena-frontend --build-arg NEXT_PUBLIC_API_URL=<url> .` (standalone output, non-root uid 10001, port 3000). Full stack: `docker compose --profile ui up -d --build` in `antasena-backend`.
+- Docker: `docker build -t antasena-frontend .` (standalone output, non-root uid 10001, port 3000). The release build leaves `NEXT_PUBLIC_API_URL` empty (same origin); `--build-arg NEXT_PUBLIC_API_URL=http://localhost:18000` is for local development only. Full stack: `docker compose --profile ui up -d --build` in `antasena-backend`.
 
 ## Status
-Built: Data catalog (list, columns, lineage graph, drift, governance). Other nav items are disabled on purpose (designed in the mockup, not built).
+Built: Data catalog (list, columns, lineage graph, drift, governance), ontology, glossary, domains and products, Jobs (with Airflow runs), a session boundary with sign-in, and RECORD-ONLY workflow pages (job, metadata change, access request: save and read records, no approve or reject). Security headers with CSP and `/healthz` come from the app. Other nav items are disabled on purpose (designed in the mockup, not built). Merged 2026-11-04: intern PR #5 (contains #2 and #4; #3 is superseded) plus the fixes of the operator GO. What is still open or depends on others: `docs/DEPLOYMENT-BACKLOG.md` and `docs/handoff/2026-11-04-intern-next-steps.md`.
 
 ## Rules
-- API base: `NEXT_PUBLIC_API_URL` (default `http://localhost:18000`, antasena-backend). It is inlined at BUILD time (Docker build arg), not read at run time.
-- English UI text. Read-only against the API for now.
+- API base: `NEXT_PUBLIC_API_URL`, default EMPTY = same origin (`/api/...` behind the Ingress, decision A8). An absolute URL such as `http://localhost:18000` is for local development only. It is inlined at BUILD time (Docker build arg), not read at run time. Cookies: `same-origin` for the empty base, `include` for an absolute one.
+- English UI text.
+- Writes (BL-FE-9, amended 2026-11-04): GET for everything except the record-only workflow calls and logout, which go only through the BFF (`/api/v1/workflows/*`, `/api/auth/logout`), always with the CSRF header and an Idempotency-Key. The UI never approves, rejects or applies anything: the real approval of a job or metadata change is the merge request in morax, access decisions are made in the rbac repository (IP-2). Workflows are RECORDS.
+- Auth: the BFF sets an HttpOnly session cookie. No token in `localStorage`, `sessionStorage` or `NEXT_PUBLIC_*`. Auth route names live in one file, `src/lib/auth-routes.ts`, and are the names of the deployment guide phase-P-07 (`/api/auth/google/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/v1/me`). A 401 from any call revalidates the session; a failed background poll never unmounts the app or drops an unsaved draft.
+- The catalog engine is called **Durin** in the UI (D-M5), never "OpenMetadata". The API field name `openmetadata` is a backend contract and stays.
 - Commit locally only; do not push unless the operator says so.
 
 ## Deployment
@@ -24,10 +27,10 @@ phases P-00..P-14, one repo for the BFF and the UI). This repo stays application
 What the UI owes that repo is in `docs/`: `RELEASE-READINESS.md` (checklist for phase P-02, config contract)
 and `DEPLOYMENT-BACKLOG.md` (code changes before each phase, BL-FE-1..9). Blockers: `docs/blocker/active/`.
 
-- The UI is reached on one origin behind the Ingress: `/` is the UI, `/api` is the BFF, relative API URL, no CORS (decision A8).
-  Until BL-FE-1 is done the build still needs `NEXT_PUBLIC_API_URL`; the rule above about it is replaced when that item lands.
+- The UI is reached on one origin behind the Ingress: `/` is the UI, `/api` is the BFF, relative API URL, no CORS (decision A8). BL-FE-1 is done: the image builds with an empty `NEXT_PUBLIC_API_URL`.
+- Security headers (CSP, nosniff, frame deny, referrer policy, permissions policy) are sent by `next.config.ts` through `src/lib/security-headers.ts` (decision D-OPEN-16). HSTS belongs to the Ingress. `/healthz` is the probe route (BL-FE-2).
 - Images are deployed by digest from `harbor.cluster.local/antasena/antasena-ui`, never by tag.
-- The rule "read-only against the API for now" changes when login (P-07) and authoring (P-13) start; the owner amends it (BL-FE-9).
+- The rule "read-only against the API for now" was amended on 2026-11-04 (BL-FE-9, see Rules).
 - Authority A6 (operator decision, 2026-11-03): the hub session (`new-airflow-deployment`) may write planning and SSOT
   docs in this repo. It does not edit application source, does not commit or push, and does not touch the cluster.
 - Integration plan with morax, Durin and the BFF: `new-durin-deployment` `docs/planning/integration-plan-morax-antasena.md` (decision A7).

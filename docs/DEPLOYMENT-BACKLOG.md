@@ -1,6 +1,6 @@
 # Deployment backlog: antasena-frontend
 
-Status date: 2026-11-03. All items are open. Nothing is deployed.
+Status date: 2026-11-04. Statuses are in the section "Status after the merge of PR #5" below; the item texts keep their 2026-11-03 wording as the record of why. Nothing is deployed.
 These are the code and repo changes the UI must make before each deploy phase of
 `new-antasena-deployment` (phases P-00..P-14). This file is a docs-only record written by the hub session
 (decision A6). The repo owner decides, orders and implements; the hub session does not edit source.
@@ -25,6 +25,24 @@ Each item: why, change, acceptance test, blocking phase. File:line citations poi
 Phase order for the code (aligned with `new-antasena-deployment` `docs/DEPLOYMENT-CHECKLIST.md`: P-02.5 relative URL, P-02.6 `/healthz`, P-02.9 read-only run, P-02.14 fonts): BL-FE-1, 2, 4, 5, 7, 8 (P-02; items 2 and 5 are re-checked live in P-06) then 6 (P-07) then 3 (P-08).
 BL-FE-3 (CSP) is easiest to get right once BL-FE-4 (no external fonts) and BL-FE-6 (login page) exist, so schedule it last before P-08.
 
+
+## Status after the merge of PR #5 (2026-11-04)
+
+PR #5 (which contains #2 and #4; #3 is superseded) was merged on `main` with fixes. Gate on the VM: install, lint, check, typecheck, test (13 files, 79 tests), build, also with an empty `NEXT_PUBLIC_API_URL`.
+
+| ID | Status | What was delivered, what stays open |
+|---|---|---|
+| BL-FE-1 | DONE | `API_URL` defaults to `""` (`normalizeApiUrl`, tested); Dockerfile accepts an empty value; `.env.example`, README, CLAUDE.md and RELEASE-READINESS (R-FE-9, R-FE-10) updated together. Cookies: `same-origin` for the empty base, `include` only for an absolute dev URL. Open: the `docker build` itself with the empty argument (R-FE-10) was not run, the GitHub workflow does it. |
+| BL-FE-2 | DONE | `src/app/healthz/route.ts` (200 `{"status":"ok"}`, no store), Docker HEALTHCHECK uses it, checked on a running standalone server (R-FE-13). |
+| BL-FE-3 | PARTLY DONE | Headers from the app via `next.config.ts` + `src/lib/security-headers.ts` (CSP, nosniff, frame DENY, referrer, permissions), unit-tested and curled on the standalone server (R-FE-14). OPEN: `script-src` still has `'unsafe-inline'` (Next.js inline bootstrap scripts); a nonce policy needs per-request rendering (proxy/middleware) and a report-only phase; no Playwright "Refused to" check yet. |
+| BL-FE-4 | OPEN | Fonts still come from `next/font/google` at build time. |
+| BL-FE-5 | OPEN | `readOnlyRootFilesystem` run of the image (R-FE-12) not done. |
+| BL-FE-6 | PARTLY DONE | Done: session boundary that never unmounts the app on a failed poll (draft kept), 401 from any call revalidates the session, sign-in link with an internal-only return path (`next`), logout, route names of the guide phase-P-07 in one file (`src/lib/auth-routes.ts`), no token in storage. OPEN: a dedicated `/login` page and an automatic redirect, a distinct 403 "no access" state, and everything that needs the real backend (P-07): the exact session shape of `GET /api/v1/me` and the `next` query parameter are UNVERIFIED until the backend change lands. |
+| BL-FE-7 | PARTLY DONE | 79 tests in 13 files (API client, 401 hook, auth routes, session boundary cases 401/503/network/refetch, record-only pages, headers, healthz). OPEN: coverage provider and thresholds (R-FE-5), Playwright e2e (R-FE-6), tests for `catalog-view.tsx`, `entity-graph.tsx`, `products-view.tsx`. |
+| BL-FE-8 | OPEN | No GitLab CI, base images not pinned by digest, no OCI labels. The GitHub workflow `container-review.yml` was adapted (empty API URL, probes `/healthz` and the CSP header, push on `main`). |
+| BL-FE-9 | DONE | `CLAUDE.md` rule amended 2026-11-04 (GET plus record-only workflow calls and logout, always through the BFF with CSRF and Idempotency-Key; no approve or reject in the UI). |
+
+Decisions implemented with this merge: IP-4 (auth under `/api/auth/*`, names of the guide phase-P-07), A8 (relative base), IP-2 (workflows are records only: the real approval of a job or metadata change is the merge request in morax, access decisions are made in the rbac repository), D-M5 (the UI says Durin, not OpenMetadata), D-OPEN-16 (headers from the app). The next work for the intern is in `handoff/2026-11-04-intern-next-steps.md`.
 ---
 
 ## BL-FE-1 Relative API URL, `NEXT_PUBLIC_API_URL` optional
