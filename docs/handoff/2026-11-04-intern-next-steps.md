@@ -78,6 +78,12 @@ Each item has: confirm (what to read or ask first), check (what to look at in th
 - The `placement` select can show a stale value after "Load authorized Morax job".
 - Job drafts are free-text JSON; per-task-type typed forms (13 task types) are a later step.
 
+### 7. Contract fixtures that do not exist yet (ask the backend)
+
+The pinned fixtures in `src/test/contract/` cover only `/api/v1/me`, one record and the record list. These shapes are NOT pinned yet, so the UI types for them are hand-written and can drift unseen: `POST /api/v1/workflows/validate-job` (`Validation`), `GET /api/v1/workflows/job-schemas` (`JobSchemas`), `GET /api/v1/workflows/job-source/{id}`, `GET /api/v1/workflows/audit` and the 422 `detail` array. `formatDetail` in `src/lib/api.ts` assumes FastAPI's `[{loc, msg}]`.
+- Confirm: ask the backend owner to generate these fixtures from real responses in its contract test (`tests/test_api_contract.py`).
+- Then: copy them into `src/test/contract/`, update `SOURCE.md` (commit and sha256), and extend `src/lib/contract.test.ts` with an exhaustive key map per type, like the existing ones.
+
 ## Not in your hands (do not change)
 
 - Backend contracts beyond the auth paths, the BFF operations store, the Ingress, the OAuth redirect URIs: those belong to `antasena-backend` and `new-antasena-deployment`.

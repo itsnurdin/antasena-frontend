@@ -81,7 +81,7 @@ export function toDraftPayload(draft: Draft): Draft {
 		if (key in source) out[key] = source[key];
 	}
 	out.dataset = source.dataset ?? null;
-	out.placement_database = source.placement_database ?? null;
+	out.placement_database = source.placement_database || null;
 	return out as unknown as Draft;
 }
 

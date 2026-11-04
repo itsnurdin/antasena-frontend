@@ -116,7 +116,6 @@ it("an empty placement database is sent as null, never as an empty string", () =
 	const { validation: _v, ...fields } = recordJson.body;
 	const payload = toDraftPayload({ ...fields, placement_database: "" } as unknown as Draft);
 	expect(payload.placement_database).toBeNull();
-	expect(toDraftPayload({ ...fields, placement_database: "db_silver" } as Draft).placement_database).toBe(
-		"db_silver",
-	);
+	const named = toDraftPayload({ ...fields, placement_database: "db_silver" } as Draft);
+	expect(named.placement_database).toBe("db_silver");
 });

@@ -25,7 +25,7 @@ This repo is application code only. The deployment SSOT is the repo `new-antasen
 
 ## Rules that still hold here
 
-From `CLAUDE.md` (Rules): the API base is `NEXT_PUBLIC_API_URL`, EMPTY by default (same origin, decision A8), inlined at build time; UI text is English; writes are only the record-only workflow calls and logout, through the BFF with CSRF and an Idempotency-Key (BL-FE-9, amended 2026-11-04); the UI says Durin, not OpenMetadata; commit locally, do not push unless the operator says so.
+From `CLAUDE.md` (Rules): the API base is `NEXT_PUBLIC_API_URL`, EMPTY by default (same origin, decision A8), inlined at build time; UI text is English; writes are only the record-only workflow calls and logout, through the BFF with an Idempotency-Key and no CSRF token: the backend relies on Fetch Metadata and Origin (BL-FE-9, amended 2026-11-04); the UI says Durin, not OpenMetadata; commit locally, do not push unless the operator says so.
 
 The hub session may write docs in this repo (decision A6). It never edits application source, never pushes, never touches the cluster. The 2026-11-04 merge of PR #5 and its fixes were done under an explicit operator GO.
 ## Facts verified on 2026-11-04 (VM runner, main after the merge)

@@ -12,6 +12,8 @@ import {
 	type WorkflowRequest,
 } from "@/lib/operations-api";
 
+/** The backend answers 404 for every workflow route while the operator has them switched off. */
+const DISABLED_MESSAGE = "Workflow records are disabled by the operator.";
 const inputClass = "w-full rounded border border-line bg-surface p-2 text-sm text-ink";
 const buttonClass = "rounded border border-line bg-surface px-3 py-2 text-sm disabled:opacity-40";
 /** Application policy from /me: the permission is held and the namespace is one of the person's. */
@@ -69,7 +71,7 @@ export function DraftEditor({
 	const schemas = useQuery({
 		queryKey: ["job-schemas"],
 		queryFn: operationsApi.schemas,
-		enabled: kind === "job",
+		enabled: kind === "job" && session.workflows_enabled,
 	});
 	const catalog = useQuery({
 		queryKey: ["access-datasets"],
@@ -106,7 +108,7 @@ export function DraftEditor({
 			scope,
 			proposed_change: change,
 			intent,
-			placement_database: kind === "job" ? placement : null,
+			placement_database: kind === "job" ? placement || null : null,
 		};
 	}
 	async function run(action: "validate" | "save") {
@@ -133,9 +135,7 @@ export function DraftEditor({
 				Records only. Saving a record never creates jobs, changes metadata, or grants
 				access. Do not enter credentials or sensitive data.
 			</p>
-			{!session.workflows_enabled && (
-				<p role="alert">Workflow record submission is disabled by the operator.</p>
-			)}
+			{!session.workflows_enabled && <p role="alert">{DISABLED_MESSAGE}</p>}
 			{schemas.isError && kind === "job" && (
 				<p role="alert">Morax job schemas unavailable or unauthorized.</p>
 			)}
@@ -483,7 +483,13 @@ export function DecisionNote({ kind }: { kind: Kind }) {
 }
 
 export function ReviewsPage() {
-	const list = useQuery({ queryKey: ["requests"], queryFn: operationsApi.list });
+	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
+	const disabled = session.data?.workflows_enabled === false;
+	const list = useQuery({
+		queryKey: ["requests"],
+		queryFn: operationsApi.list,
+		enabled: !disabled,
+	});
 	const [selected, setSelected] = useState("");
 	const detail = useQuery({
 		queryKey: ["request", selected],
@@ -491,6 +497,13 @@ export function ReviewsPage() {
 		enabled: Boolean(selected),
 	});
 	const item = detail.data;
+	if (disabled)
+		return (
+			<div className="space-y-4">
+				<h1 className="text-2xl font-semibold">Change requests (records)</h1>
+				<p role="alert">{DISABLED_MESSAGE}</p>
+			</div>
+		);
 	return (
 		<div className="space-y-4">
 			<h1 className="text-2xl font-semibold">Change requests (records)</h1>
@@ -562,7 +575,20 @@ export function ReviewsPage() {
 	);
 }
 export function AuditPage() {
-	const query = useQuery({ queryKey: ["audit"], queryFn: operationsApi.audit });
+	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
+	const disabled = session.data?.workflows_enabled === false;
+	const query = useQuery({
+		queryKey: ["audit"],
+		queryFn: operationsApi.audit,
+		enabled: !disabled,
+	});
+	if (disabled)
+		return (
+			<section className="space-y-3">
+				<h1 className="text-2xl font-semibold">Audit log</h1>
+				<p role="alert">{DISABLED_MESSAGE}</p>
+			</section>
+		);
 	return (
 		<section className="space-y-3">
 			<h1 className="text-2xl font-semibold">Audit log</h1>
