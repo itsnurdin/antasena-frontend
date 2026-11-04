@@ -60,6 +60,22 @@ export function buildQuery(params: Params): string {
 	return text ? `?${text}` : "";
 }
 
+/**
+ * FastAPI validation errors (422) are an array of {loc, msg}. Show one `field: message` line each
+ * instead of raw JSON; the leading "body" of the location is not a field.
+ */
+export function formatDetail(detail: unknown): string {
+	if (!Array.isArray(detail)) return JSON.stringify(detail);
+	const lines = detail.map((item) => {
+		if (!item || typeof item !== "object") return String(item);
+		const { loc, msg } = item as { loc?: unknown; msg?: unknown };
+		const field = (Array.isArray(loc) ? loc : []).filter((p) => p !== "body").join(".");
+		const text = typeof msg === "string" ? msg : JSON.stringify(item);
+		return field ? `${field}: ${text}` : text;
+	});
+	return lines.join("\n");
+}
+
 let refreshInFlight: Promise<boolean> | null = null;
 
 /**
@@ -126,7 +142,7 @@ export async function apiRequest(
 		try {
 			const body = (await response.json()) as { detail?: unknown };
 			if (typeof body.detail === "string") detail = body.detail;
-			else if (body.detail !== undefined) detail = JSON.stringify(body.detail);
+			else if (body.detail !== undefined) detail = formatDetail(body.detail);
 		} catch {
 			// keep the status text
 		}

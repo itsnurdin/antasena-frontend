@@ -82,7 +82,7 @@ afterEach(() => {
 
 it("disables record saving when workflow records are not explicitly enabled", async () => {
 	view(<DraftEditor kind="access" session={{ ...session, workflows_enabled: false }} />);
-	expect(await screen.findByText(/submission is disabled/)).toBeTruthy();
+	expect(await screen.findByText(/Workflow records are disabled by the operator/)).toBeTruthy();
 	expect(
 		(screen.getByRole("button", { name: "Save record" }) as HTMLButtonElement).disabled,
 	).toBe(true);

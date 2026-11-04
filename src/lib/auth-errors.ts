@@ -61,7 +61,8 @@ const GENERIC: AuthErrorDescription = {
 /** null when there is no code at all (a normal visit). */
 export function describeAuthError(code: string | null | undefined): AuthErrorDescription | null {
 	if (code === undefined || code === null) return null;
-	return (KNOWN as Record<string, AuthErrorDescription>)[code] ?? GENERIC;
+	// hasOwn: "constructor", "__proto__", "toString" must not resolve through the prototype chain.
+	return Object.hasOwn(KNOWN, code) ? KNOWN[code as AuthErrorCode] : GENERIC;
 }
 
 export function firstParam(value: string | string[] | undefined): string | undefined {
