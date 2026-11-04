@@ -18,7 +18,7 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 	});
 	return (
 		<div className="space-y-4">
-			<dl className="grid grid-cols-[140px_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-md border border-line p-3 text-[12.5px]">
+			<dl className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-[140px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words rounded-md border border-line p-3 text-[12.5px]">
 				<dt className="text-muted">Description</dt>
 				<dd>{entry.description || "Not declared"}</dd>
 				<dt className="text-muted">Namespace / tier</dt>
@@ -62,7 +62,7 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 
 function SemanticOverview({ data }: { data: DatasetMetadata }) {
 	return (
-		<dl className="grid grid-cols-[140px_minmax(0,1fr)] gap-x-3 gap-y-3 text-[12.5px]">
+		<dl className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-[140px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words text-[12.5px]">
 			<dt className="text-muted">Domain / steward</dt>
 			<dd>
 				{data.domain ?? "Not declared"} / {data.steward ?? "Not declared"}
