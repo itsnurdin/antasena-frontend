@@ -80,9 +80,9 @@ afterEach(() => {
 it("disables draft saving when workflow records are not explicitly enabled", async () => {
 	view(<DraftEditor kind="access" session={{ ...session, workflows_enabled: false }} />);
 	expect(await screen.findByText(/submission is disabled/)).toBeTruthy();
-	expect((screen.getByRole("button", { name: "Save record" }) as HTMLButtonElement).disabled).toBe(
-		true,
-	);
+	expect(
+		(screen.getByRole("button", { name: "Save record" }) as HTMLButtonElement).disabled,
+	).toBe(true);
 });
 it("shows a catalog failure without fixture dataset choices", async () => {
 	vi.mocked(catalogApi.list).mockRejectedValue(new ApiError(503, "unavailable"));
@@ -101,7 +101,12 @@ it("shows a request as a record only, without approve, reject or submit controls
 	expect(screen.queryByLabelText("Decision or submission reason")).toBeNull();
 });
 it("says where the real decision is made, per kind", async () => {
-	const job = { ...item, id: "job-request", kind: "job" as const, body: { ...item.body, title: "Fixture job" } };
+	const job = {
+		...item,
+		id: "job-request",
+		kind: "job" as const,
+		body: { ...item.body, title: "Fixture job" },
+	};
 	vi.mocked(operationsApi.list).mockResolvedValue({ items: [item, job], total: 2 });
 	vi.mocked(operationsApi.detail).mockImplementation(async (id) => (id === job.id ? job : item));
 	view(<ReviewsPage />);
@@ -109,7 +114,8 @@ it("says where the real decision is made, per kind", async () => {
 	expect(await screen.findByText(/decided in the rbac repository/i)).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: /Fixture job/ }));
 	expect(await screen.findByText(/merge request in morax/i)).toBeTruthy();
-});it("distinguishes application policy from real system grants", async () => {
+});
+it("distinguishes application policy from real system grants", async () => {
 	view(<PolicyPage />);
 	expect(await screen.findByText(/fixture-v1/)).toBeTruthy();
 	expect(screen.getByText(/not actual database/)).toBeTruthy();

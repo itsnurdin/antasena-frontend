@@ -61,7 +61,9 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 		<>
 			<div className="flex flex-wrap items-center justify-end gap-3 border-b border-line px-5 py-1 text-xs">
 				<span>
-					{data.mode === "disabled" ? "Isolated development preview" : "Authenticated session"}
+					{data.mode === "disabled"
+						? "Isolated development preview"
+						: "Authenticated session"}
 				</span>
 				<span className="max-w-64 truncate" title={data.subject}>
 					{data.subject}
@@ -93,7 +95,8 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 					className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm"
 				>
 					<span>
-						Your session has expired. What is on screen is kept; sign in again, then continue.
+						Your session has expired. What is on screen is kept; sign in again, then
+						continue.
 					</span>
 					<a
 						className="text-accent underline"
@@ -106,12 +109,10 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 				</div>
 			)}
 			{session.isError && !unauthorized && (
-				<output
-					className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm"
-				>
+				<output className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm">
 					<span>
-						Identity service temporarily unreachable. Showing the last known session; saving may
-						fail until it returns.
+						Identity service temporarily unreachable. Showing the last known session;
+						saving may fail until it returns.
 					</span>
 					<button type="button" onClick={() => session.refetch()} className="underline">
 						Retry
