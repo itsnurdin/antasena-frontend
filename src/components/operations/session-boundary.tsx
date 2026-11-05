@@ -40,6 +40,7 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 	const data = session.data;
 	const who = data?.display_name || data?.person_id || "";
 	const unauthorized = session.error instanceof ApiError && session.error.status === 401;
+	const forbidden = session.error instanceof ApiError && session.error.status === 403;
 	if (!data && session.isPending) return <output>Checking session…</output>;
 	if (!data)
 		return (
@@ -48,7 +49,9 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 				<p role="alert">
 					{unauthorized
 						? "Your session is missing or expired. Sign in with the configured identity provider."
-						: "Identity service unavailable. No local identity is substituted."}
+						: forbidden
+							? "Your account does not have access. Contact the platform administrator."
+							: "Identity service unavailable. No local identity is substituted."}
 				</p>
 				<a className="text-accent underline" href={loginUrl(API_URL, currentPath())}>
 					Sign in with organizational SSO
@@ -109,7 +112,13 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 					</a>
 				</div>
 			)}
-			{session.isError && !unauthorized && (
+			{session.isError && forbidden && (
+				<p role="alert" className="border-b border-line px-5 py-2 text-sm">
+					Your account does not have access. What is on screen is kept; saving remains
+					subject to server authorization. Contact the platform administrator.
+				</p>
+			)}
+			{session.isError && !unauthorized && !forbidden && (
 				<output className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm">
 					<span>
 						Identity service temporarily unreachable. Showing the last known session;

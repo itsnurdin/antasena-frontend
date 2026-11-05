@@ -1,0 +1,671 @@
+{
+  "job": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://github.com/goto/optimus/client/local/model/job-spec",
+    "$ref": "#/$defs/JobSpec",
+    "$defs": {
+      "JobSpec": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 3
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string",
+            "description": "Team or individual owning this job"
+          },
+          "description": {
+            "type": "string"
+          },
+          "schedule": {
+            "$ref": "#/$defs/JobSpecSchedule"
+          },
+          "behavior": {
+            "$ref": "#/$defs/JobSpecBehavior"
+          },
+          "task": {
+            "$ref": "#/$defs/JobSpecTask"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "hooks": {
+            "items": {
+              "$ref": "#/$defs/JobSpecHook"
+            },
+            "type": "array"
+          },
+          "dependencies": {
+            "items": {
+              "$ref": "#/$defs/JobSpecDependency"
+            },
+            "type": "array"
+          },
+          "metadata": {
+            "$ref": "#/$defs/JobSpecMetadata"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "owner",
+          "schedule",
+          "behavior",
+          "task"
+        ]
+      },
+      "JobSpecBehavior": {
+        "properties": {
+          "depends_on_past": {
+            "type": "boolean"
+          },
+          "catch_up": {
+            "type": "boolean",
+            "default": false
+          },
+          "retry": {
+            "$ref": "#/$defs/JobSpecBehaviorRetry"
+          },
+          "notify": {
+            "items": {
+              "$ref": "#/$defs/JobSpecBehaviorNotifier"
+            },
+            "type": "array"
+          },
+          "webhook": {
+            "items": {
+              "$ref": "#/$defs/JobSpecBehaviorWebhook"
+            },
+            "type": "array"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "JobSpecBehaviorNotifier": {
+        "properties": {
+          "on": {
+            "type": "string",
+            "enum": [
+              "sla_miss",
+              "failure",
+              "job_success",
+              "replay_lifecycle"
+            ],
+            "description": "Job event for which we want to be notified"
+          },
+          "config": {
+            "type": "object"
+          },
+          "channels": {
+            "items": {
+              "type": "string",
+              "description": "Only Pagerduty is supported, Slack support is depricated"
+            },
+            "type": "array"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "INFO",
+              "WARNING",
+              "CRITICAL"
+            ]
+          },
+          "team": {
+            "type": "string",
+            "description": "[Optional] Send Alerts to this team instead of the Namespace named team"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "on"
+        ]
+      },
+      "JobSpecBehaviorRetry": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "delay": {
+            "type": "string",
+            "description": "Delay duration"
+          },
+          "exponential_backoff": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "JobSpecBehaviorWebhook": {
+        "properties": {
+          "on": {
+            "type": "string"
+          },
+          "endpoints": {
+            "items": {
+              "$ref": "#/$defs/WebhookEndpoint"
+            },
+            "type": "array"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "on",
+          "endpoints"
+        ]
+      },
+      "JobSpecDependency": {
+        "properties": {
+          "job": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "http": {
+            "$ref": "#/$defs/JobSpecDependencyHTTP"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "JobSpecDependencyHTTP": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "url": {
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ]
+      },
+      "JobSpecHook": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "Version of plugin to use, use empty for default"
+          },
+          "config": {
+            "type": "object"
+          },
+          "alert": {
+            "$ref": "#/$defs/OperatorAlert"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ]
+      },
+      "JobSpecMetadata": {
+        "properties": {
+          "resource": {
+            "$ref": "#/$defs/JobSpecMetadataResource"
+          },
+          "airflow": {
+            "$ref": "#/$defs/JobSpecMetadataAirflow"
+          },
+          "kubernetes": {
+            "$ref": "#/$defs/JobSpecMetadataKubernetes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "JobSpecMetadataKubernetes": {
+        "properties": {
+          "service_account": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "JobSpecMetadataAirflow": {
+        "properties": {
+          "pool": {
+            "type": "string"
+          },
+          "queue": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "JobSpecMetadataResource": {
+        "properties": {
+          "request": {
+            "$ref": "#/$defs/JobSpecMetadataResourceConfig"
+          },
+          "limit": {
+            "$ref": "#/$defs/JobSpecMetadataResourceConfig"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "JobSpecMetadataResourceConfig": {
+        "properties": {
+          "memory": {
+            "type": "string"
+          },
+          "cpu": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "JobSpecSchedule": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Expected format yyyy-MM-dd"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Expected format yyyy-MM-dd"
+          },
+          "interval": {
+            "type": "string",
+            "description": "Cron expression"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_date",
+          "interval"
+        ]
+      },
+      "JobSpecTask": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "Version of plugin to use, use empty for default"
+          },
+          "config": {
+            "type": "object"
+          },
+          "window": {
+            "$ref": "#/$defs/JobSpecTaskWindow"
+          },
+          "alert": {
+            "$ref": "#/$defs/OperatorAlert"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ]
+      },
+      "OperatorAlert": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "string",
+            "description": "By default, the alerting team is inferred from the job namespace_name. Use this property to override that default and route alerts to a different team."
+          },
+          "sla_miss": {
+            "type": "array",
+            "description": "A list of Service Level Agreements (SLAs) that users can define for the given task (e.g., mc2mc). These rules specify thresholds for task run duration. Users might configure a notification if the task is taking longer than usual, and escalate to a PagerDuty alert if the task exceeds a longer threshold that could impact the overall job completion SLA of downstream dependencies.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "duration_threshold": {
+                  "type": "string",
+                  "pattern": "^((\\d+h)?(\\d+m)?)$",
+                  "description": "Duration in hours and/or minutes, e.g. '1h', '30m', '1h30m'"
+                },
+                "auto_threshold": {
+                  "type": "boolean",
+                  "description": "If set to true, the system will automatically determine the duration threshold based on historical task run data. This helps in setting dynamic thresholds that adapt to the task's performance over time."
+                },
+                "team": {
+                  "type": "string",
+                  "description": "By default, the alerting team is inferred from the job namespace_name. Use this property to override that default and route alerts to a different team."
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "INFO",
+                    "WARNING",
+                    "CRITICAL"
+                  ],
+                  "description": "Alert severity level. Use INFO for informational alerts, WARNING for potential issues, and CRITICAL for urgent conditions. Configuring severity as CRITICAL will trigger a PagerDuty alert as set up in the console."
+                }
+              },
+              "oneOf": [
+                {
+                  "required": [
+                    "duration_threshold",
+                    "severity"
+                  ]
+                },
+                {
+                  "required": [
+                    "auto_threshold",
+                    "severity"
+                  ]
+                }
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "JobSpecTaskWindow": {
+        "description": "Configure the data consumption window for job",
+        "properties": {
+          "size": {
+            "type": "string",
+            "pattern": "^-?\\d+[hdwMy]$",
+            "description": "Size of the data window"
+          },
+          "truncate_to": {
+            "type": "string",
+            "enum": [
+              "h",
+              "d",
+              "w",
+              "M",
+              "y",
+              "None"
+            ]
+          },
+          "preset": {
+            "type": "string"
+          },
+          "shift_by": {
+            "type": "string",
+            "pattern": "^-?\\d+[hdwMy]$",
+            "description": "Size of the data window"
+          },
+          "location": {
+            "type": "string",
+            "description": "IANA country location codes like Asia/Jakarta"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "size"
+            ]
+          },
+          {
+            "required": [
+              "preset"
+            ]
+          }
+        ],
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "WebhookEndpoint": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^(https?:\\/\\/)[\\w.-]+(?:\\.[\\w\\.-]+)+[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=.]+$"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ]
+      }
+    }
+  },
+  "tasks": {
+    "ch-sql": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://morax-data-live.internal/schemas/dvalin/task-config/ch-sql.json",
+      "title": "ch-sql task config",
+      "description": "task.config contract for the ch-sql canonical task type: a ClickHouse SQL transform (SELECT/INSERT, REPLACE/MERGE/APPEND semantics). Replaces ocean bq2bq (R14), glynac silver/gold SQL transforms + timeline MV refresh (R11/R13). The SQL body itself lives in assets/ (QUERY_ASSET), never inline here -- domain.md SS11. 2026-10-16 (J-3 pilot): the keys the dvalin H-7 runner (images/task-ch-sql) really reads were added -- VERIFY_*, EXPECT_MIN_ROWS, ALLOW_EMPTY and the CLICKHOUSE_* connection keys. task.config is map[string]string in dvalin, so every value is a STRING (quote true/false and numbers in the job.yaml).",
+      "x-status": "PROPOSED - owned by dvalin H-7 (canonical task types) + H-5 (ClickHouse DataStore); runner-read keys added 2026-10-16 from images/task-ch-sql/run.go (read-only)",
+      "type": "object",
+      "properties": {
+        "OUTPUT_DATABASE": {
+          "type": "string",
+          "description": "Target ClickHouse database. Must be one of this namespace's own <namespace>_bronze|_silver|_gold databases (domain.md SS10)."
+        },
+        "OUTPUT_TABLE": {
+          "type": "string",
+          "description": "Target table name, unqualified. Must already satisfy rule 19 (detail_/dimension_/summary_ prefix, no tier suffix) -- this schema does not itself enforce the prefix because ch-sql's output can legitimately be any of the three shapes. The runner requires the asset's INSERT target to be exactly OUTPUT_DATABASE.OUTPUT_TABLE."
+        },
+        "QUERY_ASSET": {
+          "type": "string",
+          "description": "Filename of the SQL asset under this job's assets/ directory (e.g. query.sql). The compiler renders window macros ({{.DSTART}}/{{.DEND}}/{{.EXECUTION_TIME}}) into this file at compile time, per R30. The runner runs ONE `INSERT INTO <OUTPUT_DATABASE>.<OUTPUT_TABLE> ... SELECT` statement: no `;` anywhere (even in a comment), no SETTINGS, no FUNCTION, no `$`/`#` outside a string literal, and only functions on the runner's allow-list.",
+          "pattern": "\\.sql$"
+        },
+        "LOAD_METHOD": {
+          "type": "string",
+          "enum": [
+            "APPEND",
+            "MERGE",
+            "REPLACE",
+            "REPLACE_PARTITION",
+            "EXCHANGE"
+          ],
+          "description": "APPEND: plain INSERT, append-only source (safe for immutable bronze). MERGE: ReplacingMergeTree-style upsert (needs a real version column, rule 21). REPLACE: full-table swap (default for spreadsheet/manual sources, K-AF-81). REPLACE_PARTITION: swap one partition only (equivalent to ocean's LOAD_METHOD=REPLACE for a partitioned BQ table, R14 -- narrower blast radius than REPLACE). EXCHANGE: staging-table + EXCHANGE TABLES atomic swap (K-AF-74/K-AF-75 -- requires a fresh Keeper path every run and same-run drop of the swapped-out table, never a static reused path). NOTE: the H-7 pilot image supports ONLY APPEND and MERGE; the other three are refused at run time (rc 2)."
+        },
+        "SOURCE_DATABASE": {
+          "type": "string",
+          "description": "Optional -- primary source database, when the query reads from exactly one. Multi-source queries (JOINs across databases) name their sources only in the SQL asset itself; PX-1 (SQL-dialect upstream inference for ClickHouse) is not built yet, so dependencies must still be declared explicitly in job.yaml's dependencies[] (R17). IGNORED by the H-7 runner."
+        },
+        "SOURCE_TABLE": {
+          "type": "string",
+          "description": "Optional, pairs with SOURCE_DATABASE. IGNORED by the H-7 runner."
+        },
+        "INCREMENTAL": {
+          "type": "object",
+          "description": "Glynac's incremental{} block (R11/R15) -- no direct upstream Optimus equivalent; the window (job.yaml task.window) already bounds the query's date range, this block controls REPLAY/backfill behavior for late-arriving data. IGNORED by the H-7 runner (and a nested object cannot be a map[string]string config value).",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "strategy": {
+              "type": "string",
+              "enum": [
+                "partition_based"
+              ]
+            },
+            "partition_column": {
+              "type": "string"
+            },
+            "lookback_days": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Reprocess N trailing days on every run to catch late-arriving data (glynac default observed: 7-90, R15)."
+            }
+          },
+          "additionalProperties": false
+        },
+        "EXECUTION": {
+          "type": "object",
+          "description": "Glynac's execution{} block (R16) -- write-side tuning, no upstream Optimus equivalent. IGNORED by the H-7 runner.",
+          "properties": {
+            "batch_size": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_insert_threads": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "INSERT_DEDUPLICATION_TOKEN_TEMPLATE": {
+          "type": "string",
+          "description": "rule 23 / K-AF-61: the per-batch dedup token WITHOUT the attempt number, e.g. 'proactive-silver-incident-proactive-{{.DSTART}}'. The runner appends '-try<TASK_TRY_NUMBER>' itself (H-7 decision Q3): there is NO {{.TaskInstanceTryNumber}} macro in dvalin and an undefined macro renders as '<no value>', which the runner refuses. Required whenever LOAD_METHOD is APPEND or MERGE against a retriable source."
+        },
+        "VERIFY_BATCH_COLUMN": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+          "description": "Output-table column the default write proof counts by (default batch_id, compared with the runner's token). Unused when VERIFY_PREDICATE is set."
+        },
+        "VERIFY_PREDICATE": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Q-B7: ONE boolean SQL expression over columns of the OUTPUT table. Used when the table has no batch_id equal to the token: rows_written = count(predicate) after the INSERT minus before it. The runner refuses (rc 2) ';', comments, backtick, double quote, backslash, '#', non-ASCII, subquery words (select/from/join/...), and any function except toDateTime/toDateTime64/toDate/toString/toUInt32/toInt64/lower/upper."
+        },
+        "EXPECT_MIN_ROWS": {
+          "type": "string",
+          "pattern": "^[0-9]+$",
+          "description": "Minimum rows_written, as a string. Runner default 1 (fail closed). 0 is refused unless ALLOW_EMPTY is \"true\"."
+        },
+        "ALLOW_EMPTY": {
+          "type": "string",
+          "enum": [
+            "true",
+            "false"
+          ],
+          "description": "The only way a zero-row result passes (same opt-in as ch-fetch-rest ALLOW_EMPTY_FETCH). A reconcile or dead-letter job that can legitimately write nothing sets \"true\"."
+        },
+        "CLICKHOUSE_HOST": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9.-]+$",
+          "description": "Bare host or IPv4, no scheme, no port, no default. Non-secret (.env). Must be in the server certificate SAN when CLICKHOUSE_SECURE is true."
+        },
+        "CLICKHOUSE_PORT": {
+          "type": "string",
+          "pattern": "^[0-9]{2,5}$",
+          "description": "Optional; runner default 8443 secure / 8123 insecure."
+        },
+        "CLICKHOUSE_SECURE": {
+          "type": "string",
+          "enum": [
+            "true",
+            "false",
+            "1",
+            "0"
+          ],
+          "description": "Runner default true. false/0 is accepted only for a loopback host unless CLICKHOUSE_ALLOW_INSECURE is exactly \"true\" (the password then travels in cleartext)."
+        },
+        "CLICKHOUSE_ALLOW_INSECURE": {
+          "type": "string",
+          "enum": [
+            "true"
+          ],
+          "description": "Explicit opt-in to plain HTTP to a non-loopback host. A Phase S item; do not set it in a spec without a written operator decision."
+        }
+      },
+      "patternProperties": {
+        "^CLICKHOUSE_(USER|PASSWORD)$": {
+          "type": "string",
+          "pattern": "^\\{\\{\\s*\\.secret\\.[A-Za-z0-9_]+\\s*\\}\\}$",
+          "description": "Credential: ONLY a dvalin secret reference such as '{{.secret.CLICKHOUSE_USER}}' (M7 broker model). Dvalin routes a config value containing '.secret.' to the task's .secret file. A literal value is refused by this schema."
+        }
+      },
+      "required": [
+        "OUTPUT_DATABASE",
+        "OUTPUT_TABLE",
+        "QUERY_ASSET",
+        "LOAD_METHOD"
+      ],
+      "additionalProperties": false
+    },
+    "python": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://morax-data-live.internal/schemas/dvalin/task-config/python.json",
+      "title": "python task config",
+      "description": "task.config contract for the generic python canonical task type: a container running arbitrary business logic (main.py + requirements.txt). Direct 1:1 match to ocean's own python task (R17, 183 uses) and glynac's gold transform.py convention (R27) -- RUN_COMMAND + PYTHON_VERSION + assets is a proven shape, ported nearly verbatim. R20/R25 note: prefer a dedicated task type (ch-fetch-rest) over python for a SaaS-API integration when one exists -- python is the escape hatch for logic that genuinely doesn't fit a canonical type.",
+      "x-status": "PROPOSED - owned by dvalin H-7",
+      "type": "object",
+      "properties": {
+        "PYTHON_VERSION": {
+          "type": "string",
+          "pattern": "^3\\.\\d+$"
+        },
+        "RUN_COMMAND": {
+          "type": "string",
+          "description": "Templated with the same window macros ch-sql uses, e.g. 'python main.py --dstart {{.DSTART|Date}} --dend {{.DEND|Date}}' (R17/R30)."
+        },
+        "MAIN_ASSET": {
+          "type": "string",
+          "default": "main.py",
+          "pattern": "\\.py$"
+        },
+        "REQUIREMENTS_ASSET": {
+          "type": "string",
+          "default": "requirements.txt"
+        },
+        "SECRET_REFS": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of Vault secret NAMEs injected as env vars into the container, resolved by dvalin's M7 broker at task run time -- never a literal value here (R17's {{.secret.NAME}} pattern, generalized: dvalin resolves the name to an env var directly rather than a template substitution)."
+        }
+      },
+      "required": [
+        "PYTHON_VERSION",
+        "RUN_COMMAND"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "source": "configured Morax checkout; schema validation only, no runtime approval",
+  "databases": {
+    "operations": [
+      "facility_silver"
+    ],
+    "_example": [
+      "example_bronze"
+    ]
+  },
+  "namespaces": [
+    "operations"
+  ]
+}

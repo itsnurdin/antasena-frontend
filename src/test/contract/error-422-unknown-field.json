@@ -1,0 +1,13 @@
+{
+  "detail": [
+    {
+      "type": "extra_forbidden",
+      "loc": [
+        "body",
+        "valid_for_days"
+      ],
+      "msg": "Extra inputs are not permitted",
+      "input": 7
+    }
+  ]
+}
