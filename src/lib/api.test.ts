@@ -250,3 +250,11 @@ it("keeps a string detail as is and falls back to the status text for an unreada
 	await expect(apiRequest("/api/a")).rejects.toThrow("plain");
 	await expect(apiRequest("/api/b")).rejects.toThrow("Bad Gateway");
 });
+
+it("keeps an actionable error for an empty response without status text", async () => {
+	stubRoutes({ "/api/unavailable": () => new Response(null, { status: 503 }) });
+	await expect(apiRequest("/api/unavailable")).rejects.toMatchObject({
+		status: 503,
+		message: "Request failed (HTTP 503)",
+	});
+});

@@ -138,7 +138,7 @@ export async function apiRequest(
 		response = await send(path, init);
 	}
 	if (!response.ok) {
-		let detail = response.statusText;
+		let detail = response.statusText || `Request failed (HTTP ${response.status})`;
 		try {
 			const body = (await response.json()) as { detail?: unknown };
 			if (typeof body.detail === "string") detail = body.detail;
