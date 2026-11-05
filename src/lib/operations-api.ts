@@ -86,6 +86,8 @@ export function toDraftPayload(draft: Draft): Draft {
 }
 
 export interface Validation {
+	path?: string;
+	source_hash?: string;
 	diff?: string;
 	valid: boolean;
 	errors: string[];
@@ -113,10 +115,30 @@ export interface RecordList {
 	execution: string;
 }
 export interface JobSchemas {
+	job?: Record<string, unknown>;
 	databases: Record<string, string[]>;
 	namespaces: string[];
 	tasks: Record<string, { properties?: Record<string, unknown>; required?: string[] }>;
 	source: string;
+}
+
+export interface JobSource {
+	namespace: string;
+	spec: Record<string, unknown>;
+	assets: Record<string, string>;
+	placement_database: string;
+	intent: "create" | "modify";
+}
+export interface AuditList {
+	items: {
+		seq: number;
+		at: number;
+		actor: string;
+		action: string;
+		namespace: string;
+		resource: string;
+	}[];
+	next?: number | null;
 }
 
 async function read<T>(
@@ -179,12 +201,7 @@ export const operationsApi = {
 			{ refresh: false, reportUnauthorized: false },
 		),
 	jobSource: (id: string) =>
-		read<{
-			namespace: string;
-			spec: Record<string, unknown>;
-			assets: Record<string, string>;
-			placement_database: string;
-		}>(`/api/v1/workflows/job-source/${encodeURIComponent(id)}`),
+		read<JobSource>(`/api/v1/workflows/job-source/${encodeURIComponent(id)}`),
 	schemas: () => read<JobSchemas>("/api/v1/workflows/job-schemas"),
 	validateJob: (draft: Draft) =>
 		mutate<Validation>("/api/v1/workflows/validate-job", toDraftPayload(draft)),
@@ -194,15 +211,5 @@ export const operationsApi = {
 	/** Creates a new record. There is no edit: a corrected request is a new record. */
 	save: (draft: Draft) =>
 		mutate<WorkflowRequest>("/api/v1/workflows/requests", toDraftPayload(draft)),
-	audit: () =>
-		read<{
-			items: {
-				seq: number;
-				at: number;
-				actor: string;
-				action: string;
-				namespace: string;
-				resource: string;
-			}[];
-		}>("/api/v1/workflows/audit?limit=100"),
+	audit: () => read<AuditList>("/api/v1/workflows/audit?limit=100"),
 };

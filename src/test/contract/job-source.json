@@ -1,0 +1,33 @@
+{
+  "namespace": "operations",
+  "spec": {
+    "version": 3,
+    "name": "facility_silver.federated_pue_weekly",
+    "owner": "fixture-only",
+    "description": "Offline protocol fixture; never deploy or execute",
+    "schedule": {
+      "start_date": "2026-11-04",
+      "interval": "0 5 * * *"
+    },
+    "behavior": {
+      "depends_on_past": false
+    },
+    "task": {
+      "name": "python",
+      "version": "1",
+      "config": {
+        "PYTHON_VERSION": "3.13",
+        "RUN_COMMAND": "python main.py",
+        "MAIN_ASSET": "main.py"
+      },
+      "window": {
+        "size": "1d"
+      }
+    }
+  },
+  "assets": {
+    "main.py": "# Offline fixture text for draft/diff tests. Never executed.\n"
+  },
+  "placement_database": "facility_silver",
+  "intent": "modify"
+}
