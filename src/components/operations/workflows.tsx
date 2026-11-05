@@ -148,7 +148,11 @@ export function DraftEditor({
 					<select
 						className={inputClass}
 						value={namespace}
-						onChange={(e) => setNamespace(e.target.value)}
+						onChange={(e) => {
+							setNamespace(e.target.value);
+							setPlacement("");
+							setPreview(null);
+						}}
 					>
 						<option value="">Select an authorized namespace</option>
 						{namespaces.map((n) => (
@@ -197,6 +201,7 @@ export function DraftEditor({
 								const source = await operationsApi.jobSource(sourceJob);
 								setNamespace(source.namespace);
 								setPlacement(source.placement_database);
+								setPreview(null);
 								setAdvanced(JSON.stringify(source.spec, null, 2));
 								setAssets(JSON.stringify(source.assets, null, 2));
 								setIntent("modify");

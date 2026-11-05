@@ -21,6 +21,8 @@ Phase 4 additions: same backend `9e0f082`, copied byte-exact 2026-11-05.
 | `error-422-job-invalid.json` | `df26a6fb7e086df667dadac04ad3341a49e26781beeaeab86b6e23c63411dffc` |
 | `error-422-unknown-field.json` | `14295a9886ecb53e86998f2211ef5d1e294bf389e0e941f91c7df34ff5ea8061` |
 | `job-record.json` | `7795e29d07e3812bc16b6a21ccf3f938551724d9d06d47b86792eb1fc85e9d87` |
-| `job-schemas.json` | `bb8455d17ce2baad557907a1d626a7ed9b951aff669e9565ca11d0b74190e6da` |
+| `job-schemas.json` | `d557007f30a873683087dfb3d775c7a85228eed3c9a38f33afbde7499a7afb71` |
 | `job-source.json` | `9e39900bc1cfa0b650d6de895c3bac32e692332863a018f1ae254816576b2330` |
 | `validate-job.json` | `4b364aeabb479da328f3f425ae9e59c7694dbf27d268a34a3a22e56d94323969` |
+
+Phase 4.5 replaced only `job-schemas.json` with the response fixture from backend `d3c8607`.

@@ -660,9 +660,6 @@
   "databases": {
     "operations": [
       "facility_silver"
-    ],
-    "_example": [
-      "example_bronze"
     ]
   },
   "namespaces": [
