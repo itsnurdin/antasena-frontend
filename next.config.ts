@@ -1,11 +1,12 @@
 import type { NextConfig } from "next";
+import { buildWorkers } from "./src/lib/runner-config";
 import { devApiRewrites } from "./src/lib/dev-proxy";
 import { buildSecurityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Bound build workers for development laptops and small CI runners.
-  experimental: { cpus: Math.max(1, Math.min(8, Number(process.env.ANTASENA_BUILD_CPUS) || 1)) },
+  experimental: { cpus: buildWorkers(process.env.ANTASENA_BUILD_CPUS) },
   // Self-contained server bundle (.next/standalone) so the Docker image needs no node_modules.
   output: "standalone",
   // Local development only: forward /api to the backend so the browser stays on one origin.
