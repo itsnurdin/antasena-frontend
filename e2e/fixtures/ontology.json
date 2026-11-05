@@ -1,0 +1,307 @@
+{
+  "review_status": "draft",
+  "status": "available",
+  "source": "morax \u2192 Durin compiler (development preview)",
+  "message": null,
+  "diagnostics": [],
+  "domains": [
+    {
+      "id": "facility",
+      "description": "Energy, environment and capacity of the data centers: PUE, WUE, loads, temperature, humidity, meters, vendor maintenance.",
+      "owner": "facility-team",
+      "steward": "facility-data-steward@dci-indonesia.com",
+      "source_path": "resources/_ontology/facility.yaml"
+    },
+    {
+      "id": "proactive",
+      "description": "Incidents and incident investigation reports from the Proactive system.",
+      "owner": "facility-team",
+      "steward": "facility-data-steward@dci-indonesia.com",
+      "source_path": "resources/_ontology/proactive.yaml"
+    }
+  ],
+  "entities": [
+    {
+      "review_status": "draft",
+      "id": "facility.MaintenanceLine",
+      "name": "MaintenanceLine",
+      "domain": "facility",
+      "kind": "event",
+      "description": null,
+      "canonical_table": "facility_bronze.detail_vendor_report",
+      "key": [
+        "message_id",
+        "line_no"
+      ],
+      "grain": "one row per report line per message",
+      "state": "declared",
+      "representations": []
+    },
+    {
+      "review_status": "draft",
+      "id": "facility.MeterReading",
+      "name": "MeterReading",
+      "domain": "facility",
+      "kind": "event",
+      "description": null,
+      "canonical_table": "facility_bronze.detail_meter_reading",
+      "key": [
+        "meter_id",
+        "reading_ts"
+      ],
+      "grain": "one row per meter per 15 minutes",
+      "state": "declared",
+      "representations": []
+    },
+    {
+      "review_status": "draft",
+      "id": "facility.PueReading",
+      "name": "PueReading",
+      "domain": "facility",
+      "kind": "fact",
+      "description": null,
+      "canonical_table": "facility_silver.federated_pue_data",
+      "key": [
+        "location",
+        "date"
+      ],
+      "grain": "one row per landing row",
+      "state": "declared",
+      "representations": [
+        {
+          "table_id": "facility_bronze.federated_pue_data",
+          "kind": "landing",
+          "grain": "one row per sheet row",
+          "canonical": false
+        }
+      ]
+    },
+    {
+      "review_status": "draft",
+      "id": "facility.PueWeekly",
+      "name": "PueWeekly",
+      "domain": "facility",
+      "kind": "fact",
+      "description": null,
+      "canonical_table": "facility_silver.federated_pue_weekly",
+      "key": [
+        "building",
+        "level",
+        "week_start"
+      ],
+      "grain": "one row per building, level and week",
+      "state": "declared",
+      "representations": []
+    },
+    {
+      "review_status": "draft",
+      "id": "facility.Site",
+      "name": "Site",
+      "domain": "facility",
+      "kind": "reference",
+      "description": null,
+      "canonical_table": "facility_silver.reference_site",
+      "key": [
+        "site_code"
+      ],
+      "grain": "one row per site",
+      "state": "declared",
+      "representations": [
+        {
+          "table_id": "facility_gold.dimension_site",
+          "kind": "dimension",
+          "grain": "one entry per site",
+          "canonical": false
+        }
+      ]
+    },
+    {
+      "review_status": "draft",
+      "id": "proactive.Incident",
+      "name": "Incident",
+      "domain": "proactive",
+      "kind": "event",
+      "description": null,
+      "canonical_table": "proactive_silver.incident",
+      "key": [
+        "incident_code"
+      ],
+      "grain": "one row per incident",
+      "state": "declared",
+      "representations": [
+        {
+          "table_id": "proactive_bronze.incident",
+          "kind": "landing",
+          "grain": "one row per fetched record per batch",
+          "canonical": false
+        },
+        {
+          "table_id": "proactive_gold.detail_incident",
+          "kind": "fact",
+          "grain": "one row per current incident",
+          "canonical": false
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "facility:0:at_site",
+      "domain": "facility",
+      "name": "at_site",
+      "source_table": "facility_bronze.detail_meter_reading",
+      "target_table": "facility_silver.reference_site",
+      "source_entity": "facility.MeterReading",
+      "target_entity": "facility.Site",
+      "cardinality": "many_to_one",
+      "join": [
+        {
+          "source": "site_code",
+          "target": "site_code"
+        }
+      ],
+      "enforced_by": null,
+      "state": "declared",
+      "message": null
+    },
+    {
+      "id": "facility:1:measured_at_site",
+      "domain": "facility",
+      "name": "measured_at_site",
+      "source_table": "facility_silver.federated_pue_data",
+      "target_table": "facility_silver.reference_site",
+      "source_entity": "facility.PueReading",
+      "target_entity": "facility.Site",
+      "cardinality": "many_to_one",
+      "join": [
+        {
+          "source": "location",
+          "target": "site_label"
+        }
+      ],
+      "enforced_by": null,
+      "state": "declared",
+      "message": null
+    },
+    {
+      "id": "facility:2:in_building",
+      "domain": "facility",
+      "name": "in_building",
+      "source_table": "facility_silver.federated_pue_weekly",
+      "target_table": "facility_silver.reference_site",
+      "source_entity": "facility.PueWeekly",
+      "target_entity": "facility.Site",
+      "cardinality": "many_to_one",
+      "join": [
+        {
+          "source": "building",
+          "target": "site_label"
+        }
+      ],
+      "enforced_by": null,
+      "state": "declared",
+      "message": null
+    },
+    {
+      "id": "proactive:0:occurred_at_site",
+      "domain": "proactive",
+      "name": "occurred_at_site",
+      "source_table": "proactive_gold.detail_incident",
+      "target_table": "facility_gold.dimension_site",
+      "source_entity": "proactive.Incident",
+      "target_entity": "facility.Site",
+      "cardinality": "many_to_one",
+      "join": [
+        {
+          "source": "site_code",
+          "target": "site_code"
+        }
+      ],
+      "enforced_by": null,
+      "state": "declared",
+      "message": null
+    },
+    {
+      "id": "proactive:1:occurred_at_site",
+      "domain": "proactive",
+      "name": "occurred_at_site",
+      "source_table": "proactive_silver.incident",
+      "target_table": "facility_silver.reference_site",
+      "source_entity": "proactive.Incident",
+      "target_entity": "facility.Site",
+      "cardinality": "many_to_one",
+      "join": [
+        {
+          "source": "site_code",
+          "target": "site_code"
+        }
+      ],
+      "enforced_by": "quality check site_known",
+      "state": "declared",
+      "message": null
+    },
+    {
+      "id": "proactive:2:has_investigation_report",
+      "domain": "proactive",
+      "name": "has_investigation_report",
+      "source_table": "proactive_silver.incident",
+      "target_table": "proactive_silver.iir",
+      "source_entity": "proactive.Incident",
+      "target_entity": null,
+      "cardinality": "one_to_many",
+      "join": [
+        {
+          "source": "incident_code",
+          "target": "incident_code"
+        }
+      ],
+      "enforced_by": null,
+      "state": "declared",
+      "message": null
+    }
+  ],
+  "products": [
+    {
+      "id": "facility_energy",
+      "name": "Facility energy",
+      "domain": "facility",
+      "description": "Weekly and daily energy efficiency per site.",
+      "owner": "facility-team",
+      "steward": "facility-data-steward@dci-indonesia.com",
+      "tables": [
+        "facility_silver.federated_pue_data",
+        "facility_silver.federated_pue_weekly"
+      ],
+      "consumers": [
+        "metabase:dashboard/9-facility-dashboard-2026"
+      ]
+    },
+    {
+      "id": "site_master",
+      "name": "Site master",
+      "domain": "facility",
+      "description": "Reference list of sites and their attributes.",
+      "owner": "facility-team",
+      "steward": "facility-data-steward@dci-indonesia.com",
+      "tables": [
+        "facility_gold.dimension_site",
+        "facility_silver.reference_site"
+      ],
+      "consumers": []
+    },
+    {
+      "id": "incident_analytics",
+      "name": "Incident analytics",
+      "domain": "proactive",
+      "description": "Current incidents without personal data, for BI and the service desk.",
+      "owner": "facility-team",
+      "steward": "facility-data-steward@dci-indonesia.com",
+      "tables": [
+        "proactive_gold.detail_incident"
+      ],
+      "consumers": [
+        "metabase:dashboard/proactive-incidents"
+      ]
+    }
+  ]
+}
