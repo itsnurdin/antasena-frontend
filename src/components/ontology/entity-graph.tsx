@@ -30,7 +30,12 @@ export function EntityGraph({
 			positions.has(r.target_entity),
 	);
 	return (
-		<div className="overflow-x-auto rounded-md border border-line bg-surface2">
+		<section
+			aria-label="Scrollable ontology diagram"
+			// biome-ignore lint/a11y/noNoninteractiveTabindex: This scroll region must support keyboard scrolling.
+			tabIndex={0}
+			className="overflow-x-auto rounded-md border border-line bg-surface2 focus-visible:outline-2"
+		>
 			<svg
 				aria-label="Entity relationship graph"
 				viewBox={`0 0 790 ${height}`}
@@ -109,6 +114,6 @@ export function EntityGraph({
 				Only declared, validated relationships are drawn. Unresolved relationships remain
 				listed below. Keys and cardinality describe intent, not measured data guarantees.
 			</p>
-		</div>
+		</section>
 	);
 }

@@ -68,7 +68,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 						<p className="mb-1 text-xs uppercase tracking-wide text-muted">
 							{job.namespace} / {job.tier || "Unclassified"}
 						</p>
-						<h1 className="break-all font-mono text-2xl font-semibold text-[#526B43] dark:text-[#A8C795]">
+						<h1 className="break-all font-mono text-2xl font-semibold text-accent">
 							{job.id}
 						</h1>
 						<p className="mt-2 text-sm text-muted">
