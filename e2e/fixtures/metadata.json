@@ -1,0 +1,52 @@
+{
+  "review_status": "draft",
+  "status": "available",
+  "source": "morax \u2192 Durin compiler (development preview)",
+  "message": null,
+  "diagnostics": [],
+  "table_id": "facility_bronze.federated_pue_data",
+  "domain": "facility",
+  "steward": null,
+  "entities": [
+    {
+      "review_status": "draft",
+      "id": "facility.PueReading",
+      "name": "PueReading",
+      "domain": "facility",
+      "kind": "fact",
+      "description": null,
+      "canonical_table": "facility_silver.federated_pue_data",
+      "key": [
+        "location",
+        "date"
+      ],
+      "grain": "one row per landing row",
+      "state": "declared",
+      "representations": [
+        {
+          "table_id": "facility_bronze.federated_pue_data",
+          "kind": "landing",
+          "grain": "one row per sheet row",
+          "canonical": false
+        }
+      ]
+    }
+  ],
+  "related_entities": [],
+  "relationships": [],
+  "products": [],
+  "glossary_terms": [],
+  "contract": null,
+  "quality": {
+    "status": "not_configured",
+    "message": "Quality execution results are not connected. Declared rules are not test results."
+  },
+  "usage": {
+    "status": "not_configured",
+    "message": "Query usage and popularity metrics are not connected."
+  },
+  "access": {
+    "status": "not_configured",
+    "message": "Declared RBAC and enforced ClickHouse grants are not connected."
+  }
+}
