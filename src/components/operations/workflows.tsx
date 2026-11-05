@@ -81,6 +81,7 @@ export function DraftEditor({
 	const namespaces = (
 		kind === "job" ? (schemas.data?.namespaces ?? []) : (session.namespaces ?? [])
 	).filter((n) => can(session, `${kind}:submit`, n));
+	const namespaceAllowed = namespaces.includes(namespace) && (kind !== "job" || !schemas.isError);
 	function draft(): Draft {
 		const spec = advanced.trim()
 			? jsonObject(advanced)
@@ -112,6 +113,7 @@ export function DraftEditor({
 		};
 	}
 	async function run(action: "validate" | "save") {
+		if (!session.workflows_enabled || !namespaceAllowed) return;
 		setBusy(true);
 		setMessage("");
 		try {
@@ -236,7 +238,10 @@ export function DraftEditor({
 							onChange={(e) => setPlacement(e.target.value)}
 						>
 							<option value="">Select a source-defined database</option>
-							{(schemas.data?.databases[namespace] ?? []).map((db) => (
+							{(namespaceAllowed
+								? (schemas.data?.databases[namespace] ?? [])
+								: []
+							).map((db) => (
 								<option key={db}>{db}</option>
 							))}
 						</select>
@@ -399,7 +404,7 @@ export function DraftEditor({
 					<button
 						type="button"
 						className={buttonClass}
-						disabled={busy || !session.workflows_enabled || !namespace}
+						disabled={busy || !session.workflows_enabled || !namespaceAllowed}
 						onClick={() => run("validate")}
 					>
 						Validate and preview YAML
@@ -408,12 +413,7 @@ export function DraftEditor({
 				<button
 					type="button"
 					className={buttonClass}
-					disabled={
-						busy ||
-						!session.workflows_enabled ||
-						!namespace ||
-						!can(session, `${kind}:submit`, namespace)
-					}
+					disabled={busy || !session.workflows_enabled || !namespaceAllowed}
 					onClick={() => run("save")}
 				>
 					Save record
@@ -501,7 +501,11 @@ export function ReviewsPage() {
 		queryFn: () => operationsApi.detail(selected),
 		enabled: Boolean(selected),
 	});
-	const item = detail.data;
+	const records = list.isError ? undefined : list.data;
+	const item =
+		!detail.isError && records?.items.some((record) => record.id === selected)
+			? detail.data
+			: undefined;
 	if (disabled)
 		return (
 			<div className="space-y-4">
@@ -518,12 +522,12 @@ export function ReviewsPage() {
 			</p>
 			{list.isPending && <output>Loading requests…</output>}
 			{list.isError && <p role="alert">Requests unavailable or unauthorized.</p>}
-			{list.data?.total === 0 && <p>No requests visible to your current policy.</p>}
-			{list.data && list.data.total > list.data.items.length && (
+			{records?.total === 0 && <p>No requests visible to your current policy.</p>}
+			{records && records.total > records.items.length && (
 				<p>Showing the most recent 100 requests.</p>
 			)}
 			<ul className="space-y-2">
-				{list.data?.items.map((r) => (
+				{records?.items.map((r) => (
 					<li key={r.id}>
 						<button
 							type="button"

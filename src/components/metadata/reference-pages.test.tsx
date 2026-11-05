@@ -1,13 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { metadataApi } from "@/lib/api";
+import { ApiError, metadataApi } from "@/lib/api";
 import { ontologyFixture } from "@/test/metadata-fixtures";
 import { GlossaryView } from "./glossary-view";
 import { ProductsView } from "./products-view";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
-vi.mock("@/lib/api", () => ({ metadataApi: { ontology: vi.fn(), glossary: vi.fn() } }));
+vi.mock("@/lib/api", async (original) => ({
+	...(await original<typeof import("@/lib/api")>()),
+	metadataApi: { ontology: vi.fn(), glossary: vi.fn() },
+}));
 function view(ui: React.ReactNode) {
 	const c = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
 	return render(<QueryClientProvider client={c}>{ui}</QueryClientProvider>);
@@ -74,4 +77,12 @@ it("handles a glossary API failure", async () => {
 	vi.mocked(metadataApi.glossary).mockRejectedValue(new Error("offline"));
 	view(<GlossaryView />);
 	expect(await screen.findByText("Glossary unavailable")).toBeTruthy();
+});
+
+it("does not present a denied glossary request as an empty search result", async () => {
+	vi.mocked(metadataApi.glossary).mockRejectedValue(new ApiError(403, "forbidden"));
+	view(<GlossaryView />);
+	await screen.findByText("Glossary unavailable");
+	expect(screen.queryByText(/No business terms match/)).toBeNull();
+	expect(screen.queryByText("A declared operational event")).toBeNull();
 });
