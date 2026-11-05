@@ -13,10 +13,11 @@ function directives(csp: string): Record<string, string[]> {
 const asMap = (headers: { key: string; value: string }[]) =>
 	Object.fromEntries(headers.map((h) => [h.key, h.value]));
 
-it("sends the five app-level security headers (decision D-OPEN-16)", () => {
+it("sends app-level security headers plus the staged report-only policy (decision D-OPEN-16)", () => {
 	const h = asMap(buildSecurityHeaders({ apiUrl: "", dev: false }));
 	expect(Object.keys(h).sort()).toEqual([
 		"Content-Security-Policy",
+		"Content-Security-Policy-Report-Only",
 		"Permissions-Policy",
 		"Referrer-Policy",
 		"X-Content-Type-Options",
