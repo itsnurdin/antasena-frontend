@@ -75,7 +75,9 @@ it("products label fixture metadata as a draft preview", async () => {
 	expect(await screen.findByText(/Draft metadata/)).toBeTruthy();
 	expect(screen.getByText(/Development preview/)).toBeTruthy();
 	for (const product of data.products)
-		expect(screen.getByRole("heading", { name: product.name })).toBeTruthy();
+		expect(screen.getByRole("heading", { name: product.name }).closest("article")?.id).toBe(
+			`product-${product.id}`,
+		);
 });
 it("products fail visibly instead of substituting source metadata", async () => {
 	vi.mocked(metadataApi.ontology).mockRejectedValue(new Error("unavailable"));

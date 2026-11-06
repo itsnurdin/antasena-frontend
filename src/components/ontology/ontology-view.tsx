@@ -7,7 +7,7 @@ import { Tag } from "@/components/catalog/badges";
 import { MetadataNotice } from "@/components/metadata/metadata-notice";
 import { DatasetLink, Relationships } from "@/components/metadata/relationships";
 import { metadataApi } from "@/lib/api";
-import { entityHref } from "@/lib/metadata-types";
+import { entityHref, productHref } from "@/lib/metadata-types";
 import { EntityGraph } from "./entity-graph";
 
 export function OntologyView() {
@@ -279,7 +279,14 @@ export function OntologyView() {
 												key={p.id}
 												className="rounded-md border border-line p-3"
 											>
-												<h3>{p.name}</h3>
+												<h3>
+													<Link
+														href={productHref(p.id)}
+														className="text-accent underline"
+													>
+														{p.name}
+													</Link>
+												</h3>
 												<p className="mt-1 text-muted">
 													{p.description ?? "No description declared."}
 												</p>

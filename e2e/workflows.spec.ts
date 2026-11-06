@@ -101,3 +101,14 @@ test("login page replaces a cross-origin return target", async ({ page }) => {
 		page.getByRole("link", { name: "Sign in with organizational SSO" }),
 	).toHaveAttribute("href", /\/api\/auth\/google\/login\?next=%2Fcatalog$/);
 });
+
+test("follows a declared ontology product to its referenced datasets", async ({ page }) => {
+	await page.goto("/ontology?domain=facility");
+	await page.getByRole("link", { name: "Facility energy", exact: true }).click();
+	await expect(page).toHaveURL(/\/products#product-facility_energy$/);
+	const product = page.locator("#product-facility_energy");
+	await expect(product.getByRole("heading", { name: "Facility energy" })).toBeVisible();
+	await expect(
+		product.getByRole("link", { name: "facility_silver.federated_pue_data" }),
+	).toHaveAttribute("href", "/catalog?table=facility_silver.federated_pue_data");
+});
