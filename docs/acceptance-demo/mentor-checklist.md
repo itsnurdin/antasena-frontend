@@ -51,11 +51,11 @@ Recheck results: backend **2 passed, 1 PostgreSQL variant skipped**, frontend **
 
 ## Commands for the approved runner
 
-**Backend PostgreSQL, full suite and coverage.** The operator must first provision the backend Actions secret `DURIN_SOURCE_READ_TOKEN` with Contents read access to private Durin. The existing workflow supplies its PostgreSQL test service. Rerun the exact reviewed backend run from the backend checkout:
+**Backend PostgreSQL, full suite and coverage.** The operator must first provision the backend Actions secret `DURIN_SOURCE_READ_TOKEN` with Contents read access to private Durin. The existing workflow supplies its PostgreSQL test service. Rerun backend #5 at 23106a8 from the backend checkout. The hub must also validate the dependent final heads:
 
 ```sh
-gh run rerun 42156875433
-gh run watch 42156875433 --exit-status
+gh run rerun 42183469497
+gh run watch 42183469497 --exit-status
 ```
 
 On an approved standalone runner with dependencies already installed from the lockfile and the approved PostgreSQL test DSN injected:
@@ -65,7 +65,7 @@ On an approved standalone runner with dependencies already installed from the lo
 uv run --no-sync pytest -q -rfs --cov=src --cov-fail-under=80
 ```
 
-**Frontend coverage and Playwright.** On the approved frontend runner at `2f2c640`, inject `ANTASENA_E2E_BASE_URL` with the authorized fixture UI origin. The runner must have Playwright Chromium and its system dependencies.
+**Frontend coverage and Playwright.** On the approved frontend runner at `439434b`, inject `ANTASENA_E2E_BASE_URL` with the authorized fixture UI origin. The runner must have Playwright Chromium and its system dependencies.
 
 ```sh
 bun install --frozen-lockfile
@@ -81,12 +81,12 @@ Coverage gates are 80% lines and statements and 70% branches. Existing Playwrigh
 ```sh
 : "${DURIN_VM_CI:?Approved VM helper required}"
 : "${DURIN_RUNNER_IMAGE:?Approved runner image required}"
-bash "$DURIN_VM_CI" . 609fb9b "$DURIN_RUNNER_IMAGE" "$DEMO/durin-checks.sh"
+bash "$DURIN_VM_CI" . b4c5552 "$DURIN_RUNNER_IMAGE" "$DEMO/durin-checks.sh"
 
 : "${APPROVED_MORAX_CHECKOUT:?Approved Morax checkout required}"
 : "${APPROVED_MORAX_REF:?Reviewed Morax ref required}"
 VCI_EXTRA_REPO="$APPROVED_MORAX_CHECKOUT" VCI_EXTRA_REF="$APPROVED_MORAX_REF" \
-  bash "$DURIN_VM_CI" . 609fb9b "$DURIN_RUNNER_IMAGE" "$DEMO/durin-morax-evidence.sh"
+  bash "$DURIN_VM_CI" . b4c5552 "$DURIN_RUNNER_IMAGE" "$DEMO/durin-morax-evidence.sh"
 ```
 
 ## Minimum actions for live integration acceptance
