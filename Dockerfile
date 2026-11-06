@@ -25,7 +25,12 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # public/ is empty today and git does not track empty dirs; the runtime stage copies it.
 RUN npm run check && npm run typecheck && npm run test:coverage
-RUN mkdir -p public && npm run build
+RUN mkdir -p public && npm run build \
+ && test -d .next/static \
+ && status=0 \
+ && { grep -rilE 'fonts[.]googleapis[.]com|fonts[.]gstatic[.]com' .next || status=$?; } \
+ && test "$status" -eq 1 \
+ && echo "P-02.14: zero Google Fonts host references in .next"
 
 # ---- runtime: standalone server on plain Node, no package manager ----
 FROM ${NODE_IMAGE} AS runtime
