@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { metadataApi } from "@/lib/api";
-import { MetadataNotice, Unavailable } from "./metadata-notice";
+import { MetadataNotice, MetadataRequestError, Unavailable } from "./metadata-notice";
 import { DatasetLink } from "./relationships";
 
 export function ProductsView() {
@@ -12,9 +12,10 @@ export function ProductsView() {
 		return <output className="text-muted">Loading domains and products…</output>;
 	if (query.isError)
 		return (
-			<Unavailable
+			<MetadataRequestError
 				title="Domains and products unavailable"
-				message="The metadata API could not be reached."
+				error={query.error}
+				retry={() => void query.refetch()}
 			/>
 		);
 	const data = query.data;

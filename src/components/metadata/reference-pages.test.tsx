@@ -86,3 +86,20 @@ it("does not present a denied glossary request as an empty search result", async
 	expect(screen.queryByText(/No business terms match/)).toBeNull();
 	expect(screen.queryByText("A declared operational event")).toBeNull();
 });
+
+it("recovers domains and products through a retry after a service outage", async () => {
+	vi.mocked(metadataApi.ontology).mockRejectedValueOnce(new ApiError(503, "offline"));
+	view(<ProductsView />);
+	await screen.findByRole("alert");
+	expect(screen.queryByText("Incident analytics")).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+	expect(await screen.findByText("Incident analytics")).toBeTruthy();
+	expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("distinguishes a denied glossary from a transient outage", async () => {
+	vi.mocked(metadataApi.glossary).mockRejectedValueOnce(new ApiError(403, "forbidden"));
+	view(<GlossaryView />);
+	expect(await screen.findByText(/current permissions do not allow/)).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+});
