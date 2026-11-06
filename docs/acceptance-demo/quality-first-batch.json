@@ -1,0 +1,37 @@
+{
+  "readOnly": true,
+  "writesEnabled": false,
+  "documents": [
+    {
+      "tableFqn": "clickhouse.default.facility_silver.federated_pue_weekly",
+      "testCase": "building_not_null",
+      "testCaseStatus": "Success",
+      "timestamp": 1793923200000,
+      "runId": "synthetic-acceptance-demo",
+      "jobName": "facility_silver.federated_pue_weekly",
+      "tryNumber": 1
+    }
+  ],
+  "batchSummary": {
+    "byDataset": {
+      "clickhouse.default.facility_silver.federated_pue_weekly": {
+        "Success": 1
+      }
+    },
+    "projectedRows": 1,
+    "findings": 0
+  },
+  "errors": [],
+  "checkpoint": {
+    "checkedAtMs": 1793923200000,
+    "keys": [
+      [
+        "facility_silver.federated_pue_weekly",
+        "facility_silver.federated_pue_weekly",
+        "synthetic-acceptance-demo",
+        1,
+        "building_not_null"
+      ]
+    ]
+  }
+}
