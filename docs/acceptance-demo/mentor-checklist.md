@@ -1,0 +1,97 @@
+# Mentor checklist — fixture-backed acceptance
+
+Review these heads together: [Durin #7](https://github.com/nurdins-dci/new-durin-deployment/pull/7) `609fb9b`, [backend #9](https://github.com/nurdins-dci/antasena-backend/pull/9) `a5be98c`, and [frontend #11](https://github.com/nurdins-dci/antasena-frontend/pull/11) `2f2c640`. All three local worktrees were clean. The [full walkthrough](README.md) lists the routes and expected responses.
+
+## Three local demo checks
+
+Run each block from the named checkout with the existing dependencies installed. The commands below were checked at the review heads. The backend test injects a dummy `ANTASENA_METADATA_TOKEN` into mock transport internally. No credential or service URL is needed for the local demo.
+
+1. **Backend journey.** Verify session expiry and recovery, catalog and product reads, validated glossary references, SLA and quality declarations, authorized job drafting, foreign namespace refusal, and record retrieval with `applied=false` and `execution=disabled`.
+
+   ```sh
+   cd ~/Documents/GitHub/antasena-backend
+   PYTHONPATH=.:../new-durin-deployment/connectors .venv/bin/python -m pytest -q \
+     tests/test_remote_metadata.py -k 'fixture_session_metadata_and_record_journey or native_projection_preserves'
+   ```
+
+2. **Frontend journey.** Verify catalog detail and product links, reciprocal glossary and ontology links, error recovery, and the Quality tab's declared SLA and guarantees. These are React component tests.
+
+   ```sh
+   cd ~/Documents/GitHub/antasena-frontend
+   node node_modules/vitest/vitest.mjs run src/components/ontology/ontology-view.test.tsx \
+     src/components/metadata/reference-pages.test.tsx src/components/catalog/table-detail.test.tsx
+   ```
+
+3. **Durin quality continuation.** Set `DEMO` to the absolute directory containing this checklist. Compare the first and resumed reports. Each reads one synthetic row. The second skips the previously seen equal-time row and retains both keys.
+
+   ```sh
+   cd ~/Documents/GitHub/new-durin-deployment
+   export PYTHONPATH=connectors
+   ../antasena-backend/.venv/bin/python -m durin_connectors.quality_bridge.report \
+     --rows "$DEMO/synthetic-quality-rows.json" --limit 1
+   ../antasena-backend/.venv/bin/python -m durin_connectors.quality_bridge.report \
+     --rows "$DEMO/synthetic-quality-rows.json" --limit 1 \
+     --checkpoint "$DEMO/quality-first-checkpoint.json"
+   ```
+
+Recheck results: backend **2 passed, 1 PostgreSQL variant skipped**, frontend **29 passed**, and both Durin reports plus the derived checkpoint matched the saved JSON exactly. The broader recorded targeted runs were 121 Durin, 63 backend and 74 frontend passes. Playwright discovered 12 definitions. Browser execution and screenshots remain pending.
+
+## Acceptance matrix
+
+| Capability | Review classification | Evidence or remaining requirement |
+|---|---|---|
+| Quality export and checkpoint continuation | Implemented offline | CLI output reproduced exactly. Input observations are synthetic. |
+| Conservative lineage, inventory and reconciliation preview | Implemented offline | Targeted suites cover evidence limits, GET-only comparison and retirement safeguards. |
+| Session, catalog, product, ontology, glossary, declared SLA and quality | Fixture-tested application | Real backend handlers ran in-process. Frontend navigation ran in components. Live provider and browser validation are separate. |
+| Job drafting and workflow records | Fixture-tested application | Namespace authorization and record-only status passed. PostgreSQL verification remains pending. |
+| Observed quality, native lineage, usage and effective access | Externally gated | Approved read contracts and a development metadata service are needed. |
+| Authoritative content, identity and workflows | Externally gated | Morax declarations and 17 producer dispositions, IdP and membership inputs, and authoritative workflow decisions remain open. |
+
+## Commands for the approved runner
+
+**Backend PostgreSQL, full suite and coverage.** The operator must first provision the backend Actions secret `DURIN_SOURCE_READ_TOKEN` with Contents read access to private Durin. The existing workflow supplies its PostgreSQL test service. Rerun the exact reviewed backend run from the backend checkout:
+
+```sh
+gh run rerun 42156875433
+gh run watch 42156875433 --exit-status
+```
+
+On an approved standalone runner with dependencies already installed from the lockfile and the approved PostgreSQL test DSN injected:
+
+```sh
+: "${CI_PG_DSN:?Approved PostgreSQL test DSN required}"
+uv run --no-sync pytest -q -rfs --cov=src --cov-fail-under=80
+```
+
+**Frontend coverage and Playwright.** On the approved frontend runner at `2f2c640`, inject `ANTASENA_E2E_BASE_URL` with the authorized fixture UI origin. The runner must have Playwright Chromium and its system dependencies.
+
+```sh
+bun install --frozen-lockfile
+bun run test:coverage
+: "${ANTASENA_E2E_BASE_URL:?Approved fixture UI origin required}"
+bun run test:e2e
+```
+
+Coverage gates are 80% lines and statements and 70% branches. Existing Playwright definitions use mocked API traffic. Reciprocal glossary navigation and declared quality still need browser coverage. The remote production image build and runtime smoke have already passed.
+
+**Durin full suite, coverage and offline checks.** The hub operator must provide the approved `vm-ci.sh` path and approved Python image reference. The documented helper was unavailable in the local workspace. Set `DURIN_VM_CI`, `DURIN_RUNNER_IMAGE`, `APPROVED_MORAX_CHECKOUT` and `APPROVED_MORAX_REF` using operator-supplied values. Run from the Durin checkout using the provided [suite script](durin-checks.sh) and [read-only Morax script](durin-morax-evidence.sh):
+
+```sh
+: "${DURIN_VM_CI:?Approved VM helper required}"
+: "${DURIN_RUNNER_IMAGE:?Approved runner image required}"
+bash "$DURIN_VM_CI" . 609fb9b "$DURIN_RUNNER_IMAGE" "$DEMO/durin-checks.sh"
+
+: "${APPROVED_MORAX_CHECKOUT:?Approved Morax checkout required}"
+: "${APPROVED_MORAX_REF:?Reviewed Morax ref required}"
+VCI_EXTRA_REPO="$APPROVED_MORAX_CHECKOUT" VCI_EXTRA_REF="$APPROVED_MORAX_REF" \
+  bash "$DURIN_VM_CI" . 609fb9b "$DURIN_RUNNER_IMAGE" "$DEMO/durin-morax-evidence.sh"
+```
+
+## Minimum actions for live integration acceptance
+
+1. Provision approved runner access, backend private-dependency read access, the PostgreSQL test service and the approved browser origin. Run the checks above.
+2. Supply an authorized development metadata endpoint and scoped read identity. Confirm the required OpenMetadata release gate and provider read contracts. Verify catalog and inventory with GET-only requests using the approved identity.
+3. Obtain the Morax owner's reviewed declarations or written dispositions. Verify organizational login, membership and revocation with the approved IdP/RBAC owners.
+4. Keep authoritative workflow approval and execution gated pending owner decisions. Review record-only behavior separately.
+
+No confirmed functional defect required a new PR. All 16 drafts were preserved.
