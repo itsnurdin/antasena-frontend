@@ -9,6 +9,8 @@ import metadataFixture from "../../../e2e/fixtures/metadata.json";
 import ontologyFixture from "../../../e2e/fixtures/ontology.json";
 import { TableDetail } from "./table-detail";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock("@/lib/api", () => ({
 	metadataApi: {
 		dataset: vi.fn().mockResolvedValue({
@@ -215,4 +217,8 @@ it("links a dataset product and displays its declared contract terms", async () 
 	expect(link.getAttribute("href")).toBe("/products#product-facility_energy");
 	expect(screen.getByText("One row per site")).toBeTruthy();
 	expect(screen.getByText("metabase:fixture")).toBeTruthy();
+	fireEvent.click(screen.getByRole("tab", { name: "Quality" }));
+	expect(await screen.findByRole("heading", { name: "Declared SLA" })).toBeTruthy();
+	expect(screen.getByText("One row per site")).toBeTruthy();
+	expect(screen.getByText(/Execution results are unavailable/)).toBeTruthy();
 });
