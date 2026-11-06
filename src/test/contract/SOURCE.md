@@ -13,7 +13,7 @@ Do not edit these files and do not let biome reformat them (they are excluded in
 When the backend changes a shape deliberately it regenerates its fixtures and tells the frontend: copy the new
 files here, update the hashes and the commit above, and let `src/lib/contract.test.ts` show what the types must follow.
 
-Phase 4 additions: same backend `9e0f082`, copied byte-exact 2026-11-05.
+Phase 4 additions: backend `9e0f082`, except the Phase 4.5 job schema noted below.
 
 | File | sha256 |
 | --- | --- |
@@ -26,3 +26,11 @@ Phase 4 additions: same backend `9e0f082`, copied byte-exact 2026-11-05.
 | `validate-job.json` | `4b364aeabb479da328f3f425ae9e59c7694dbf27d268a34a3a22e56d94323969` |
 
 Phase 4.5 replaced only `job-schemas.json` with the response fixture from backend `d3c8607`.
+
+After backend #6 merges, resync from the actual merged SHA and update the digest. On the approved CI runner, mount that reviewed backend checkout and require byte parity:
+
+```sh
+: "${BACKEND_CHECKOUT:?Reviewed backend checkout required}"
+ANTASENA_BACKEND_CONTRACT_DIR="$BACKEND_CHECKOUT/tests/fixtures/contract" \
+  bun run test -- src/lib/cross-repository-contract.test.ts
+```
