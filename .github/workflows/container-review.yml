@@ -26,7 +26,15 @@ jobs:
           trap 'docker rm --force ui-review >/dev/null 2>&1 || true' EXIT
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:43817/healthz | grep -q '"status":"ok"'; then
-              curl --silent --head http://127.0.0.1:43817/ontology | grep -qi '^content-security-policy:' && exit 0
+              if test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:43817/catalog)" = 200 \
+                && curl --silent --head http://127.0.0.1:43817/catalog | grep -qi '^content-security-policy:'; then
+                logs=$(docker logs ui-review 2>&1)
+                if grep -qi 'EROFS' <<< "$logs"; then
+                  echo 'Read-only runtime logged EROFS'
+                  exit 1
+                fi
+                exit 0
+              fi
             fi
             sleep 2
           done
