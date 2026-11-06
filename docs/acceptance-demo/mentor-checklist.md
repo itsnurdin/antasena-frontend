@@ -51,11 +51,11 @@ Recheck results: backend **2 passed, 1 PostgreSQL variant skipped**, frontend **
 
 ## Commands for the approved runner
 
-**Backend PostgreSQL, full suite and coverage.** The operator must first provision the backend Actions secret `DURIN_SOURCE_READ_TOKEN` with Contents read access to private Durin. The existing workflow supplies its PostgreSQL test service. Rerun backend #5 at 23106a8 from the backend checkout. The hub must also validate the dependent final heads:
+**Backend PostgreSQL, full suite and coverage.** The operator must first provision the backend Actions secret `DURIN_SOURCE_READ_TOKEN` with Contents read access to private Durin. The existing workflow supplies its PostgreSQL test service. Rerun backend P-02 #10 at ff28e9e from the backend checkout. The hub must also validate the dependent final heads:
 
 ```sh
-gh run rerun 42183469497
-gh run watch 42183469497 --exit-status
+gh run rerun 42186049357
+gh run watch 42186049357 --exit-status
 ```
 
 On an approved standalone runner with dependencies already installed from the lockfile and the approved PostgreSQL test DSN injected:
@@ -65,7 +65,7 @@ On an approved standalone runner with dependencies already installed from the lo
 uv run --no-sync pytest -q -rfs --cov=src --cov-fail-under=80
 ```
 
-**Frontend coverage and Playwright.** On the approved frontend runner at `439434b`, inject `ANTASENA_E2E_BASE_URL` with the authorized fixture UI origin. The runner must have Playwright Chromium and its system dependencies.
+**Frontend coverage and Playwright.** On the approved frontend runner at P-02 candidate `1fc2bab`, inject `ANTASENA_E2E_BASE_URL` with the authorized fixture UI origin. The runner must have Playwright Chromium and its system dependencies.
 
 ```sh
 bun install --frozen-lockfile
@@ -74,19 +74,19 @@ bun run test:coverage
 bun run test:e2e
 ```
 
-Coverage gates are 80% lines and statements and 70% branches. Existing Playwright definitions use mocked API traffic. Reciprocal glossary navigation and declared quality still need browser coverage. The remote production image build and runtime smoke have already passed.
+Coverage gates are 80% lines and statements and 70% branches. P-02 candidate 1fc2bab discovers five browser cases. The held stack discovers 12. The hub must resolve the 12-case U-4 requirement against P-02 scope before sign-off. Do not use the held P-11 stack to claim a P-02 pass. Existing Playwright definitions use mocked API traffic. Reciprocal glossary navigation and declared quality still need browser coverage. The remote production image build and runtime smoke have already passed.
 
 **Durin full suite, coverage and offline checks.** The hub operator must provide the approved `vm-ci.sh` path and approved Python image reference. The hub brief identifies the helper on hub origin/master; this workspace lacks the approved hub checkout. Set `DURIN_VM_CI`, `DURIN_RUNNER_IMAGE`, `APPROVED_MORAX_CHECKOUT` and `APPROVED_MORAX_REF` using operator-supplied values. Run from the Durin checkout using the provided [suite script](durin-checks.sh) and [read-only Morax script](durin-morax-evidence.sh):
 
 ```sh
 : "${DURIN_VM_CI:?Approved VM helper required}"
 : "${DURIN_RUNNER_IMAGE:?Approved runner image required}"
-bash "$DURIN_VM_CI" . b4c5552 "$DURIN_RUNNER_IMAGE" "$DEMO/durin-checks.sh"
+bash "$DURIN_VM_CI" . 779f589 "$DURIN_RUNNER_IMAGE" "$DEMO/durin-checks.sh"
 
 : "${APPROVED_MORAX_CHECKOUT:?Approved Morax checkout required}"
 : "${APPROVED_MORAX_REF:?Reviewed Morax ref required}"
 VCI_EXTRA_REPO="$APPROVED_MORAX_CHECKOUT" VCI_EXTRA_REF="$APPROVED_MORAX_REF" \
-  bash "$DURIN_VM_CI" . b4c5552 "$DURIN_RUNNER_IMAGE" "$DEMO/durin-morax-evidence.sh"
+  bash "$DURIN_VM_CI" . 779f589 "$DURIN_RUNNER_IMAGE" "$DEMO/durin-morax-evidence.sh"
 ```
 
 ## Minimum actions for live integration acceptance
@@ -100,7 +100,7 @@ The three hub findings require fixes and retesting on the existing stacks. All r
 
 ### Fix-forward evidence
 
-Frontend P-02 review container at `895e93b` passed [GitHub Actions](https://github.com/nurdins-dci/antasena-frontend/actions/runs/42183352178): 155 tests passed, one cross-repository check skipped, 88.70% lines, 88.11% statements, and 79.66% branches. The non-root read-only runtime served /catalog and /healthz with no EROFS detected by the probe. This is U-2/U-3/U-6 evidence for that run, with hub and downstream verification still required. Local cross-repository byte parity passed against the reviewed backend checkout. Resync to the merged SHA remains pending.
+Frontend P-02 review container at `895e93b` passed [GitHub Actions](https://github.com/nurdins-dci/antasena-frontend/actions/runs/42183352178): 155 tests passed, one cross-repository check skipped, 88.70% lines, 88.11% statements, and 79.66% branches. The non-root read-only runtime served /catalog and /healthz with no EROFS detected by the probe. The later P-02 candidate `1fc2bab` also passed [GitHub Actions](https://github.com/nurdins-dci/antasena-frontend/actions/runs/42186048507), with zero Google Fonts host references in the production output. This is review evidence. Hub and GitLab validation remain required. Exact-ref local byte parity passed for all 10 copied fixtures in P-02 pair `1fc2bab` / `ff28e9e` and held pair `439434b` / `915ca3e`. Resync to the merged backend SHA remains pending.
 
 | Mutant | File:line | Killing focused test | Result |
 |---|---|---|---|
