@@ -108,3 +108,6 @@ export interface DatasetMetadata extends MetadataStatus {
 export const datasetHref = (id: string) => `/catalog?table=${encodeURIComponent(id)}`;
 export const entityHref = (entity: Pick<OntologyEntity, "domain" | "id">) =>
 	`/ontology?domain=${encodeURIComponent(entity.domain)}&entity=${encodeURIComponent(entity.id)}`;
+
+export const productAnchor = (id: string) => `product-${id}`;
+export const productHref = (id: string) => `/products#${encodeURIComponent(productAnchor(id))}`;
