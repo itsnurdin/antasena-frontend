@@ -1,5 +1,7 @@
 # Durin and Antasena mentor acceptance demo
 
+> **Hub review, 2026-11-06:** This is fixture evidence. P-02 is open. The reviewed heads failed Durin validation, backend inventory pytest and frontend coverage (78.7% lines). Fix-forward evidence requires a new hub run on the exact heads. P-11 drafts remain held.
+
 Start with the [mentor checklist](mentor-checklist.md) for the short demo and approved-runner commands.
 
 **Scope:** Fixture-backed feature review at Durin [#7](https://github.com/nurdins-dci/new-durin-deployment/pull/7) `609fb9b`, backend [#9](https://github.com/nurdins-dci/antasena-backend/pull/9) `a5be98c`, and frontend [#11](https://github.com/nurdins-dci/antasena-frontend/pull/11) `2f2c640`. The application ran in an in-process FastAPI test harness and React component tests. Browser routes below are walkthrough targets for an approved fixture environment. No browser or live metadata service was used for this review.
@@ -23,25 +25,25 @@ Run these targeted checks from the corresponding checkout. The backend test sets
 
 ```sh
 # Backend, representative joined journey and Durin-compiled projection
-PYTHONPATH=.:../new-durin-deployment/connectors .venv/bin/python -m pytest -q \
+PYTHONPATH=.:../new-durin-deployment/connectors python -m pytest -q \
   tests/test_remote_metadata.py -k 'fixture_session_metadata_and_record_journey or native_projection_preserves'
 
 # Durin, local synthetic export and checkpoint continuation
 # Set DEMO to the absolute path of this report directory.
-PYTHONPATH=connectors ../antasena-backend/.venv/bin/python \
+PYTHONPATH=connectors python \
   -m durin_connectors.quality_bridge.report --rows "$DEMO/synthetic-quality-rows.json" --limit 1
-PYTHONPATH=connectors ../antasena-backend/.venv/bin/python \
+PYTHONPATH=connectors python \
   -m durin_connectors.quality_bridge.report --rows "$DEMO/synthetic-quality-rows.json" \
   --limit 1 --checkpoint "$DEMO/quality-first-checkpoint.json"
 
 # Frontend, fixture-backed navigation and detail components
-node node_modules/vitest/vitest.mjs run src/components/ontology/ontology-view.test.tsx \
+bun run test -- src/components/ontology/ontology-view.test.tsx \
   src/components/metadata/reference-pages.test.tsx src/components/catalog/table-detail.test.tsx
 ```
 
 **Recorded results:** Durin 121 targeted passes. Backend 63 passes and 16 PostgreSQL variants skipped because `CI_PG_DSN` was unset. The existing Starlette TestClient deprecation warning remains. Frontend 74 targeted passes across seven files. Playwright discovery listed 12 cases. The [remote frontend image build and runtime smoke](https://github.com/nurdins-dci/antasena-frontend/actions/runs/42158002226) passed.
 
-**Browser evidence:** No screenshots were produced. On the approved runner, set `ANTASENA_E2E_BASE_URL` to the authorized fixture UI origin and run `npm run test:e2e` from the frontend checkout. Existing definitions cover catalog, refresh, product navigation, namespace drafting and record status. Browser verification of both glossary directions and declared quality presentation is still a coverage gap. Component tests cover those paths today.
+**Browser evidence:** No screenshots were produced. On the approved runner, set `ANTASENA_E2E_BASE_URL` to the authorized fixture UI origin and run `bun run test:e2e` from the frontend checkout. Existing definitions cover catalog, refresh, product navigation, namespace drafting and record status. Browser verification of both glossary directions and declared quality presentation is still a coverage gap. Component tests cover those paths today.
 
 ## Remaining work by dependency
 
@@ -49,9 +51,9 @@ node node_modules/vitest/vitest.mjs run src/components/ontology/ontology-view.te
 |---|---|
 | Application behavior under existing contracts | No confirmed missing functionality in the demonstrated slice. Browser coverage remains validation work. |
 | Provider contracts | Approve native reads for observed quality, usage, transformation lineage and effective access. Native contract publishing and glossary proposal lifecycle still depend on approved wire behavior. |
-| Morax owner | Supply or disposition the authoritative ontology and glossary, the two weekly Facility contracts, the quality result resource, and the 17 unresolved producer findings. The inspected Morax checkout is `0615888`. |
+| Morax owner | Supply or disposition the authoritative ontology and glossary, an export of hub-reviewed Morax 38d82df, which already contains the weekly contracts and quality resource. Of the 17 historical findings, 15 are intentional bronze landings and two producer outputs need disposition. The inspected Morax checkout is `0615888`. |
 | Organizational identity and RBAC | Supply the approved IdP and authoritative membership feed, then verify revocation and per-user Durin identity against the approved release. |
 | Authoritative workflows | Decide the review, MR and approval integrations. Git merge, job execution, access provisioning and metadata writes remain gated separately from record status. |
 | Deployment and runners | Provide the approved Durin runner and frontend browser origin. Provision backend Actions `DURIN_SOURCE_READ_TOKEN` with private Durin Contents read and supply the PostgreSQL test service. The existing OpenMetadata release gate remains in effect. |
 
-The 16 published drafts were preserved. No follow-up PR was needed for this demo.
+The demo evidence is historical. The 16 feature drafts are preserved while hub remediation proceeds.

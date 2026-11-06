@@ -1,35 +1,37 @@
 # Mentor checklist — fixture-backed acceptance
 
+> **Hub review, 2026-11-06:** This is fixture evidence. P-02 is open. The reviewed heads failed Durin validation, backend inventory pytest and frontend coverage (78.7% lines). Fix-forward evidence requires a new hub run on the exact heads. P-11 drafts remain held.
+
 Review these heads together: [Durin #7](https://github.com/nurdins-dci/new-durin-deployment/pull/7) `609fb9b`, [backend #9](https://github.com/nurdins-dci/antasena-backend/pull/9) `a5be98c`, and [frontend #11](https://github.com/nurdins-dci/antasena-frontend/pull/11) `2f2c640`. All three local worktrees were clean. The [full walkthrough](README.md) lists the routes and expected responses.
 
 ## Three local demo checks
 
-Run each block from the named checkout with the existing dependencies installed. The commands below were checked at the review heads. The backend test injects a dummy `ANTASENA_METADATA_TOKEN` into mock transport internally. No credential or service URL is needed for the local demo.
+Run each block from the named checkout with the existing dependencies installed. Set REPO_ROOT to the directory containing the three checkouts. Activate each Python checkout’s own prepared environment before its commands. The commands reproduce the checked fixture paths. The backend test injects a dummy `ANTASENA_METADATA_TOKEN` into mock transport internally. No credential or service URL is needed for the local demo.
 
 1. **Backend journey.** Verify session expiry and recovery, catalog and product reads, validated glossary references, SLA and quality declarations, authorized job drafting, foreign namespace refusal, and record retrieval with `applied=false` and `execution=disabled`.
 
    ```sh
-   cd ~/Documents/GitHub/antasena-backend
-   PYTHONPATH=.:../new-durin-deployment/connectors .venv/bin/python -m pytest -q \
+   cd "$REPO_ROOT"/antasena-backend
+   PYTHONPATH=.:../new-durin-deployment/connectors python -m pytest -q \
      tests/test_remote_metadata.py -k 'fixture_session_metadata_and_record_journey or native_projection_preserves'
    ```
 
 2. **Frontend journey.** Verify catalog detail and product links, reciprocal glossary and ontology links, error recovery, and the Quality tab's declared SLA and guarantees. These are React component tests.
 
    ```sh
-   cd ~/Documents/GitHub/antasena-frontend
-   node node_modules/vitest/vitest.mjs run src/components/ontology/ontology-view.test.tsx \
+   cd "$REPO_ROOT"/antasena-frontend
+   bun run test -- src/components/ontology/ontology-view.test.tsx \
      src/components/metadata/reference-pages.test.tsx src/components/catalog/table-detail.test.tsx
    ```
 
 3. **Durin quality continuation.** Set `DEMO` to the absolute directory containing this checklist. Compare the first and resumed reports. Each reads one synthetic row. The second skips the previously seen equal-time row and retains both keys.
 
    ```sh
-   cd ~/Documents/GitHub/new-durin-deployment
+   cd "$REPO_ROOT"/new-durin-deployment
    export PYTHONPATH=connectors
-   ../antasena-backend/.venv/bin/python -m durin_connectors.quality_bridge.report \
+   python -m durin_connectors.quality_bridge.report \
      --rows "$DEMO/synthetic-quality-rows.json" --limit 1
-   ../antasena-backend/.venv/bin/python -m durin_connectors.quality_bridge.report \
+   python -m durin_connectors.quality_bridge.report \
      --rows "$DEMO/synthetic-quality-rows.json" --limit 1 \
      --checkpoint "$DEMO/quality-first-checkpoint.json"
    ```
@@ -45,7 +47,7 @@ Recheck results: backend **2 passed, 1 PostgreSQL variant skipped**, frontend **
 | Session, catalog, product, ontology, glossary, declared SLA and quality | Fixture-tested application | Real backend handlers ran in-process. Frontend navigation ran in components. Live provider and browser validation are separate. |
 | Job drafting and workflow records | Fixture-tested application | Namespace authorization and record-only status passed. PostgreSQL verification remains pending. |
 | Observed quality, native lineage, usage and effective access | Externally gated | Approved read contracts and a development metadata service are needed. |
-| Authoritative content, identity and workflows | Externally gated | Morax declarations and 17 producer dispositions, IdP and membership inputs, and authoritative workflow decisions remain open. |
+| Authoritative content, identity and workflows | Externally gated | the approved Morax export, ontology/glossary and two producer dispositions (15 intentional bronze landings), IdP and membership inputs, and authoritative workflow decisions remain open. |
 
 ## Commands for the approved runner
 
@@ -74,7 +76,7 @@ bun run test:e2e
 
 Coverage gates are 80% lines and statements and 70% branches. Existing Playwright definitions use mocked API traffic. Reciprocal glossary navigation and declared quality still need browser coverage. The remote production image build and runtime smoke have already passed.
 
-**Durin full suite, coverage and offline checks.** The hub operator must provide the approved `vm-ci.sh` path and approved Python image reference. The documented helper was unavailable in the local workspace. Set `DURIN_VM_CI`, `DURIN_RUNNER_IMAGE`, `APPROVED_MORAX_CHECKOUT` and `APPROVED_MORAX_REF` using operator-supplied values. Run from the Durin checkout using the provided [suite script](durin-checks.sh) and [read-only Morax script](durin-morax-evidence.sh):
+**Durin full suite, coverage and offline checks.** The hub operator must provide the approved `vm-ci.sh` path and approved Python image reference. The hub brief identifies the helper on hub origin/master; this workspace lacks the approved hub checkout. Set `DURIN_VM_CI`, `DURIN_RUNNER_IMAGE`, `APPROVED_MORAX_CHECKOUT` and `APPROVED_MORAX_REF` using operator-supplied values. Run from the Durin checkout using the provided [suite script](durin-checks.sh) and [read-only Morax script](durin-morax-evidence.sh):
 
 ```sh
 : "${DURIN_VM_CI:?Approved VM helper required}"
@@ -94,4 +96,4 @@ VCI_EXTRA_REPO="$APPROVED_MORAX_CHECKOUT" VCI_EXTRA_REF="$APPROVED_MORAX_REF" \
 3. Obtain the Morax owner's reviewed declarations or written dispositions. Verify organizational login, membership and revocation with the approved IdP/RBAC owners.
 4. Keep authoritative workflow approval and execution gated pending owner decisions. Review record-only behavior separately.
 
-No confirmed functional defect required a new PR. All 16 drafts were preserved.
+The three hub findings require fixes and retesting on the existing stacks. All reviewed draft histories are preserved.
