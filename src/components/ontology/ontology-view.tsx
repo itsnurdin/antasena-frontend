@@ -7,8 +7,56 @@ import { Tag } from "@/components/catalog/badges";
 import { MetadataNotice } from "@/components/metadata/metadata-notice";
 import { DatasetLink, Relationships } from "@/components/metadata/relationships";
 import { metadataApi } from "@/lib/api";
-import { entityHref, productHref } from "@/lib/metadata-types";
+import { entityHref, glossaryHref, productHref } from "@/lib/metadata-types";
 import { EntityGraph } from "./entity-graph";
+
+function EntityGlossary({ entityId }: { entityId: string }) {
+	const query = useQuery({ queryKey: ["glossary"], queryFn: () => metadataApi.glossary() });
+	const terms = query.data?.terms.filter((term) => term.entity_id === entityId) ?? [];
+	return (
+		<section className="mt-4 border-t border-line pt-3" aria-label="Linked glossary terms">
+			<h3 className="font-semibold">Linked glossary terms</h3>
+			{query.isPending ? (
+				<output className="text-muted">Loading linked glossary terms…</output>
+			) : query.isError ? (
+				<div>
+					<p role="alert">Linked glossary terms are unavailable.</p>
+					<button
+						type="button"
+						className="text-accent underline"
+						onClick={() => void query.refetch()}
+					>
+						Retry glossary
+					</button>
+				</div>
+			) : (
+				<>
+					<MetadataNotice data={query.data} />
+					{terms.length ? (
+						<ul className="space-y-1">
+							{terms.map((term) => (
+								<li key={term.id}>
+									<Link
+										className="text-accent underline"
+										href={glossaryHref(term.id)}
+									>
+										{term.name}
+									</Link>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p className="text-muted">
+							{query.data.status === "available"
+								? "No verified glossary terms link to this entity."
+								: "No verified links are available in this response."}
+						</p>
+					)}
+				</>
+			)}
+		</section>
+	);
+}
 
 export function OntologyView() {
 	const params = useSearchParams();
@@ -246,6 +294,9 @@ export function OntologyView() {
 													<p className="text-muted">
 														No additional representations declared.
 													</p>
+												)}
+												{selected.state === "declared" && (
+													<EntityGlossary entityId={selected.id} />
 												)}
 											</>
 										) : (
