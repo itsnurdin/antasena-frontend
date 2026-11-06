@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { metadataApi } from "@/lib/api";
-import type { OntologyResponse } from "@/lib/metadata-types";
+import type { GlossaryResponse, OntologyResponse } from "@/lib/metadata-types";
 import facilityMetadata from "@/test/facility-metadata.json";
 import { ontologyFixture } from "@/test/metadata-fixtures";
 import { EntityGraph } from "./entity-graph";
@@ -13,7 +13,7 @@ vi.mock("next/navigation", () => ({
 	useRouter: () => ({ replace: navigation.replace }),
 	useSearchParams: () => navigation.params,
 }));
-vi.mock("@/lib/api", () => ({ metadataApi: { ontology: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ metadataApi: { ontology: vi.fn(), glossary: vi.fn() } }));
 function view() {
 	const c = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
 	return render(
@@ -22,7 +22,16 @@ function view() {
 		</QueryClientProvider>,
 	);
 }
+const glossary: GlossaryResponse = {
+	status: "available",
+	source: "Durin fixture",
+	message: null,
+	diagnostics: [],
+	terms: [],
+};
+
 beforeEach(() => {
+	vi.mocked(metadataApi.glossary).mockResolvedValue(glossary);
 	navigation.params = new URLSearchParams();
 	vi.mocked(metadataApi.ontology).mockResolvedValue(structuredClone(ontologyFixture));
 });
@@ -175,4 +184,44 @@ it("does not claim no declarations when a partial service inventory is empty", a
 	view();
 	expect(await screen.findByText("Incomplete inventory.")).toBeTruthy();
 	expect(screen.queryByText(/No ontology domains are declared/)).toBeNull();
+});
+
+it("links only glossary terms verified against the selected ontology entity", async () => {
+	const term = {
+		id: "business.incident",
+		name: "Operational incident",
+		definition: "A declared operational event",
+		entity: "Incident",
+		entity_id: "proactive.Incident",
+		domain: "proactive",
+		owner: null,
+		unit: null,
+		formula: null,
+		synonyms: [],
+		related: [],
+		tables: [],
+	};
+	vi.mocked(metadataApi.glossary).mockResolvedValue({
+		...glossary,
+		terms: [
+			term,
+			{ ...term, id: "business.unresolved", name: "Unresolved label", entity_id: null },
+		],
+	});
+	view();
+	const panel = await screen.findByRole("region", { name: "Linked glossary terms" });
+	const link = await within(panel).findByRole("link", { name: "Operational incident" });
+	expect(link.getAttribute("href")).toBe("/glossary?term=business.incident");
+	expect(within(panel).queryByText("Unresolved label")).toBeNull();
+});
+
+it("distinguishes unavailable glossary evidence from an empty verified result", async () => {
+	vi.mocked(metadataApi.glossary).mockRejectedValueOnce(new Error("offline"));
+	view();
+	const panel = await screen.findByRole("region", { name: "Linked glossary terms" });
+	expect(await within(panel).findByRole("alert")).toBeTruthy();
+	fireEvent.click(within(panel).getByRole("button", { name: "Retry glossary" }));
+	expect(
+		await within(panel).findByText("No verified glossary terms link to this entity."),
+	).toBeTruthy();
 });
