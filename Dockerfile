@@ -24,7 +24,7 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # public/ is empty today and git does not track empty dirs; the runtime stage copies it.
-RUN npm run check && npm run typecheck && npm run test
+RUN npm run check && npm run typecheck && npm run test:coverage
 RUN mkdir -p public && npm run build
 
 # ---- runtime: standalone server on plain Node, no package manager ----
