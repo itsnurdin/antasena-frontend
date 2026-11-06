@@ -97,3 +97,16 @@ VCI_EXTRA_REPO="$APPROVED_MORAX_CHECKOUT" VCI_EXTRA_REF="$APPROVED_MORAX_REF" \
 4. Keep authoritative workflow approval and execution gated pending owner decisions. Review record-only behavior separately.
 
 The three hub findings require fixes and retesting on the existing stacks. All reviewed draft histories are preserved.
+
+### Fix-forward evidence
+
+Frontend P-02 review container at `895e93b` passed [GitHub Actions](https://github.com/nurdins-dci/antasena-frontend/actions/runs/42183352178): 155 tests passed, one cross-repository check skipped, 88.70% lines, 88.11% statements, and 79.66% branches. The non-root read-only runtime served /catalog and /healthz with no EROFS detected by the probe. This is U-2/U-3/U-6 evidence for that run, with hub and downstream verification still required. Local cross-repository byte parity passed against the reviewed backend checkout. Resync to the merged SHA remains pending.
+
+| Mutant | File:line | Killing focused test | Result |
+|---|---|---|---|
+| Ignore selected namespace | src/components/jobs/jobs-view.tsx:27 | filters jobs by namespace and search | Killed |
+| Request wrong job detail identity | src/components/jobs/job-detail-view.tsx:32 | loads the requested job after retry | Killed |
+| Clear active desktop navigation | src/components/layout/app-shell.tsx:77 | marks navigation active | Killed |
+| Enable an external lineage node | src/components/catalog/lineage-graph.tsx:31 | opens only an internal non-root dataset | Killed |
+
+The two weekly Python outputs remain genuine findings. The revised Durin job evidence CLI reports the 15 known runner-owned bronze landings separately as warnings. The approved Morax revision and hub scripts remain required for D-4/D-5.
