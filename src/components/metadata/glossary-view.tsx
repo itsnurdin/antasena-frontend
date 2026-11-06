@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { metadataApi } from "@/lib/api";
-import { MetadataNotice, Unavailable } from "./metadata-notice";
+import { MetadataNotice, MetadataRequestError } from "./metadata-notice";
 import { DatasetLink } from "./relationships";
 
 export function GlossaryView() {
@@ -15,9 +15,10 @@ export function GlossaryView() {
 	if (query.isPending) return <output className="text-muted">Loading glossary…</output>;
 	if (query.isError)
 		return (
-			<Unavailable
+			<MetadataRequestError
 				title="Glossary unavailable"
-				message="The metadata API could not be reached."
+				error={query.error}
+				retry={() => void query.refetch()}
 			/>
 		);
 	const data = query.data;
