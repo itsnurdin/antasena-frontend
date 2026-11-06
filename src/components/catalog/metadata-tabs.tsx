@@ -234,7 +234,20 @@ export function CatalogMetadataTab({
 			{tab === "quality" && data.contract && (
 				<section>
 					<h3>Declared quality configuration</h3>
-					<p className="my-2 text-muted">These are definitions, not measured results.</p>
+					<p className="my-2 text-muted">
+						The contract supplies these definitions. Execution results are unavailable.
+					</p>
+					<h4>Contract guarantees</h4>
+					<ContractValues values={data.contract.guarantees} />
+					<h4 className="mt-3">Declared SLA</h4>
+					{Object.keys(data.contract.sla).length ? (
+						<pre className="overflow-x-auto text-[11px]">
+							{JSON.stringify(data.contract.sla, null, 2)}
+						</pre>
+					) : (
+						<p>None declared</p>
+					)}
+					<h4 className="mt-3">Quality rules</h4>
 					<pre className="overflow-x-auto rounded-md bg-code-bg p-3 text-[11px] text-code-ink">
 						{JSON.stringify(data.contract.quality, null, 2)}
 					</pre>

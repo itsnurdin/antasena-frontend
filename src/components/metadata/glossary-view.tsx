@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { metadataApi } from "@/lib/api";
+import { entityHref, glossaryHref } from "@/lib/metadata-types";
 import { MetadataNotice, MetadataRequestError } from "./metadata-notice";
 import { DatasetLink } from "./relationships";
 
@@ -39,7 +40,7 @@ export function GlossaryView() {
 		[t.name, t.id, t.definition, ...t.synonyms].join(" ").toLowerCase().includes(needle),
 	);
 	const selected =
-		terms.find((t) => t.id === params.get("term")) ??
+		data.terms.find((t) => t.id === params.get("term")) ??
 		(params.get("term") ? undefined : terms[0]);
 	return (
 		<>
@@ -70,7 +71,7 @@ export function GlossaryView() {
 						{terms.map((t) => (
 							<li key={t.id}>
 								<Link
-									href={`/glossary?term=${encodeURIComponent(t.id)}`}
+									href={glossaryHref(t.id)}
 									aria-current={selected?.id === t.id ? "true" : undefined}
 									className={`block px-3 py-3 hover:bg-surface2 ${selected?.id === t.id ? "bg-accent-soft" : ""}`}
 								>
@@ -111,7 +112,21 @@ export function GlossaryView() {
 										)}
 									</dd>
 									<dt className="text-muted">Entity</dt>
-									<dd>{selected.entity ?? "Not declared"}</dd>
+									<dd>
+										{selected.entity_id ? (
+											<Link
+												className="text-accent underline"
+												href={entityHref({
+													id: selected.entity_id,
+													domain: selected.entity_id.split(".")[0],
+												})}
+											>
+												{selected.entity ?? selected.entity_id}
+											</Link>
+										) : (
+											(selected.entity ?? "Not declared")
+										)}
+									</dd>
 									<dt className="text-muted">Unit</dt>
 									<dd>{selected.unit ?? "Not declared"}</dd>
 									<dt className="text-muted">Formula</dt>
@@ -127,7 +142,7 @@ export function GlossaryView() {
 													<Link
 														key={id}
 														className="text-accent underline"
-														href={`/glossary?term=${encodeURIComponent(id)}`}
+														href={glossaryHref(id)}
 													>
 														{id}
 													</Link>
@@ -151,7 +166,7 @@ export function GlossaryView() {
 						) : (
 							<output className="text-muted">
 								{params.get("term")
-									? "This term is not declared or does not match the filter."
+									? "This term is not declared."
 									: "Select a term to inspect its definition."}
 							</output>
 						)}

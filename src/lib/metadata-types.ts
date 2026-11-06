@@ -69,6 +69,7 @@ export interface GlossaryTerm {
 	domain: string | null;
 	owner: string | null;
 	entity: string | null;
+	entity_id?: string | null;
 	unit: string | null;
 	formula: string | null;
 	synonyms: string[];
@@ -111,3 +112,5 @@ export const entityHref = (entity: Pick<OntologyEntity, "domain" | "id">) =>
 
 export const productAnchor = (id: string) => `product-${id}`;
 export const productHref = (id: string) => `/products#${encodeURIComponent(productAnchor(id))}`;
+
+export const glossaryHref = (id: string) => `/glossary?term=${encodeURIComponent(id)}`;
