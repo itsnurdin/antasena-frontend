@@ -168,3 +168,24 @@ it("signs out even when the refresh and the access token are both gone (direct l
 	await waitFor(() => expect(operationsApi.logout).toHaveBeenCalledTimes(1));
 	await waitFor(() => expect(assign).toHaveBeenCalledWith("/catalog"));
 });
+
+it("distinguishes forbidden identity from provider outage", async () => {
+	vi.mocked(operationsApi.session).mockRejectedValue(new ApiError(403, "forbidden"));
+	view(<p>protected payload</p>);
+	expect(await screen.findByText(/Your account does not have access/)).toBeTruthy();
+	expect(screen.queryByText("protected payload")).toBeNull();
+	expect(screen.queryByText(/Identity service unavailable/)).toBeNull();
+});
+
+it("retains draft state when membership changes produce 403", async () => {
+	const { client } = view(<Draft />);
+	fireEvent.change(await screen.findByLabelText("Draft text"), {
+		target: { value: "keep denied draft" },
+	});
+	vi.mocked(operationsApi.session).mockRejectedValue(new ApiError(403, "revoked"));
+	await refetchSession(client);
+	expect(await screen.findByText(/Your account does not have access/)).toBeTruthy();
+	expect((screen.getByLabelText("Draft text") as HTMLInputElement).value).toBe(
+		"keep denied draft",
+	);
+});

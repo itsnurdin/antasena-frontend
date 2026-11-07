@@ -1,0 +1,1 @@
+Local Latin variable font subsets, downloaded from Google Fonts 2026-11-05. Exact URLs/hashes and upstream OFL blob identities are in SOURCES.json; original copyright and SIL OFL are retained per family. No build or runtime Google request is needed. Non-Latin glyphs use system fallback fonts.

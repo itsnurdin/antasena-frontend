@@ -1,0 +1,29 @@
+{
+  "root": "facility_bronze.federated_pue_data",
+  "nodes": [
+    {
+      "id": "facility_bronze.federated_pue_data",
+      "kind": "table",
+      "label": "federated_pue_data",
+      "namespace": "operations",
+      "tier": "bronze",
+      "depth": 0
+    },
+    {
+      "id": "facility_silver.federated_pue_data",
+      "kind": "view",
+      "label": "federated_pue_data",
+      "namespace": "operations",
+      "tier": "silver",
+      "depth": 1
+    }
+  ],
+  "edges": [
+    {
+      "source": "facility_bronze.federated_pue_data",
+      "target": "facility_silver.federated_pue_data",
+      "via": null
+    }
+  ],
+  "note": "Derived from morax specs (job SQL assets, view queries, job dependencies) with a simple pattern match, so a table reached only through dynamic SQL is not shown."
+}

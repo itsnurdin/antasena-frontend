@@ -1,0 +1,54 @@
+{
+  "id": "facility_bronze.federated_pue_data",
+  "database": "facility_bronze",
+  "name": "federated_pue_data",
+  "kind": "table",
+  "namespace": "operations",
+  "tier": "bronze",
+  "owner": "",
+  "description": "Synthetic ontology reference fixture; never a production resource.",
+  "federated": false,
+  "has_pii": false,
+  "example": false,
+  "column_count": 2,
+  "rows": null,
+  "producer": null,
+  "engine": null,
+  "order_by": [],
+  "partition_by": null,
+  "ttl_rule": null,
+  "ttl_rationale": null,
+  "pii_classification": null,
+  "pii_rationale": null,
+  "query": null,
+  "source_path": "resources/operations/facility_bronze/federated_pue_data/resource.yaml",
+  "columns": [
+    {
+      "name": "location",
+      "declared_type": "String",
+      "live_type": null,
+      "comment": "",
+      "drift": "no_live"
+    },
+    {
+      "name": "date",
+      "declared_type": "String",
+      "live_type": null,
+      "comment": "",
+      "drift": "no_live"
+    }
+  ],
+  "live": {
+    "exists": false,
+    "rows": null,
+    "bytes": null,
+    "engine": null,
+    "modified_at": null
+  },
+  "drift_count": 0,
+  "upstream": [],
+  "downstream": [
+    "facility_silver.federated_pue_data"
+  ],
+  "openmetadata": null
+}

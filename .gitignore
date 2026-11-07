@@ -9,3 +9,7 @@ next-env.d.ts
 coverage/
 
 .bun-dev.*
+
+# Browser-runner artifacts may contain screenshots/trace details; never commit them.
+/test-results/
+/playwright-report/

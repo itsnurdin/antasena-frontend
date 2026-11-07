@@ -1,0 +1,5 @@
+{
+  "detail": [
+    "task.config.PYTHON_VERSION: 'invalid' does not match '^3\\\\.\\\\d+$'"
+  ]
+}

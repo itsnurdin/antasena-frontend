@@ -51,7 +51,7 @@ export function ProductsView() {
 			)}
 			<div className="grid min-w-0 gap-4 lg:grid-cols-2">
 				{data.domains.map((d) => (
-					<section key={d.id} className="metadata-panel">
+					<section key={d.id} className="metadata-panel min-w-0 break-words">
 						<header>
 							<div>
 								<h2>{d.id}</h2>

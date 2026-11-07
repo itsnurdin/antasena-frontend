@@ -13,7 +13,7 @@ function formatDate(value: string | null): string {
 function RunStatus({ state }: { state: string }) {
 	const color =
 		state === "success"
-			? "text-[#A8C795]"
+			? "text-accent"
 			: state === "failed"
 				? "text-bad"
 				: state === "running"
