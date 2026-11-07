@@ -29,7 +29,8 @@ export function safeReturnPath(raw: string | null | undefined): string {
 	if (/[\u0000-\u001f\u007f]/.test(raw)) return DEFAULT_RETURN;
 	if (raw.length > MAX_RETURN_LENGTH) return DEFAULT_RETURN;
 	// API routes are never a page to land on (and /api/auth/* would loop).
-	if (raw === "/api" || raw.startsWith("/api/") || raw.startsWith("/api?")) return DEFAULT_RETURN;
+	const pathname = raw.split(/[?#]/, 1)[0];
+	if (pathname === "/api" || pathname.startsWith("/api/")) return DEFAULT_RETURN;
 	return raw;
 }
 
