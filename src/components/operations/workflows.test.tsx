@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, catalogApi } from "@/lib/api";
@@ -63,7 +63,14 @@ function view(children: ReactNode) {
 	const client = new QueryClient({
 		defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
 	});
-	return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
+	return {
+		...render(children, {
+			wrapper: ({ children }) => (
+				<QueryClientProvider client={client}>{children}</QueryClientProvider>
+			),
+		}),
+		client,
+	};
 }
 beforeEach(() => {
 	vi.mocked(operationsApi.session).mockResolvedValue(session);
@@ -314,4 +321,52 @@ it("clears the old database folder when the draft namespace changes", async () =
 	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "other" } });
 	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
 	expect(folder.value).toBe("");
+});
+
+it("disables validation and save when the selected namespace is revoked", async () => {
+	const { rerender } = view(<DraftEditor kind="job" session={session} />);
+	await screen.findByRole("option", { name: "fixture" });
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
+	const validate = screen.getByRole<HTMLButtonElement>("button", {
+		name: "Validate and preview YAML",
+	});
+	const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save record" });
+	expect(validate.disabled).toBe(false);
+	expect(screen.getByRole("option", { name: "fixture_silver" })).toBeTruthy();
+	rerender(<DraftEditor kind="job" session={{ ...session, namespaces: [] }} />);
+	expect(validate.disabled).toBe(true);
+	expect(save.disabled).toBe(true);
+	expect(screen.queryByRole("option", { name: "fixture_silver" })).toBeNull();
+	fireEvent.click(validate);
+	fireEvent.click(save);
+	expect(operationsApi.validateJob).not.toHaveBeenCalled();
+	expect(operationsApi.save).not.toHaveBeenCalled();
+});
+
+it("withholds a cached request when its detail refresh is denied", async () => {
+	vi.mocked(operationsApi.list).mockResolvedValue({
+		items: [item],
+		total: 1,
+		execution: "disabled",
+	});
+	vi.mocked(operationsApi.detail).mockResolvedValue(item);
+	const { client } = view(<ReviewsPage />);
+	fireEvent.click(await screen.findByRole("button", { name: /Fixture access review/ }));
+	await screen.findByRole("region", { name: "Request record" });
+	vi.mocked(operationsApi.detail).mockRejectedValue(new ApiError(403, "forbidden"));
+	await client.invalidateQueries({ queryKey: ["request", item.id] });
+	await screen.findByText("Request detail unavailable or unauthorized.");
+	await waitFor(() =>
+		expect(screen.queryByRole("region", { name: "Request record" })).toBeNull(),
+	);
+});
+
+it("distinguishes an empty request list from a failed authorization check", async () => {
+	vi.mocked(operationsApi.list).mockResolvedValue({ items: [], total: 0, execution: "disabled" });
+	const { client } = view(<ReviewsPage />);
+	await screen.findByText("No requests visible to your current policy.");
+	vi.mocked(operationsApi.list).mockRejectedValue(new ApiError(403, "forbidden"));
+	await client.invalidateQueries({ queryKey: ["requests"] });
+	await screen.findByText("Requests unavailable or unauthorized.");
+	expect(screen.queryByText("No requests visible to your current policy.")).toBeNull();
 });

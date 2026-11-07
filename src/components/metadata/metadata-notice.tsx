@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api";
 import type { MetadataStatus } from "@/lib/metadata-types";
 
 export function MetadataNotice({ data }: { data: MetadataStatus }) {
@@ -54,6 +55,39 @@ export function Unavailable({ title, message }: { title: string; message: string
 		<div className="rounded-md border border-dashed border-line bg-surface2 p-5">
 			<p className="font-semibold">{title}</p>
 			<output className="block mt-1 max-w-[65ch] text-muted">{message}</output>
+		</div>
+	);
+}
+
+export function MetadataRequestError({
+	title,
+	error,
+	retry,
+}: {
+	title: string;
+	error: Error;
+	retry: () => void;
+}) {
+	const status = error instanceof ApiError ? error.status : undefined;
+	return (
+		<div>
+			<div role="alert">
+				<Unavailable
+					title={title}
+					message={
+						status === 403
+							? "Your current permissions do not allow this metadata view."
+							: status === 401
+								? "Your session has expired. Sign in again to continue."
+								: "The metadata API could not be reached."
+					}
+				/>
+			</div>
+			{status !== 403 && (
+				<button type="button" onClick={retry} className="mt-2 underline">
+					Retry
+				</button>
+			)}
 		</div>
 	);
 }
