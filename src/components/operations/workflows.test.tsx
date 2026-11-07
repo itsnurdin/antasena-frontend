@@ -298,3 +298,20 @@ it("sends an empty database folder as null", async () => {
 	await screen.findByText(/Schema checks passed/);
 	expect(vi.mocked(operationsApi.validateJob).mock.calls[0][0].placement_database).toBeNull();
 });
+
+it("clears the old database folder when the draft namespace changes", async () => {
+	vi.mocked(operationsApi.schemas).mockResolvedValue({
+		namespaces: ["fixture", "other"],
+		databases: { fixture: ["fixture_silver"], other: ["other_gold"] },
+		tasks: {},
+		source: "fixture",
+	});
+	view(<DraftEditor kind="job" session={{ ...session, namespaces: ["fixture", "other"] }} />);
+	await screen.findByRole("option", { name: "other" });
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
+	const folder = screen.getByLabelText("Database folder") as HTMLSelectElement;
+	fireEvent.change(folder, { target: { value: "fixture_silver" } });
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "other" } });
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
+	expect(folder.value).toBe("");
+});

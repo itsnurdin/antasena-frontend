@@ -28,6 +28,8 @@ it("accepts only an internal absolute path as a return path", () => {
 		"/api/v1/me",
 		"/api/",
 		"/api",
+		"/api#anchor",
+		"/api?next=/jobs",
 		`/${"a".repeat(512)}`,
 	]) {
 		expect(safeReturnPath(bad)).toBe("/catalog");
