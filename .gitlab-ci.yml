@@ -1,0 +1,32 @@
+# Runner/image provisioning is an operator prerequisite. No deploy, registry push or live API calls.
+# The approved image must provide Node, Bun and (for manual e2e) compatible Playwright browsers.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+stages: [validate, e2e]
+default:
+  image: $ANTASENA_UI_CI_IMAGE
+  before_script:
+    - test -n "$ANTASENA_UI_CI_IMAGE"
+    - 'case "$ANTASENA_UI_CI_IMAGE" in *@sha256:*) ;; *) echo "Approved CI image digest required"; exit 1 ;; esac'
+    - bun install --frozen-lockfile
+
+validate-ui:
+  stage: validate
+  script:
+    - bun run check
+    - bun run typecheck
+    - bun run test:coverage
+    - NEXT_PUBLIC_API_URL= bun run build
+
+fixture-e2e:
+  stage: e2e
+  when: manual
+  script:
+    - test -n "$ANTASENA_E2E_BASE_URL"
+    - bun run test:e2e
+  artifacts:
+    when: on_failure
+    paths: [test-results/]

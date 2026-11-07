@@ -1,0 +1,11 @@
+{
+  "valid": true,
+  "errors": [],
+  "yaml": "version: 3\nname: operations.phase_two_fixture\nowner: fixture-owner\nschedule:\n  start_date: '2026-11-04'\n  interval: 0 5 * * *\nbehavior:\n  depends_on_past: false\ntask:\n  name: python\n  version: '1'\n  config:\n    PYTHON_VERSION: '3.13'\n    RUN_COMMAND: python main.py\n    MAIN_ASSET: main.py\n  window:\n    size: 1d\n    shift_by: 0d\n    truncate_to: d\n",
+  "diff": "--- current/assets/main.py\n+++ proposed/assets/main.py\n@@ -0,0 +1 @@\n+print('review only')--- current/job.yaml\n+++ proposed/job.yaml\n@@ -0,0 +1,19 @@\n+version: 3\n+name: operations.phase_two_fixture\n+owner: fixture-owner\n+schedule:\n+  start_date: '2026-11-04'\n+  interval: 0 5 * * *\n+behavior:\n+  depends_on_past: false\n+task:\n+  name: python\n+  version: '1'\n+  config:\n+    PYTHON_VERSION: '3.13'\n+    RUN_COMMAND: python main.py\n+    MAIN_ASSET: main.py\n+  window:\n+    size: 1d\n+    shift_by: 0d\n+    truncate_to: d\n",
+  "source_hash": "bb28b937078a1e875d550d3a177d9d28a5176d89b13cb6326697a89aa538f22c",
+  "path": "jobs/operations/facility_silver/phase_two_fixture/job.yaml",
+  "warnings": [
+    "Schema checks only; runtime, dependencies, naming and assets require Morax CI. No files are written."
+  ]
+}

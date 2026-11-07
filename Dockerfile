@@ -1,7 +1,10 @@
 # syntax=docker/dockerfile:1
 
+ARG BUN_IMAGE=oven/bun:1.3.14@sha256:e10577f0db68676a7024391c6e5cb4b879ebd17188ab750cf10024a6d700e5c4
+ARG NODE_IMAGE=node:22.20-slim@sha256:b21fe589dfbe5cc39365d0544b9be3f1f33f55f3c86c87a76ff65a02f8f5848e
+
 # ---- deps: install from the lockfile only ----
-FROM oven/bun:1.3.14 AS deps
+FROM ${BUN_IMAGE} AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
@@ -9,7 +12,7 @@ RUN bun install --frozen-lockfile
 # ---- build ----
 # Node, not Bun, runs `next build`: Bun's runtime died with SIGILL (exit 132) on Docker Desktop in
 # the first cold-start test, and the standalone output runs on Node anyway. Bun only installs.
-FROM node:22.20-slim AS build
+FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 # NEXT_PUBLIC_* is inlined into the client bundle at build time. Changing it needs a rebuild.
 # Empty is the release value (decision A8): the browser calls the same origin, `/api/...` behind the
@@ -21,11 +24,15 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # public/ is empty today and git does not track empty dirs; the runtime stage copies it.
-RUN npm run check && npm run typecheck && npm run test
+RUN npm run check && npm run typecheck && npm run test:coverage
 RUN mkdir -p public && npm run build
 
 # ---- runtime: standalone server on plain Node, no package manager ----
-FROM node:22.20-slim AS runtime
+FROM ${NODE_IMAGE} AS runtime
+ARG VCS_REF
+LABEL org.opencontainers.image.title="Antasena UI" \
+      org.opencontainers.image.source="https://github.com/nurdins-dci/antasena-frontend" \
+      org.opencontainers.image.revision="${VCS_REF}"
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000

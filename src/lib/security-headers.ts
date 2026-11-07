@@ -53,6 +53,12 @@ export function buildCsp({ apiUrl, dev }: SecurityHeaderOptions): string {
 export function buildSecurityHeaders(options: SecurityHeaderOptions): HeaderPair[] {
 	return [
 		{ key: "Content-Security-Policy", value: buildCsp(options) },
+		// Stage inline-handler denial without changing executable bootstrap scripts or rendering.
+		// A per-request nonce still requires an approved dynamic-rendering decision and runner proof.
+		{
+			key: "Content-Security-Policy-Report-Only",
+			value: `${buildCsp(options)}; script-src-attr 'none'`,
+		},
 		{ key: "X-Content-Type-Options", value: "nosniff" },
 		{ key: "X-Frame-Options", value: "DENY" },
 		{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

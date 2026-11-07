@@ -1,0 +1,63 @@
+{
+  "id": "00000000-0000-0000-0000-000000000000",
+  "kind": "job",
+  "namespace": "operations",
+  "actor": "alice",
+  "status": "recorded",
+  "revision": 1,
+  "body": {
+    "assets": {
+      "main.py": "print('review only')"
+    },
+    "dataset": null,
+    "intent": "create",
+    "justification": "Test a schema-valid draft without execution",
+    "kind": "job",
+    "namespace": "operations",
+    "placement_database": "facility_silver",
+    "proposed_change": "",
+    "scope": "read",
+    "spec": {
+      "behavior": {
+        "depends_on_past": false
+      },
+      "name": "operations.phase_two_fixture",
+      "owner": "fixture-owner",
+      "schedule": {
+        "interval": "0 5 * * *",
+        "start_date": "2026-11-04"
+      },
+      "task": {
+        "config": {
+          "MAIN_ASSET": "main.py",
+          "PYTHON_VERSION": "3.13",
+          "RUN_COMMAND": "python main.py"
+        },
+        "name": "python",
+        "version": "1",
+        "window": {
+          "shift_by": "0d",
+          "size": "1d",
+          "truncate_to": "d"
+        }
+      },
+      "version": 3
+    },
+    "title": "Draft Python review job",
+    "validation": {
+      "diff": "--- current/assets/main.py\n+++ proposed/assets/main.py\n@@ -0,0 +1 @@\n+print('review only')--- current/job.yaml\n+++ proposed/job.yaml\n@@ -0,0 +1,19 @@\n+version: 3\n+name: operations.phase_two_fixture\n+owner: fixture-owner\n+schedule:\n+  start_date: '2026-11-04'\n+  interval: 0 5 * * *\n+behavior:\n+  depends_on_past: false\n+task:\n+  name: python\n+  version: '1'\n+  config:\n+    PYTHON_VERSION: '3.13'\n+    RUN_COMMAND: python main.py\n+    MAIN_ASSET: main.py\n+  window:\n+    size: 1d\n+    shift_by: 0d\n+    truncate_to: d\n",
+      "errors": [],
+      "path": "jobs/operations/facility_silver/phase_two_fixture/job.yaml",
+      "source_hash": "bb28b937078a1e875d550d3a177d9d28a5176d89b13cb6326697a89aa538f22c",
+      "valid": true,
+      "warnings": [
+        "Schema checks only; runtime, dependencies, naming and assets require Morax CI. No files are written."
+      ],
+      "yaml": "version: 3\nname: operations.phase_two_fixture\nowner: fixture-owner\nschedule:\n  start_date: '2026-11-04'\n  interval: 0 5 * * *\nbehavior:\n  depends_on_past: false\ntask:\n  name: python\n  version: '1'\n  config:\n    PYTHON_VERSION: '3.13'\n    RUN_COMMAND: python main.py\n    MAIN_ASSET: main.py\n  window:\n    size: 1d\n    shift_by: 0d\n    truncate_to: d\n"
+    }
+  },
+  "created_at": 0,
+  "applied": false,
+  "execution": "disabled",
+  "note": "Record only, not applied. The decision is the morax merge request (jobs, metadata) or the rbac repo (access); nothing in this service executes or approves it."
+}

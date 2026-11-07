@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
-import { DM_Sans, Figtree, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { Providers } from "@/providers/providers";
 import "./globals.css";
 
-const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
-const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans", display: "swap" });
-const jetbrains = JetBrains_Mono({
-	subsets: ["latin"],
+const figtree = localFont({
+	src: "../fonts/figtree.woff2",
+	weight: "300 800",
+	variable: "--font-figtree",
+	display: "swap",
+});
+const dmSans = localFont({
+	src: "../fonts/dm-sans.woff2",
+	weight: "100 900",
+	variable: "--font-dm-sans",
+	display: "swap",
+});
+const jetbrains = localFont({
+	src: "../fonts/jetbrains-mono.woff2",
+	weight: "100 800",
 	variable: "--font-jetbrains",
 	display: "swap",
 });

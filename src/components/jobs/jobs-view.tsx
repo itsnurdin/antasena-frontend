@@ -35,7 +35,7 @@ export function JobsView() {
 	return (
 		<div className="flex flex-col gap-5">
 			<div>
-				<h1 className="text-2xl font-semibold text-[#526B43] dark:text-[#A8C795]">Jobs</h1>
+				<h1 className="text-2xl font-semibold text-accent">Jobs</h1>
 				<p className="mt-1 text-sm text-muted">
 					Job definitions from Morax. Open a job to inspect available Airflow execution
 					history.
@@ -111,7 +111,7 @@ export function JobsView() {
 			) : (
 				<div className="overflow-x-auto rounded-md border border-line bg-surface">
 					<table className="w-full text-left text-sm">
-						<thead className="border-b border-line text-[#526B43] dark:text-[#A8C795]">
+						<thead className="border-b border-line text-accent">
 							<tr>
 								<th className="px-4 py-3 font-medium">Job</th>
 								<th className="px-4 py-3 font-medium">Namespace</th>
@@ -129,7 +129,7 @@ export function JobsView() {
 									<td className="px-4 py-3">
 										<Link
 											href={`/jobs/${encodeURIComponent(job.id)}`}
-											className="font-mono font-medium text-[#526B43] transition-colors hover:text-[#8FAF78] hover:underline dark:text-[#A8C795]"
+											className="font-mono font-medium text-accent transition-colors hover:underline"
 										>
 											{job.id}
 										</Link>
