@@ -126,3 +126,7 @@ Decisions implemented with this merge: IP-4 (auth under `/api/auth/*`, names of 
 
 An item is done when its acceptance test passes in CI, the matching R-FE box in `RELEASE-READINESS.md` is `[x]`, and `new-antasena-deployment` records the digest of the release that contains it.
 The owner commits locally and decides when to push (`CLAUDE.md:18`).
+
+### P-02 follow-up (2026-11-06)
+
+See [release evidence](test-reports/p02-release-evidence-2026-11-06.md). The GitHub checks do not establish mirrored GitLab or air-gapped build readiness.
