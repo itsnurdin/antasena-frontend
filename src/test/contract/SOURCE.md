@@ -27,10 +27,15 @@ Phase 4 additions: backend `9e0f082`, except the Phase 4.5 job schema noted belo
 
 Phase 4.5 replaced only `job-schemas.json` with the response fixture from backend `d3c8607`.
 
-After backend #6 merges, resync from the actual merged SHA and update the digest. On the approved CI runner, mount that reviewed backend checkout and require byte parity:
+The P-02 parity gate uses backend main at
+`b8a310b69a93a9d0038a564c8653c87cf1bb56cb`. All ten copied files match that revision.
+The older refs above record where the files originally came from.
+
+GitHub Actions requires an operator-provisioned `ANTASENA_BACKEND_SOURCE_READ_TOKEN`
+with Contents read access to the backend repository. The GitLab runner must provide
+`BACKEND_CHECKOUT` pointing to a backend Git checkout containing the pinned commit.
+Both gates fail if the source is unavailable or any fixture is missing or different.
 
 ```sh
-: "${BACKEND_CHECKOUT:?Reviewed backend checkout required}"
-ANTASENA_BACKEND_CONTRACT_DIR="$BACKEND_CHECKOUT/tests/fixtures/contract" \
-  bun run test -- src/lib/cross-repository-contract.test.ts
+BACKEND_CHECKOUT=/path/to/approved/backend sh scripts/check-contract-fixtures.sh
 ```

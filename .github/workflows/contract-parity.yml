@@ -1,0 +1,35 @@
+name: Contract fixture parity
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Require private backend fixture access
+        env:
+          BACKEND_TOKEN: ${{ secrets.ANTASENA_BACKEND_SOURCE_READ_TOKEN }}
+        run: |
+          if test -z "$BACKEND_TOKEN"; then
+            echo '::error::Provision ANTASENA_BACKEND_SOURCE_READ_TOKEN with backend Contents read access.'
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: nurdins-dci/antasena-backend
+          ref: b8a310b69a93a9d0038a564c8653c87cf1bb56cb
+          token: ${{ secrets.ANTASENA_BACKEND_SOURCE_READ_TOKEN }}
+          persist-credentials: false
+          path: .backend-contract-source
+      - name: Compare pinned fixture bytes
+        env:
+          BACKEND_CHECKOUT: .backend-contract-source
+        run: sh scripts/check-contract-fixtures.sh

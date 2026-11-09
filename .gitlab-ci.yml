@@ -28,6 +28,7 @@ default:
 validate-ui:
   stage: validate
   script:
+    - sh scripts/check-contract-fixtures.sh
     - bun run check
     - bun run typecheck
     - bun run test:coverage
