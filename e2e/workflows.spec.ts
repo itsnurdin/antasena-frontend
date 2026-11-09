@@ -101,3 +101,18 @@ test("login page replaces a cross-origin return target", async ({ page }) => {
 		page.getByRole("link", { name: "Sign in with organizational SSO" }),
 	).toHaveAttribute("href", /\/api\/auth\/google\/login\?next=%2Fcatalog$/);
 });
+
+test("login page blocks a normalized API return and preserves a catalog deep link", async ({
+	page,
+}) => {
+	const signIn = page.getByRole("link", { name: "Sign in with organizational SSO" });
+	await page.goto("/login?return=%2Fjobs%2F..%2Fapi%23frag");
+	await expect(signIn).toHaveAttribute("href", "/api/auth/google/login?next=%2Fcatalog");
+
+	const catalogReturn = "/catalog?table=a.b&tab=columns#details";
+	await page.goto(`/login?return=${encodeURIComponent(catalogReturn)}`);
+	await expect(signIn).toHaveAttribute(
+		"href",
+		`/api/auth/google/login?next=${encodeURIComponent(catalogReturn)}`,
+	);
+});
