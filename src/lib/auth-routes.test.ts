@@ -12,7 +12,7 @@ it("uses exactly the route names of the deployment guide phase-P-07", () => {
 });
 
 it("accepts only an internal absolute path as a return path", () => {
-	expect(safeReturnPath("/jobs/new")).toBe("/jobs/new");
+	expect(safeReturnPath("/jobs/new#draft")).toBe("/jobs/new#draft");
 	expect(safeReturnPath("/catalog?table=a.b&tab=columns")).toBe("/catalog?table=a.b&tab=columns");
 	for (const bad of [
 		"",
@@ -29,6 +29,11 @@ it("accepts only an internal absolute path as a return path", () => {
 		"/api/",
 		"/api",
 		"/api#anchor",
+		"/jobs/../api#frag",
+		"/%2e/api/auth/logout",
+		"/%61pi/v1/me",
+		"/%2fexternal.example",
+		"/%5cexternal.example",
 		"/api?next=/jobs",
 		`/${"a".repeat(512)}`,
 	]) {

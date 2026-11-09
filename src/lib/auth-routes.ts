@@ -28,9 +28,16 @@ export function safeReturnPath(raw: string | null | undefined): string {
 	// biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
 	if (/[\u0000-\u001f\u007f]/.test(raw)) return DEFAULT_RETURN;
 	if (raw.length > MAX_RETURN_LENGTH) return DEFAULT_RETURN;
-	// API routes are never a page to land on (and /api/auth/* would loop).
-	const pathname = raw.split(/[?#]/, 1)[0];
-	if (pathname === "/api" || pathname.startsWith("/api/")) return DEFAULT_RETURN;
+	// Check the destination after decoding and browser dot-segment normalization.
+	try {
+		const path = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
+		// biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting decoded control characters
+		if (path.startsWith("//") || /[\\?#\u0000-\u001f\u007f]/.test(path)) return DEFAULT_RETURN;
+		const { pathname } = new URL(path, "https://antasena.invalid");
+		if (pathname === "/api" || pathname.startsWith("/api/")) return DEFAULT_RETURN;
+	} catch {
+		return DEFAULT_RETURN;
+	}
 	return raw;
 }
 
