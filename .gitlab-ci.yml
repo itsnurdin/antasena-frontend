@@ -1,11 +1,23 @@
-# Runner/image provisioning is an operator prerequisite. No deploy, registry push or live API calls.
+# Runner/image provisioning is an operator prerequisite. No deploy and no live API calls.
 # The approved image must provide Node, Bun and (for manual e2e) compatible Playwright browsers.
+#
+# R3-A (hub review 2026-11-09, checklist P-02.3 / .4 / .10 / .13), DRAFT - NOT APPLIED: the stages secret-scan, build and
+# scan below are new. They run only on the default branch; build is manual (the only job that pushes to Harbor).
+# UNVERIFIED until the GitLab project exists (P-01): the mirror paths and every PINNED_IN_P02 digest; P-02 replaces them.
+# Unlike the backend, this Dockerfile has no BuildKit secret mount, so kaniko can build it.
+# CI variables (masked + protected, operator-set): HARBOR_USER, HARBOR_PASSWORD (robot of the Harbor project antasena).
+variables:
+  GITLEAKS_IMAGE: "harbor.cluster.local/public-mirror/zricethezav/gitleaks:v8.18.4@sha256:PINNED_IN_P02"
+  KANIKO_IMAGE: "harbor.cluster.local/public-mirror/kaniko-project/executor:debug@sha256:PINNED_IN_P02"
+  TRIVY_IMAGE: "harbor.cluster.local/public-mirror/aquasec/trivy:0.58.0@sha256:PINNED_IN_P02"
+  UI_IMAGE: "harbor.cluster.local/antasena/antasena-ui"
+
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
 
-stages: [validate, e2e]
+stages: [validate, e2e, build, scan]
 default:
   image: $ANTASENA_UI_CI_IMAGE
   before_script:
@@ -30,3 +42,71 @@ fixture-e2e:
   artifacts:
     when: on_failure
     paths: [test-results/]
+
+secret-scan:
+  stage: validate
+  image:
+    name: $GITLEAKS_IMAGE
+    entrypoint: [""]
+  before_script: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    # full history; no repo .gitleaks.toml exists, so the built-in rules apply
+    - gitleaks detect --no-banner --redact --verbose --source=.
+
+build-image:
+  stage: build
+  image:
+    name: $KANIKO_IMAGE
+    entrypoint: [""]
+  before_script: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: false
+  script:
+    - mkdir -p /kaniko/.docker
+    # HARBOR_USER and HARBOR_PASSWORD are masked, protected CI variables (never in this file)
+    - >
+      printf '{"auths":{"harbor.cluster.local":{"auth":"%s"}}}'
+      "$(printf '%s:%s' "$HARBOR_USER" "$HARBOR_PASSWORD" | base64 | tr -d '\n')"
+      > /kaniko/.docker/config.json
+    # NEXT_PUBLIC_API_URL stays EMPTY on purpose: same origin behind the Ingress, one image for every environment
+    # UNVERIFIED: add --insecure-registry / a CA flag here if Harbor over the ClusterIP is plain HTTP or uses cluster-ca-issuer
+    - >
+      /kaniko/executor
+      --context "$CI_PROJECT_DIR"
+      --dockerfile Dockerfile
+      --build-arg NEXT_PUBLIC_API_URL=
+      --build-arg "VCS_REF=$CI_COMMIT_SHA"
+      --destination "$UI_IMAGE:$CI_COMMIT_SHORT_SHA"
+      --digest-file image-digest.txt
+    # the digest must be a real sha256 or the pipeline stops: it is what values.yaml pins (P-02.4)
+    - grep -Eq '^sha256:[0-9a-f]{64}$' image-digest.txt
+    - echo "pin ui.image.digest = $(cat image-digest.txt) in new-antasena-deployment"
+  artifacts:
+    paths:
+      - image-digest.txt
+
+trivy-image:
+  stage: scan
+  needs: ["build-image"]
+  image:
+    name: $TRIVY_IMAGE
+    entrypoint: [""]
+  before_script: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    # scan by digest (what is deployed); any HIGH or CRITICAL fails. An accepted exception is a dated, written decision
+    # in .trivyignore, never a loosened flag here
+    - export TRIVY_USERNAME="$HARBOR_USER" TRIVY_PASSWORD="$HARBOR_PASSWORD"
+    - >
+      trivy image --severity HIGH,CRITICAL --exit-code 1
+      --format json --output trivy-report.json
+      "$UI_IMAGE@$(cat image-digest.txt)"
+  artifacts:
+    when: always
+    paths:
+      - trivy-report.json
