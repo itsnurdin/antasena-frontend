@@ -1,0 +1,12 @@
+{
+	"id": "lil-nurdin",
+	"displayName": "Lil Nurdin",
+	"description": "A golden hamster in a DCI hoodie who loves snacking on sunflower seeds.",
+	"spriteVersionNumber": 2,
+	"spritesheetPath": "spritesheet.webp",
+	"columns": 8,
+	"rows": 11,
+	"tileWidth": 192,
+	"tileHeight": 208,
+	"hoodiePatch": "dci-logo.png"
+}

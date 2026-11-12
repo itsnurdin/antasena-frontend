@@ -23,7 +23,7 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# public/ is empty today and git does not track empty dirs; the runtime stage copies it.
+# Local companion artwork in public/ is copied into the runtime image below.
 RUN npm run check && npm run typecheck && npm run test:coverage
 RUN mkdir -p public && npm run build \
  && test -d .next/static \

@@ -1,0 +1,235 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ApiError } from "@/lib/api";
+import type { Session } from "@/lib/operations-api";
+import { AssistantPanel } from "./assistant-panel";
+import { type PetMood, PetSprite } from "./pet-sprite";
+
+const PREF = "antasena:lil-nurdin:preferences:v1";
+type Position = { right: number; bottom: number };
+type Preferences = Position & { visible: boolean; paused: boolean };
+const INITIAL: Preferences = { visible: true, paused: false, right: 20, bottom: 20 };
+
+export function clampPosition(position: Position): Position {
+	return {
+		right: Math.max(8, Math.min(position.right, Math.max(8, window.innerWidth - 136))),
+		bottom: Math.max(8, Math.min(position.bottom, Math.max(8, window.innerHeight - 180))),
+	};
+}
+
+function loadPreferences(): Preferences {
+	try {
+		const saved = JSON.parse(
+			localStorage.getItem(PREF) || "null",
+		) as Partial<Preferences> | null;
+		return {
+			visible: typeof saved?.visible === "boolean" ? saved.visible : true,
+			paused: typeof saved?.paused === "boolean" ? saved.paused : false,
+			...clampPosition({
+				right:
+					typeof saved?.right === "number" && Number.isFinite(saved.right)
+						? saved.right
+						: 20,
+				bottom:
+					typeof saved?.bottom === "number" && Number.isFinite(saved.bottom)
+						? saved.bottom
+						: 20,
+			}),
+		};
+	} catch {
+		return INITIAL;
+	}
+}
+
+/** One optional companion in the shell. Only animation/position preferences ever reach storage. */
+export function LilNurdinCompanion() {
+	const client = useQueryClient();
+	const session = useSyncExternalStore(
+		(notify) => client.getQueryCache().subscribe(notify),
+		() => client.getQueryState<Session>(["session"]),
+		() => undefined,
+	);
+	const [preferences, setPreferences] = useState<Preferences | null>(null);
+	const [open, setOpen] = useState(false);
+	const [mood, setMood] = useState<PetMood>("idle");
+	const pet = useRef<HTMLButtonElement>(null);
+	const toggle = useRef<HTMLButtonElement>(null);
+	const drag = useRef<{ x: number; y: number; position: Position; moved: boolean } | null>(null);
+	const suppressClick = useRef(false);
+	useEffect(() => {
+		setPreferences(loadPreferences());
+	}, []);
+	useEffect(() => {
+		if (!preferences) return;
+		try {
+			localStorage.setItem(PREF, JSON.stringify(preferences));
+		} catch {
+			/* Preference storage is optional. */
+		}
+	}, [preferences]);
+	useEffect(() => {
+		const resize = () =>
+			setPreferences((old) => (old ? { ...old, ...clampPosition(old) } : old));
+		window.addEventListener("resize", resize);
+		return () => window.removeEventListener("resize", resize);
+	}, []);
+	const sessionAllowed = Boolean(
+		session?.data && !session.error && session.data.auth_mode !== "disabled",
+	);
+	const sessionKey = session?.data?.person_id || "no-session";
+	const close = () => {
+		setOpen(false);
+		setMood("idle");
+		(pet.current || toggle.current)?.focus();
+	};
+	const expired = session?.error instanceof ApiError && [401, 403].includes(session.error.status);
+	return (
+		<>
+			<button
+				ref={toggle}
+				type="button"
+				title="Show or hide Lil Nurdin"
+				aria-label={preferences?.visible ? "Hide Lil Nurdin" : "Show Lil Nurdin"}
+				aria-pressed={preferences?.visible ?? false}
+				onClick={() => {
+					setOpen(false);
+					setPreferences((old) => ({ ...(old || INITIAL), visible: !old?.visible }));
+				}}
+				className="shrink-0 rounded-md border border-line bg-surface px-2 py-1 text-xs"
+			>
+				Lil Nurdin
+			</button>
+			{preferences?.visible && (
+				<div
+					className="fixed z-40 flex w-[120px] flex-col items-center text-ink"
+					style={{ right: preferences.right, bottom: preferences.bottom }}
+				>
+					<button
+						ref={pet}
+						type="button"
+						aria-label="Ask Lil Nurdin. Drag to move, or use arrow keys."
+						aria-expanded={open}
+						className="touch-none rounded-xl outline-offset-2 drop-shadow-lg focus-visible:outline-2 focus-visible:outline-accent"
+						onClick={() => {
+							if (suppressClick.current) {
+								suppressClick.current = false;
+								return;
+							}
+							setOpen((old) => !old);
+							setMood("wave");
+						}}
+						onPointerDown={(event) => {
+							if (event.button !== 0) return;
+							suppressClick.current = false;
+							drag.current = {
+								x: event.clientX,
+								y: event.clientY,
+								position: preferences,
+								moved: false,
+							};
+							event.currentTarget.setPointerCapture(event.pointerId);
+						}}
+						onPointerMove={(event) => {
+							const current = drag.current;
+							if (!current) return;
+							if (
+								Math.hypot(event.clientX - current.x, event.clientY - current.y) > 6
+							)
+								current.moved = true;
+							if (current.moved)
+								setPreferences((old) =>
+									old
+										? {
+												...old,
+												...clampPosition({
+													right:
+														current.position.right -
+														(event.clientX - current.x),
+													bottom:
+														current.position.bottom -
+														(event.clientY - current.y),
+												}),
+											}
+										: old,
+								);
+						}}
+						onPointerUp={(event) => {
+							suppressClick.current = drag.current?.moved || false;
+							drag.current = null;
+							if (event.currentTarget.hasPointerCapture(event.pointerId))
+								event.currentTarget.releasePointerCapture(event.pointerId);
+						}}
+						onPointerCancel={() => {
+							suppressClick.current = true;
+							drag.current = null;
+						}}
+						onKeyDown={(event) => {
+							const delta: Record<string, Position> = {
+								ArrowLeft: { right: 16, bottom: 0 },
+								ArrowRight: { right: -16, bottom: 0 },
+								ArrowUp: { right: 0, bottom: 16 },
+								ArrowDown: { right: 0, bottom: -16 },
+							};
+							if (event.key === "Home") {
+								event.preventDefault();
+								setPreferences((old) =>
+									old ? { ...old, ...clampPosition(INITIAL) } : old,
+								);
+							} else if (delta[event.key]) {
+								event.preventDefault();
+								const step = delta[event.key];
+								setPreferences((old) =>
+									old
+										? {
+												...old,
+												...clampPosition({
+													right: old.right + step.right,
+													bottom: old.bottom + step.bottom,
+												}),
+											}
+										: old,
+								);
+							}
+						}}
+					>
+						<PetSprite mood={mood} paused={preferences.paused || open} />
+					</button>
+					<div className="flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-[11px] shadow-sm">
+						<span>Lil Nurdin</span>
+						<button
+							type="button"
+							aria-label={
+								preferences.paused
+									? "Resume Lil Nurdin animation"
+									: "Pause Lil Nurdin animation"
+							}
+							className="rounded px-1 underline"
+							onClick={() =>
+								setPreferences((old) =>
+									old ? { ...old, paused: !old.paused } : old,
+								)
+							}
+						>
+							{preferences.paused ? "Play" : "Pause"}
+						</button>
+					</div>
+				</div>
+			)}
+			{preferences?.visible && open && (
+				<AssistantPanel
+					key={`${sessionKey}:${expired}`}
+					close={close}
+					sessionAllowed={sessionAllowed}
+					setMood={setMood}
+					mood={mood}
+					paused={preferences.paused}
+					togglePause={() =>
+						setPreferences((old) => (old ? { ...old, paused: !old.paused } : old))
+					}
+				/>
+			)}
+		</>
+	);
+}

@@ -14,7 +14,10 @@ vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
 vi.mock("next-themes", () => ({
 	useTheme: () => ({ resolvedTheme: mocks.theme, setTheme: mocks.setTheme }),
 }));
-vi.mock("@/lib/api", () => ({ jobsApi: { list: vi.fn(), detail: vi.fn() } }));
+vi.mock("@/lib/api", async (original) => ({
+	...(await original<typeof import("@/lib/api")>()),
+	jobsApi: { list: vi.fn(), detail: vi.fn() },
+}));
 vi.mock("./jobs/job-runs", () => ({
 	JobRuns: ({ jobId }: { jobId: string }) => <output>Runs for {jobId}</output>,
 }));
@@ -61,14 +64,29 @@ const job: JobDetail = {
 
 function view(component: ReactNode) {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-	return render(<QueryClientProvider client={client}>{component}</QueryClientProvider>);
+	return render(component, {
+		wrapper: ({ children }) => (
+			<QueryClientProvider client={client}>{children}</QueryClientProvider>
+		),
+	});
 }
 beforeEach(() => {
 	vi.resetAllMocks();
 	mocks.theme = "dark";
 	mocks.pathname = "/jobs/fixture";
+	vi.stubGlobal(
+		"matchMedia",
+		vi.fn().mockReturnValue({
+			matches: true,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		}),
+	);
 });
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+});
 
 it("filters jobs by namespace and search, and refetches when examples are hidden", async () => {
 	vi.mocked(jobsApi.list).mockImplementation(async (filters) =>
@@ -148,7 +166,7 @@ it("labels missing job settings without manufacturing dependencies or hooks", as
 });
 
 it("marks navigation active, disables unavailable pages and toggles the current theme", () => {
-	const { rerender } = render(<AppShell>Workspace content</AppShell>);
+	const { rerender } = view(<AppShell>Workspace content</AppShell>);
 	const desktop = within(screen.getByLabelText("Main navigation"));
 	const mobile = within(screen.getByLabelText("Mobile navigation"));
 	expect(desktop.getByRole("link", { name: "Jobs" }).getAttribute("aria-current")).toBe("page");
