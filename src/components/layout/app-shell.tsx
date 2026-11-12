@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
+import { LilNurdinCompanion } from "@/components/companion/lil-nurdin";
 import { NAV_GROUPS } from "./nav-config";
 
 function Logo() {
@@ -134,6 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 							))}
 					</nav>
 					<ThemeToggle />
+					<LilNurdinCompanion />
 				</header>
 				<main className="flex min-w-0 flex-col gap-4 px-5 py-5">{children}</main>
 			</div>

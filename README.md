@@ -1,6 +1,11 @@
 # antasena-frontend
 
-Next.js 16 + React 19 UI for Antasena, a self-service data platform. Today it ships the Data catalog (table list, columns, lineage graph, drift, governance). It only reads from `antasena-backend`; it has no server-side logic of its own.
+Optional companion: [Lil Nurdin, the DCI hoodie hamster and question panel](docs/LIL-NURDIN.md)
+(local feature branch; AI disabled until the backend is configured).
+
+Next.js 16 + React 19 UI for Antasena, a self-service data platform. Catalog and job data come
+from `antasena-backend`. Companion questions and record-only workflow calls also go through
+the BFF; the UI does not execute platform actions or connect directly to model providers.
 
 ## Run with the whole stack (Docker only)
 
