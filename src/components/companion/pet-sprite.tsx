@@ -2,11 +2,47 @@
 
 import { useEffect, useState } from "react";
 
-export type PetMood = "idle" | "wave" | "thinking" | "typing" | "happy" | "sad";
+export type PetMood =
+	| "idle"
+	| "wave"
+	| "thinking"
+	| "typing"
+	| "happy"
+	| "sad"
+	| "run-left"
+	| "run-right";
 
 // The supplied v2 atlas: 8 x 11, 192 x 208 source pixels. Blank cells are never played.
 const POSES: Record<PetMood, { row: number; frames: number; patch: (number[] | null)[] }> = {
 	idle: { row: 0, frames: 7, patch: [[118, 110]] },
+	"run-right": {
+		row: 1,
+		frames: 8,
+		patch: [
+			[108, 113],
+			[108, 117],
+			[108, 113],
+			[109, 112],
+			[108, 115],
+			[109, 114],
+			[109, 112],
+			[108, 114],
+		],
+	},
+	"run-left": {
+		row: 2,
+		frames: 8,
+		patch: [
+			[56, 112],
+			[55, 117],
+			[56, 115],
+			[55, 112],
+			[55, 115],
+			[55, 115],
+			[55, 112],
+			[55, 114],
+		],
+	},
 	wave: {
 		row: 3,
 		frames: 4,
@@ -48,9 +84,8 @@ const POSES: Record<PetMood, { row: number; frames: number; patch: (number[] | n
 	typing: { row: 7, frames: 6, patch: [[116, 116]] },
 };
 
-/** Exact original pixels + the exact supplied DCI artwork, positioned on the visible hoodie. */
-export function PetSprite({ mood = "idle", paused = false }: { mood?: PetMood; paused?: boolean }) {
-	const [frame, setFrame] = useState(0);
+/** Shared by the travelling pet and frame player so both obey the same motion preferences. */
+export function useStillPet(paused: boolean) {
 	const [still, setStill] = useState(true);
 	useEffect(() => {
 		const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -63,13 +98,24 @@ export function PetSprite({ mood = "idle", paused = false }: { mood?: PetMood; p
 			document.removeEventListener("visibilitychange", update);
 		};
 	}, [paused]);
+	return still;
+}
+
+/** Exact original pixels + the exact supplied DCI artwork, positioned on the visible hoodie. */
+export function PetSprite({ mood = "idle", paused = false }: { mood?: PetMood; paused?: boolean }) {
+	const [frame, setFrame] = useState(0);
+	const still = useStillPet(paused);
 	const pose = POSES[mood];
+	const running = mood === "run-left" || mood === "run-right";
 	useEffect(() => {
 		setFrame(0);
 		if (still) return;
-		const timer = window.setInterval(() => setFrame((value) => (value + 1) % pose.frames), 180);
+		const timer = window.setInterval(
+			() => setFrame((value) => (value + 1) % pose.frames),
+			running ? 95 : 180,
+		);
 		return () => window.clearInterval(timer);
-	}, [pose, still]);
+	}, [pose, still, running]);
 	const current = still ? 0 : frame % pose.frames;
 	const patch = pose.patch[current % pose.patch.length];
 	return (
@@ -98,6 +144,7 @@ export function PetSprite({ mood = "idle", paused = false }: { mood?: PetMood; p
 						backgroundImage: 'url("/companions/lil-nurdin/dci-logo.png")',
 						backgroundSize: "contain",
 						backgroundRepeat: "no-repeat",
+						transform: running ? "scaleX(0.7)" : undefined,
 					}}
 				/>
 			)}

@@ -1,88 +1,72 @@
-# Lil Nurdin companion
+# Lil Nurdin hover pet
 
-The optional hamster appears in the authenticated Antasena shell. Click **Lil Nurdin** in the
-header to hide/show him. Click the hamster to ask a question. Drag to move him; keyboard arrows
-move him and Home resets his position. Pause stops animation; reduced-motion preferences and
-hidden tabs also stop it. The companion remains usable when AI is disabled/unconfigured.
+Lil Nurdin is a floating pet in the Antasena shell. He takes short runs across the page using
+the supplied left/right running sprites, rests, waves when hovered, and reacts happily when
+clicked or activated with Enter/Space. Petting him does not open a dialog or send a question.
+The DCI hoodie patch and original hamster artwork are preserved.
 
-Lil Nurdin uses the original transparent 8×11 sprite atlas from the user-provided hamster ZIP
-and the exact supplied DCI logo as a pose-positioned hoodie patch. No remote font, image,
-animation library or CDN is added. Source checksums and frame geometry are in
-[the artwork README](../public/companions/lil-nurdin/README.md).
+## Controls
 
-## Chat and configuration
+- Hover to stop him and get a wave; move the pointer away to let him roam again.
+- Drag to place him anywhere within the viewport. He then roams at that height.
+- Use arrow keys while focused to move him; Home resets his position. Keyboard focus stops
+  roaming so he cannot move away from someone using the controls.
+- Use the small Pause/Play control to stop/resume movement and sprite playback.
+- Use the pet's close control or **Lil Nurdin** in the header to hide him. The header restores him.
+- Reduced-motion preferences and hidden tabs stop travel and sprite animation automatically.
 
-The question panel uses `GET /api/v1/assistant/capabilities` and
-`POST /api/v1/assistant/messages` through the existing BFF cookie/refresh request core. It
-requires backend branch `feat/lil-nurdin-assistant` or its eventual merged equivalent. On an
-older BFF, chat shows a connection error; the visual companion still works.
+The whole pet is optional. Its hover bubble is a small local greeting, not a chatbot. The
+surrounding Antasena app still uses its normal session/catalog APIs; the pet itself makes no
+backend or model requests and needs no OpenAI account, key, model or session lookup of its own.
 
-OpenAI is implemented server-side behind a replaceable provider interface. The operator must
-choose an approved model, configure `ANTASENA_ASSISTANT_MODEL` and
-`ANTASENA_ASSISTANT_API_KEY` on the backend, and opt in with
-`ANTASENA_ASSISTANT_ENABLED=true`. The backend's `docs/LIL-NURDIN.md` is the connection contract.
-The feature defaults to disabled and requires an actual organizational session and audit
-store; `auth_mode=disabled` preview cannot make model calls. No browser key/model setting is
-needed. Keep `NEXT_PUBLIC_API_URL` empty and use the existing same-origin development proxy
-for local UI/BFF operation. This work does not configure an account or invoke the paid API.
+## Implementation
 
-The panel supports suggestions, explicit questions, recent context, plain-text answers,
-truncation/refusal messages, error/retry states, rate limits, stop waiting and clearing chat.
-It does not inspect the current page/catalog or perform actions. A response is AI advice, not
-a verified catalog observation, approval, job execution or access grant.
+`src/components/companion/lil-nurdin.tsx` controls the local interactions and rest/run cycle.
+`pet-motion.ts` bounds placement and chooses a short horizontal destination. `pet-sprite.tsx`
+plays the existing atlas frames and projects the supplied DCI patch onto the hoodie.
 
-Only the explicit conversation and the backend's static app guide reach the provider. Prompts
-and answers are kept in React memory, with at most 20 displayed turns and six bounded context
-turns sent back. Closing, hiding, account change or session revocation clears/cancels chat.
-The question remains after a transient provider failure for deliberate retry. A stopped request
-may already have reached the provider and incurred usage. No automatic provider retry occurs.
-The existing one-time authentication refresh happens only on a BFF 401.
+Runs use compositor transforms at about 95 pixels/second, with eight frames in each direction
+at 95 ms/frame and 2.6-second rests. React updates the destination/phase, not the position every
+animation frame. Hovering, dragging, pausing or resizing freezes the current interpolated
+position rather than jumping to the destination. Controls stay still while being used.
 
-`localStorage` contains only `visible`, `paused`, `right`, `bottom` under
-`antasena:lil-nurdin:preferences:v1`. No chat, key or auth token is persisted. Model output is
-rendered as text, not HTML. Unsupported response shapes/execution modes are refused.
+Only `visible`, `paused`, `right` and `bottom` are saved under the existing
+`antasena:lil-nurdin:preferences:v1` localStorage key. Existing preferences remain compatible.
+Automatic running does not continuously write positions to storage. There is no prompt,
+conversation, credential, catalog context or authoritative workflow outcome in pet state.
 
-## Local validation
+Artwork and source hashes: [asset README](../public/companions/lil-nurdin/README.md).
+The original atlas and logo remain byte-identical; no image generation or new dependency is
+needed for this version. The run rows are 1 (right) and 2 (left), eight populated frames each.
+
+## Earlier question-answering work
+
+The authenticated backend assistant and frontend API/panel implementation remain available
+in source for a future explicitly designed integration. The hover pet does not import or
+mount that panel. Its privacy, bounds, failure and cancellation tests now exercise the panel
+directly in `assistant-panel.test.tsx`. Backend assistant configuration remains disabled by
+default; its contract is in the backend's `docs/LIL-NURDIN.md`. No server flags were changed.
+
+## Validation
 
 ```sh
-bunx vitest run src/components/companion/lil-nurdin.test.tsx src/lib/assistant-api.test.ts src/components/release-readiness.test.tsx --maxWorkers=1
-bunx biome check src/components/companion src/lib/assistant-api.ts src/lib/assistant-api.test.ts src/components/layout/app-shell.tsx src/components/release-readiness.test.tsx
+bunx vitest run src/components/companion src/lib/assistant-api.test.ts src/components/release-readiness.test.tsx --maxWorkers=1
+bunx biome check src/components/companion
 bun run typecheck
 ```
 
-**30 tests passed** across the focused companion/API/shell regression files. Tests use Happy
-DOM and a mocked BFF adapter; backend tests separately exercise real FastAPI routes with
-SQLite, test OIDC and isolated OpenAI mock transport. No live OpenAI request or full Playwright
-acceptance suite was executed. The existing catalog/jobs/metadata fixtures are unchanged.
+39 focused tests passed: roaming and frame order in both directions, hover interruptions,
+interpolated-position freezing, dragging, keyboard placement, storage compatibility, pause,
+hidden tabs, reduced motion, viewport bounds, no pet network calls, retained assistant behavior,
+and shell regressions. The two initial behavior tests failed before implementation (clicking
+opened chat; the pet never ran). Typecheck and targeted Biome checks passed.
 
-On November 13 the user authorized a lightweight local interactive browser check. The actual
-Next development app called the real FastAPI routes over a same-origin proxy, using a disposable
-SQLite store, the existing test OIDC flow and isolated OpenAI mock transport. The hoodie logo,
-drag/keyboard positioning, pause/hide/show, desktop/narrow layout, questions/follow-ups, provider
-failure/recovery, chat clearing and sign-out were exercised. Responses were explicitly labeled
-fixtures. This was not organizational SSO, live AI, physical-device or formal hub acceptance.
+A lightweight local browser check exercised the actual Next app with an isolated fixture
+backend: both run directions, hover, petting, dragging, pause/resume, hide/show, and a 375-pixel
+viewport. Document width matched the viewport and the pet stayed inside it. AI was disabled
+throughout. No browser errors or React render warnings were observed. Temporary processes were
+stopped after testing. This is development UI evidence, not live provider or hub acceptance.
 
-The check exposed a React cross-component render warning when session refresh and opening chat
-coincided. The companion now observes only the shared session query using TanStack's batched
-observer with fetching disabled; SessionBoundary still owns session lookups. The Strict Mode
-regression fails before this correction and passes afterward, without additional lookups.
-The real-app browser recheck and captured Next log had no matching render warning.
-
-Approved-runner follow-up: full frontend/backend suites and coverage, production build,
-Playwright on desktop/mobile, logo placement across poses, touch dragging, keyboard/screen-reader
-review, and image/runtime checks. Live provider testing additionally needs an approved account,
-model, key, identity configuration, billing/data-policy decision and deployment owner wiring.
-No Docker, production build or full browser suite was run on the laptop. The temporary local
-test processes were stopped afterward. P-02 remains OPEN and P-11 remains HOLD.
-
-## Suggested review
-
-1. Open an authenticated Antasena page and move/pause/hide/show Lil Nurdin. Verify the DCI patch.
-2. Open chat. Disabled/unconfigured/preview sessions explain why chat cannot send questions.
-3. On an isolated test transport, ask about workflow records, then ask a follow-up. Check that
-   both answers are plain text and that only `role`/`content` conversation fields reach the BFF.
-4. Exercise an unavailable provider, session expiry/revocation, Stop waiting and Close. Chat
-   must recover safely and must not leak into another account or browser storage.
-
-Steps 1–4 were exercised in the isolated local browser check described above; remaining formal
-runner requirements and live-provider prerequisites are unchanged.
+Full suites/coverage, production build, automated Playwright, physical touch-device and
+screen-reader acceptance remain for the approved runner. No Docker, deployment or live
+metadata writes were performed. P-02 remains OPEN; P-11 remains HOLD.

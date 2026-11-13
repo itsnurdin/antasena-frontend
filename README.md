@@ -1,11 +1,11 @@
 # antasena-frontend
 
-Optional companion: [Lil Nurdin, the DCI hoodie hamster and question panel](docs/LIL-NURDIN.md)
-(local feature branch; AI disabled until the backend is configured).
+Optional companion: [Lil Nurdin, the roaming DCI hoodie hover pet](docs/LIL-NURDIN.md)
+(local feature branch; no AI configuration needed for the pet).
 
 Next.js 16 + React 19 UI for Antasena, a self-service data platform. Catalog and job data come
-from `antasena-backend`. Companion questions and record-only workflow calls also go through
-the BFF; the UI does not execute platform actions or connect directly to model providers.
+from `antasena-backend`. Record-only workflow calls also go through the BFF. The hover pet
+runs locally in the UI; it does not send questions or execute platform actions.
 
 ## Run with the whole stack (Docker only)
 

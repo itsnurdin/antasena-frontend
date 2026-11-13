@@ -1,5 +1,15 @@
 # Progress log: antasena-frontend
 
+## 2026-11-13: Lil Nurdin roaming hover pet
+
+Changed the companion to a local pet: eight-frame running sprites in both directions, idle
+pauses, hover waves and petting reactions. CSS transform travel stops at the visible position
+on hover/drag/pause; keyboard controls, bounds, reduced motion, hidden tabs and old preferences
+are supported. No chat panel or API calls from the pet. Earlier assistant code/tests retained
+separately. 39 focused tests, typecheck and targeted Biome passed; real-app fixture browser
+check passed in desktop/narrow layouts. No backend or raster asset changes. See
+[LIL-NURDIN.md](LIL-NURDIN.md). P-02 OPEN; P-11 HOLD.
+
 ## 2026-11-13: Lil Nurdin browser verification and session observer fix
 
 User-authorized lightweight browser check exercised the actual Next/FastAPI app with SQLite,
