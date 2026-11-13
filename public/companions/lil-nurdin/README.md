@@ -13,10 +13,12 @@ application asset descriptor, not an installation into the Codex or ChatGPT Pets
 
 The transparent atlas is 1536×2288, eight columns and eleven rows of 192×208 pixels. The UI
 displays 120×130 tiles with a 960×1430 CSS background. It plays only populated frames:
-idle row 0 (7), wave row 3 (4), happy row 4 (5), sad row 5 (8), thinking row 6 (6), typing row 7
-(6). Walk/look rows are retained in the original file but not used by this UI.
+idle row 0 (7), run-right row 1 (8), run-left row 2 (8), wave row 3 (4), happy row 4 (5),
+sad row 5 (8), thinking row 6 (6), typing row 7 (6). The hover pet uses idle, running,
+wave and happy states; look-direction rows remain available in the original file.
 
 `src/components/companion/pet-sprite.tsx` renders the exact logo as a small white hoodie badge,
 using pose/frame positions in source pixels. It hides the badge for bowed frames where the
-chest is obscured. This preserves sprite geometry/alpha and does not bake a new logo or change
-the hamster's identity. Browser visual review of every pose remains pending the approved runner.
+chest is obscured, and compresses it horizontally for the side-facing run poses. This preserves
+sprite geometry/alpha and does not bake a new logo or change the hamster's identity. Running,
+hover and petting were checked in a local browser; exhaustive pose review remains for the runner.

@@ -1,71 +1,23 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { StrictMode } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { SessionBoundary } from "@/components/operations/session-boundary";
-import { ApiError } from "@/lib/api";
-import { assistantApi } from "@/lib/assistant-api";
-import { operationsApi, type Session } from "@/lib/operations-api";
 import { clampPosition, LilNurdinCompanion } from "./lil-nurdin";
+import { boundPosition, planRun } from "./pet-motion";
 import { PetSprite } from "./pet-sprite";
 
-vi.mock("@/lib/assistant-api", async (original) => ({
-	...(await original<typeof import("@/lib/assistant-api")>()),
-	assistantApi: { capabilities: vi.fn(), ask: vi.fn() },
-}));
-const session: Session = {
-	person_id: "fixture-person",
-	display_name: "Fixture",
-	email: "fixture@example.test",
-	permissions: [],
-	namespaces: ["fixture"],
-	auth_mode: "oidc",
-	access_expires_at: null,
-	workflows_enabled: false,
-};
-const configuration = {
-	name: "Lil Nurdin",
-	state: "ready" as const,
-	provider: "openai",
-	model: "fixture-model",
-	execution: "disabled" as const,
-	message: "Questions only",
-};
-const answer = {
-	answer: "A workflow is recorded, not applied.",
-	provider: "openai",
-	model: "fixture-model",
-	request_id: "fixture-request",
-	truncated: false,
-	execution: "disabled" as const,
-};
-
+const fetch = vi.fn();
 function view() {
-	// The real SessionBoundary keeps this query mounted; retain its seeded equivalent here.
-	const client = new QueryClient({
-		defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-	});
-	client.setQueryData(["session"], session);
-	return {
-		client,
-		...render(
-			<QueryClientProvider client={client}>
-				<LilNurdinCompanion />
-			</QueryClientProvider>,
-		),
-	};
-}
-async function open() {
-	fireEvent.click(await screen.findByRole("button", { name: /Ask Lil Nurdin\. Drag/ }));
-	await screen.findByRole("dialog", { name: "Lil Nurdin" });
-	await waitFor(() =>
-		expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).disabled).toBe(
-			false,
-		),
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	return render(
+		<QueryClientProvider client={client}>
+			<LilNurdinCompanion />
+		</QueryClientProvider>,
 	);
 }
 beforeEach(() => {
 	localStorage.clear();
+	vi.useFakeTimers();
+	vi.stubGlobal("fetch", fetch);
 	vi.stubGlobal(
 		"matchMedia",
 		vi.fn().mockReturnValue({
@@ -74,8 +26,6 @@ beforeEach(() => {
 			removeEventListener: vi.fn(),
 		}),
 	);
-	vi.mocked(assistantApi.capabilities).mockResolvedValue(configuration);
-	vi.mocked(assistantApi.ask).mockResolvedValue(answer);
 });
 afterEach(() => {
 	cleanup();
@@ -84,86 +34,112 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-it("observes the real session boundary in Strict Mode without duplicate lookups or render warnings", async () => {
-	const lookups = vi.spyOn(operationsApi, "session").mockResolvedValue(session);
-	const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-	const client = new QueryClient({
-		defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-	});
-	const ui = render(
-		<StrictMode>
-			<QueryClientProvider client={client}>
-				<SessionBoundary>
-					<LilNurdinCompanion />
-				</SessionBoundary>
-			</QueryClientProvider>
-		</StrictMode>,
+it("reacts to petting without opening a dialog or calling any backend", () => {
+	view();
+	fireEvent.click(screen.getByTestId("pet-sprite").closest("button") as HTMLButtonElement);
+	expect(screen.queryByRole("dialog")).toBeNull();
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toMatch(/^happy:/);
+	expect(fetch).not.toHaveBeenCalled();
+});
+
+it("roams using the supplied running frames after an idle pause", () => {
+	view();
+	act(() => vi.advanceTimersByTime(3500));
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toMatch(
+		/^run-(left|right):/,
 	);
-	try {
-		await screen.findByText("Authenticated session");
-		const initialReads = lookups.mock.calls.length;
-		expect(initialReads).toBeGreaterThan(0);
-		// A session refresh can land in the same render batch as opening chat.
-		act(() => {
-			client.setQueryData(["session"], {
-				...session,
-				display_name: "Updated fixture session",
-			});
-			fireEvent.click(screen.getByRole("button", { name: /Ask Lil Nurdin\. Drag/ }));
-		});
-		await screen.findByText("Updated fixture session");
-		await screen.findByRole("dialog", { name: "Lil Nurdin" });
-		await waitFor(() =>
-			expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).disabled).toBe(
-				false,
-			),
-		);
-		expect(lookups).toHaveBeenCalledTimes(initialReads);
-		expect(errors.mock.calls.flat().join(" ")).not.toMatch(/Cannot update a component/);
-	} finally {
-		ui.unmount();
-		lookups.mockRestore();
-		errors.mockRestore();
-	}
+	expect(fetch).not.toHaveBeenCalled();
 });
 
-it("uses the exact DCI logo on the original sprite and supports pause, hiding and keyboard movement", async () => {
-	view();
-	const pet = await screen.findByRole("button", { name: /Ask Lil Nurdin\. Drag/ });
-	expect(screen.getByTestId("hoodie-patch").style.backgroundImage).toContain("dci-logo.png");
-	expect(screen.getByTestId("pet-sprite").style.backgroundSize).toBe("960px 1430px");
-	fireEvent.keyDown(pet, { key: "ArrowLeft" });
-	expect(pet.parentElement?.style.right).toBe("36px");
-	fireEvent.keyDown(pet, { key: "Home" });
-	expect(pet.parentElement?.style.right).toBe("20px");
-	fireEvent.click(screen.getByRole("button", { name: "Pause Lil Nurdin animation" }));
-	expect(screen.getByRole("button", { name: "Resume Lil Nurdin animation" })).toBeTruthy();
-	fireEvent.click(screen.getByRole("button", { name: "Hide Lil Nurdin" }));
-	expect(screen.queryByTestId("pet-sprite")).toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Show Lil Nurdin" }));
+it("works without a QueryClient or model connection", () => {
+	render(<LilNurdinCompanion />);
 	expect(screen.getByTestId("pet-sprite")).toBeTruthy();
-	expect(assistantApi.capabilities).not.toHaveBeenCalled();
-	expect(clampPosition({ right: -50, bottom: 100_000 })).toEqual({
-		right: 8,
-		bottom: window.innerHeight - 180,
+	expect(fetch).not.toHaveBeenCalled();
+});
+
+it("stops to wave on hover, then resumes roaming after the pointer leaves", () => {
+	view();
+	act(() => vi.advanceTimersByTime(3000));
+	fireEvent.pointerEnter(screen.getByTestId("hover-pet"), { pointerType: "mouse" });
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toMatch(/^wave:/);
+	expect(screen.getByTestId("hover-pet").style.transition).toBe("none");
+	act(() => vi.advanceTimersByTime(5000));
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toMatch(/^wave:/);
+	fireEvent.pointerLeave(screen.getByTestId("hover-pet"));
+	act(() => vi.advanceTimersByTime(2700));
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toMatch(/^run-/);
+});
+
+it("freezes at the visible position rather than jumping to the run destination", () => {
+	view();
+	act(() => vi.advanceTimersByTime(2700));
+	const body = screen.getByTestId("hover-pet");
+	vi.spyOn(body, "getBoundingClientRect").mockReturnValue({
+		x: 0,
+		y: 0,
+		left: 0,
+		top: 0,
+		right: window.innerWidth - 70,
+		bottom: window.innerHeight - 20,
+		width: 120,
+		height: 158,
+		toJSON: () => ({}),
 	});
+	fireEvent.pointerEnter(body, { pointerType: "mouse" });
+	expect(body.style.transform).toBe("translate3d(-70px, -20px, 0)");
+	expect(body.style.transition).toBe("none");
 });
 
-it("recovers malformed preferences and remembers only companion settings", async () => {
-	localStorage.setItem("antasena:lil-nurdin:preferences:v1", "broken-json");
-	const { unmount } = view();
-	fireEvent.click(await screen.findByRole("button", { name: "Pause Lil Nurdin animation" }));
-	unmount();
+it("pauses both travel and frames, and preserves visibility and pause preferences", () => {
+	const ui = view();
+	act(() => vi.advanceTimersByTime(2700));
+	fireEvent.click(screen.getByRole("button", { name: "Pause Lil Nurdin animation" }));
+	const position = screen.getByTestId("hover-pet").style.transform;
+	act(() => vi.advanceTimersByTime(10_000));
+	expect(screen.getByTestId("hover-pet").style.transform).toBe(position);
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("idle:0");
+	fireEvent.click(screen.getByRole("button", { name: "Hide pet" }));
+	expect(screen.queryByTestId("pet-sprite")).toBeNull();
+	ui.unmount();
 	view();
-	expect(await screen.findByRole("button", { name: "Resume Lil Nurdin animation" })).toBeTruthy();
-	expect(
-		Object.keys(JSON.parse(localStorage.getItem("antasena:lil-nurdin:preferences:v1") || "{}")),
-	).toEqual(["visible", "paused", "right", "bottom"]);
+	expect(screen.getByRole("button", { name: "Show Lil Nurdin" })).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Show Lil Nurdin" }));
+	expect(screen.getByRole("button", { name: "Resume Lil Nurdin animation" })).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Resume Lil Nurdin animation" }));
+	act(() => vi.advanceTimersByTime(2700));
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toMatch(/^run-/);
 });
 
-it("moves by dragging without opening chat, then opens on a deliberate click", async () => {
+it("honors reduced motion for travel and sprites", () => {
+	vi.mocked(window.matchMedia).mockReturnValue({
+		matches: true,
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+	} as unknown as MediaQueryList);
 	view();
-	const pet = await screen.findByRole("button", { name: /Ask Lil Nurdin\. Drag/ });
+	act(() => vi.advanceTimersByTime(20_000));
+	expect(screen.getByTestId("hover-pet").style.transform).toBe("translate3d(-20px, -20px, 0)");
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("idle:0");
+});
+
+it("stops in a hidden tab and restarts when visible", () => {
+	view();
+	act(() => vi.advanceTimersByTime(2700));
+	const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+	fireEvent(document, new Event("visibilitychange"));
+	expect(screen.getByTestId("hover-pet").style.transition).toBe("none");
+	act(() => vi.advanceTimersByTime(10_000));
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("idle:0");
+	hidden.mockReturnValue(false);
+	fireEvent(document, new Event("visibilitychange"));
+	act(() => vi.advanceTimersByTime(2700));
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toMatch(/^run-/);
+	hidden.mockRestore();
+});
+
+it("drags and supports keyboard placement without triggering a petting reaction", () => {
+	view();
+	const pet = screen.getByRole("button", { name: /^Pet Lil Nurdin/ });
 	Object.defineProperties(pet, {
 		setPointerCapture: { value: vi.fn() },
 		hasPointerCapture: { value: () => true },
@@ -172,207 +148,79 @@ it("moves by dragging without opening chat, then opens on a deliberate click", a
 	fireEvent.pointerDown(pet, { button: 0, pointerId: 1, clientX: 100, clientY: 100 });
 	fireEvent.pointerMove(pet, { pointerId: 1, clientX: 70, clientY: 80 });
 	fireEvent.pointerUp(pet, { pointerId: 1 });
-	fireEvent.click(pet);
-	expect(pet.parentElement?.style.right).toBe("50px");
-	expect(pet.parentElement?.style.bottom).toBe("40px");
-	expect(screen.queryByRole("dialog")).toBeNull();
-	fireEvent.click(pet);
-	expect(screen.getByRole("dialog")).toBeTruthy();
-});
-
-it("asks through the backend, sends recent history and never stores chat text", async () => {
-	view();
-	await open();
-	fireEvent.click(screen.getByRole("button", { name: "What can you help with?" }));
-	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
-	expect(await screen.findByText(answer.answer)).toBeTruthy();
-	expect(assistantApi.ask).toHaveBeenCalledWith(
-		"What can you help with?",
-		[],
-		expect.any(AbortSignal),
-	);
-	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), {
-		target: { value: "What about approval?" },
-	});
-	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
-	await waitFor(() => expect(assistantApi.ask).toHaveBeenCalledTimes(2));
-	expect(vi.mocked(assistantApi.ask).mock.calls[1][1]).toEqual([
-		{ role: "user", content: "What can you help with?" },
-		{ role: "assistant", content: answer.answer },
-	]);
-	expect(JSON.stringify(localStorage)).not.toContain(answer.answer);
-	expect(JSON.stringify(sessionStorage)).not.toContain(answer.answer);
-	expect(localStorage.getItem("antasena:lil-nurdin:preferences:v1")).not.toContain(answer.answer);
-	fireEvent.click(screen.getByRole("button", { name: "Clear chat" }));
-	expect(screen.queryByText(answer.answer)).toBeNull();
-});
-
-it("renders model output as text, including a truncated reply", async () => {
-	vi.mocked(assistantApi.ask).mockResolvedValue({
-		...answer,
-		answer: '<img src="x" onerror="alert(1)">',
-		truncated: true,
-	});
-	view();
-	await open();
-	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), { target: { value: "Question" } });
-	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
-	expect(await screen.findByText('<img src="x" onerror="alert(1)">')).toBeTruthy();
-	expect(document.querySelector("img")).toBeNull();
-	expect(screen.getByText(/answer reached its length limit/)).toBeTruthy();
-});
-
-it.each(["disabled", "unconfigured", "auth_required"] as const)(
-	"keeps the pet available when chat is %s",
-	async (state) => {
-		vi.mocked(assistantApi.capabilities).mockResolvedValue({
-			...configuration,
-			state,
-			message: "AI is not configured.",
-		});
-		view();
-		fireEvent.click(await screen.findByRole("button", { name: /Ask Lil Nurdin\. Drag/ }));
-		expect(await screen.findByText("AI is not configured.")).toBeTruthy();
-		expect(
-			(screen.getByRole("button", { name: "Send question" }) as HTMLButtonElement).disabled,
-		).toBe(true);
-		expect(screen.getAllByTestId("pet-sprite").length).toBeGreaterThan(0);
-	},
-);
-
-it("recovers a configuration failure with an explicit retry", async () => {
-	vi.mocked(assistantApi.capabilities).mockRejectedValueOnce(new Error("offline"));
-	view();
-	fireEvent.click(await screen.findByRole("button", { name: /Ask Lil Nurdin\. Drag/ }));
-	fireEvent.click(await screen.findByRole("button", { name: "Retry connection" }));
-	await waitFor(() =>
-		expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).disabled).toBe(
-			false,
-		),
-	);
-});
-
-it("preserves a failed question for retry without automatic repeated charges", async () => {
-	vi.mocked(assistantApi.ask).mockRejectedValueOnce(new ApiError(503, "upstream unavailable"));
-	view();
-	await open();
-	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), {
-		target: { value: "Keep my question" },
-	});
-	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
-	expect(await screen.findByText(/could not reach the assistant/)).toBeTruthy();
-	expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).value).toBe(
-		"Keep my question",
-	);
-	expect(assistantApi.ask).toHaveBeenCalledTimes(1);
-	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
-	expect(await screen.findByText(answer.answer)).toBeTruthy();
-});
-
-it("cancels waiting, ignores late answers and prevents a duplicate submit", async () => {
-	let resolve!: (value: typeof answer) => void;
-	vi.mocked(assistantApi.ask).mockImplementation(
-		() =>
-			new Promise((done) => {
-				resolve = done;
-			}),
-	);
-	view();
-	await open();
-	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), { target: { value: "Question" } });
-	fireEvent.submit(
-		screen.getByRole("button", { name: "Send question" }).closest("form") as HTMLFormElement,
-	);
-	fireEvent.submit(
-		screen.getByRole("button", { name: "Send question" }).closest("form") as HTMLFormElement,
-	);
-	expect(assistantApi.ask).toHaveBeenCalledTimes(1);
-	fireEvent.click(screen.getByRole("button", { name: "Stop waiting" }));
-	expect(vi.mocked(assistantApi.ask).mock.calls[0][2].aborted).toBe(true);
-	await act(async () => resolve(answer));
-	expect(screen.queryByText(answer.answer)).toBeNull();
-	expect(screen.getByText(/may already have received/)).toBeTruthy();
-});
-
-it("clears and cancels chat on identity change and closes with Escape", async () => {
-	const { client } = view();
-	await open();
-	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), {
-		target: { value: "Private draft" },
-	});
-	act(() => client.setQueryData(["session"], { ...session, person_id: "another-fixture" }));
-	await waitFor(() =>
-		expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).value).toBe(""),
-	);
-	fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-	expect(screen.queryByRole("dialog")).toBeNull();
-	expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^Ask Lil Nurdin/);
-});
-
-it("aborts pending work and clears questions when the session is revoked", async () => {
-	vi.mocked(assistantApi.ask).mockImplementation(() => new Promise(() => {}));
-	const { client } = view();
-	await open();
-	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), {
-		target: { value: "Private pending question" },
-	});
-	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
-	const signal = vi.mocked(assistantApi.ask).mock.calls[0][2];
-	act(() =>
-		client
-			.getQueryCache()
-			.find({ queryKey: ["session"] })
-			?.setState({ error: new ApiError(401, "revoked"), status: "error" }),
-	);
-	await waitFor(() => expect(signal.aborted).toBe(true));
-	expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).value).toBe("");
+	fireEvent.click(pet, { detail: 1 });
+	expect(screen.getByTestId("hover-pet").style.transform).toBe("translate3d(-50px, -40px, 0)");
+	expect(screen.queryByText("Happy to see you!")).toBeNull();
+	fireEvent.keyDown(pet, { key: "ArrowLeft" });
+	expect(screen.getByTestId("hover-pet").style.transform).toBe("translate3d(-66px, -40px, 0)");
+	fireEvent.keyDown(pet, { key: "Home" });
+	expect(screen.getByTestId("hover-pet").style.transform).toBe("translate3d(-20px, -20px, 0)");
 	expect(
-		(screen.getByRole("button", { name: "Send question" }) as HTMLButtonElement).disabled,
-	).toBe(true);
-	expect(screen.getByText(/An active organizational session is required/)).toBeTruthy();
+		JSON.parse(localStorage.getItem("antasena:lil-nurdin:preferences:v1") || "{}").right,
+	).toBe(20);
 });
 
-it.each([401, 403, 429, 422])(
-	"handles HTTP %s without exposing raw error bodies",
-	async (status) => {
-		vi.mocked(assistantApi.ask).mockRejectedValueOnce(
-			new ApiError(status, "private raw detail"),
-		);
-		view();
-		await open();
-		fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), {
-			target: { value: "Question" },
-		});
-		fireEvent.click(screen.getByRole("button", { name: "Send question" }));
-		await screen.findByRole("alert");
-		expect(screen.queryByText("private raw detail")).toBeNull();
-		if (status === 401 || status === 403)
-			expect(
-				(screen.getByRole("button", { name: "Send question" }) as HTMLButtonElement)
-					.disabled,
-			).toBe(true);
+it("clamps restored positions and recovers invalid preference storage", () => {
+	localStorage.setItem("antasena:lil-nurdin:preferences:v1", '{"right":999999,"bottom":-20}');
+	const ui = view();
+	expect(screen.getByTestId("hover-pet").style.transform).toBe(
+		`translate3d(${-clampPosition({ right: 999999, bottom: -20 }).right}px, -8px, 0)`,
+	);
+	ui.unmount();
+	localStorage.setItem("antasena:lil-nurdin:preferences:v1", "broken-json");
+	view();
+	expect(screen.getByTestId("hover-pet").style.transform).toBe("translate3d(-20px, -20px, 0)");
+});
+
+it("keeps only the original preference keys and does not persist automatic travel", () => {
+	view();
+	const saved = localStorage.getItem("antasena:lil-nurdin:preferences:v1");
+	act(() => vi.advanceTimersByTime(3500));
+	expect(localStorage.getItem("antasena:lil-nurdin:preferences:v1")).toBe(saved);
+	expect(Object.keys(JSON.parse(saved || "{}"))).toEqual([
+		"visible",
+		"paused",
+		"right",
+		"bottom",
+	]);
+});
+
+it("keeps the hover bubble below a pet positioned near the top edge", () => {
+	localStorage.setItem("antasena:lil-nurdin:preferences:v1", '{"right":8,"bottom":999999}');
+	view();
+	fireEvent.pointerEnter(screen.getByTestId("hover-pet"), { pointerType: "mouse" });
+	expect(screen.getByRole("tooltip").className).toContain("top-full");
+	expect(screen.getByRole("tooltip").className).toContain("w-[120px]");
+});
+
+it("plans both directions, turns at the edges and stays in narrow viewports", () => {
+	expect(planRun({ right: 20, bottom: 20 }, 960, () => 0).mood).toBe("run-left");
+	expect(planRun({ right: 300, bottom: 20 }, 960, () => 0.9).mood).toBe("run-right");
+	expect(planRun({ right: 8, bottom: 20 }, 960, () => 0.9).mood).toBe("run-left");
+	for (const width of [120, 136, 320, 960])
+		for (const sample of [0, 0.3, 0.9]) {
+			const step = planRun({ right: 9999, bottom: 20 }, width, () => sample);
+			expect(step.position.right).toBeGreaterThanOrEqual(8);
+			expect(step.position.right).toBeLessThanOrEqual(Math.max(8, width - 128));
+			expect(step.duration).toBeGreaterThanOrEqual(0);
+		}
+	expect(boundPosition({ right: -100, bottom: 9999 }, 320, 568)).toEqual({
+		right: 8,
+		bottom: 400,
+	});
+});
+
+it.each(["run-left", "run-right"] as const)(
+	"plays all eight %s frames without blank tiles",
+	(mood) => {
+		render(<PetSprite mood={mood} />);
+		for (let frame = 0; frame < 8; frame++) {
+			expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe(
+				`${mood}:${frame}`,
+			);
+			act(() => vi.advanceTimersByTime(95));
+		}
+		expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe(`${mood}:0`);
+		expect(screen.getByTestId("hoodie-patch").style.backgroundImage).toContain("dci-logo.png");
 	},
 );
-
-it("stays still for reduced motion and advances only real frames otherwise", () => {
-	vi.useFakeTimers();
-	vi.mocked(window.matchMedia).mockReturnValue({
-		matches: true,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn(),
-	} as unknown as MediaQueryList);
-	const { unmount } = render(<PetSprite mood="wave" />);
-	act(() => vi.advanceTimersByTime(1000));
-	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("wave:0");
-	unmount();
-	vi.mocked(window.matchMedia).mockReturnValue({
-		matches: false,
-		addEventListener: vi.fn(),
-		removeEventListener: vi.fn(),
-	} as unknown as MediaQueryList);
-	render(<PetSprite mood="wave" />);
-	act(() => vi.advanceTimersByTime(180));
-	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("wave:1");
-	act(() => vi.advanceTimersByTime(180 * 3));
-	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("wave:0");
-});
