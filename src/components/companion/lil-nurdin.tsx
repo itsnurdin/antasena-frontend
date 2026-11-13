@@ -1,9 +1,9 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
-import type { Session } from "@/lib/operations-api";
+import { operationsApi } from "@/lib/operations-api";
 import { AssistantPanel } from "./assistant-panel";
 import { type PetMood, PetSprite } from "./pet-sprite";
 
@@ -45,12 +45,14 @@ function loadPreferences(): Preferences {
 
 /** One optional companion in the shell. Only animation/position preferences ever reach storage. */
 export function LilNurdinCompanion() {
-	const client = useQueryClient();
-	const session = useSyncExternalStore(
-		(notify) => client.getQueryCache().subscribe(notify),
-		() => client.getQueryState<Session>(["session"]),
-		() => undefined,
-	);
+	// Observe only this query through TanStack's batched notifications. A raw cache
+	// subscription can notify the parent while the chat's useQuery is rendering.
+	// SessionBoundary owns fetching/refresh; this observer never initiates a lookup.
+	const session = useQuery({
+		queryKey: ["session"],
+		queryFn: operationsApi.session,
+		enabled: false,
+	});
 	const [preferences, setPreferences] = useState<Preferences | null>(null);
 	const [open, setOpen] = useState(false);
 	const [mood, setMood] = useState<PetMood>("idle");

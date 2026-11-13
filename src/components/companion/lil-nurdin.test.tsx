@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SessionBoundary } from "@/components/operations/session-boundary";
 import { ApiError } from "@/lib/api";
 import { assistantApi } from "@/lib/assistant-api";
-import type { Session } from "@/lib/operations-api";
+import { operationsApi, type Session } from "@/lib/operations-api";
 import { clampPosition, LilNurdinCompanion } from "./lil-nurdin";
 import { PetSprite } from "./pet-sprite";
 
@@ -80,6 +82,49 @@ afterEach(() => {
 	vi.useRealTimers();
 	vi.resetAllMocks();
 	vi.unstubAllGlobals();
+});
+
+it("observes the real session boundary in Strict Mode without duplicate lookups or render warnings", async () => {
+	const lookups = vi.spyOn(operationsApi, "session").mockResolvedValue(session);
+	const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+	const client = new QueryClient({
+		defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+	});
+	const ui = render(
+		<StrictMode>
+			<QueryClientProvider client={client}>
+				<SessionBoundary>
+					<LilNurdinCompanion />
+				</SessionBoundary>
+			</QueryClientProvider>
+		</StrictMode>,
+	);
+	try {
+		await screen.findByText("Authenticated session");
+		const initialReads = lookups.mock.calls.length;
+		expect(initialReads).toBeGreaterThan(0);
+		// A session refresh can land in the same render batch as opening chat.
+		act(() => {
+			client.setQueryData(["session"], {
+				...session,
+				display_name: "Updated fixture session",
+			});
+			fireEvent.click(screen.getByRole("button", { name: /Ask Lil Nurdin\. Drag/ }));
+		});
+		await screen.findByText("Updated fixture session");
+		await screen.findByRole("dialog", { name: "Lil Nurdin" });
+		await waitFor(() =>
+			expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).disabled).toBe(
+				false,
+			),
+		);
+		expect(lookups).toHaveBeenCalledTimes(initialReads);
+		expect(errors.mock.calls.flat().join(" ")).not.toMatch(/Cannot update a component/);
+	} finally {
+		ui.unmount();
+		lookups.mockRestore();
+		errors.mockRestore();
+	}
 });
 
 it("uses the exact DCI logo on the original sprite and supports pause, hiding and keyboard movement", async () => {
@@ -256,7 +301,9 @@ it("clears and cancels chat on identity change and closes with Escape", async ()
 		target: { value: "Private draft" },
 	});
 	act(() => client.setQueryData(["session"], { ...session, person_id: "another-fixture" }));
-	expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).value).toBe("");
+	await waitFor(() =>
+		expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).value).toBe(""),
+	);
 	fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 	expect(screen.queryByRole("dialog")).toBeNull();
 	expect(document.activeElement?.getAttribute("aria-label")).toMatch(/^Ask Lil Nurdin/);
@@ -277,7 +324,7 @@ it("aborts pending work and clears questions when the session is revoked", async
 			.find({ queryKey: ["session"] })
 			?.setState({ error: new ApiError(401, "revoked"), status: "error" }),
 	);
-	expect(signal.aborted).toBe(true);
+	await waitFor(() => expect(signal.aborted).toBe(true));
 	expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).value).toBe("");
 	expect(
 		(screen.getByRole("button", { name: "Send question" }) as HTMLButtonElement).disabled,
