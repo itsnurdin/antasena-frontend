@@ -1,5 +1,14 @@
 # Progress log: antasena-frontend
 
+## 2026-11-13: Lil Nurdin browser verification and session observer fix
+
+User-authorized lightweight browser check exercised the actual Next/FastAPI app with SQLite,
+test OIDC and isolated OpenAI transport. Fixed a reproduced cross-component React render warning
+by replacing the raw query-cache subscription with a passive, batched session observer. The
+new Strict Mode race regression failed before the fix; all 30 focused tests pass afterward,
+and the real-app recheck log is clean. No live AI or formal browser acceptance claimed. Details:
+[LIL-NURDIN.md](LIL-NURDIN.md). Temporary processes stopped; P-02 OPEN, P-11 HOLD.
+
 ## 2026-11-12: Lil Nurdin companion (local feature branch)
 
 Original hamster sprites with the exact supplied DCI logo on a pose-positioned hoodie patch;

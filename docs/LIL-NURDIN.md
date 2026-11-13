@@ -50,16 +50,30 @@ bunx biome check src/components/companion src/lib/assistant-api.ts src/lib/assis
 bun run typecheck
 ```
 
-**29 tests passed** across the focused companion/API/shell regression files. Tests use Happy
+**30 tests passed** across the focused companion/API/shell regression files. Tests use Happy
 DOM and a mocked BFF adapter; backend tests separately exercise real FastAPI routes with
-SQLite, test OIDC and isolated OpenAI mock transport. No live OpenAI request or browser E2E was
-executed. The existing catalog/jobs/metadata fixtures are unchanged.
+SQLite, test OIDC and isolated OpenAI mock transport. No live OpenAI request or full Playwright
+acceptance suite was executed. The existing catalog/jobs/metadata fixtures are unchanged.
+
+On November 13 the user authorized a lightweight local interactive browser check. The actual
+Next development app called the real FastAPI routes over a same-origin proxy, using a disposable
+SQLite store, the existing test OIDC flow and isolated OpenAI mock transport. The hoodie logo,
+drag/keyboard positioning, pause/hide/show, desktop/narrow layout, questions/follow-ups, provider
+failure/recovery, chat clearing and sign-out were exercised. Responses were explicitly labeled
+fixtures. This was not organizational SSO, live AI, physical-device or formal hub acceptance.
+
+The check exposed a React cross-component render warning when session refresh and opening chat
+coincided. The companion now observes only the shared session query using TanStack's batched
+observer with fetching disabled; SessionBoundary still owns session lookups. The Strict Mode
+regression fails before this correction and passes afterward, without additional lookups.
+The real-app browser recheck and captured Next log had no matching render warning.
 
 Approved-runner follow-up: full frontend/backend suites and coverage, production build,
 Playwright on desktop/mobile, logo placement across poses, touch dragging, keyboard/screen-reader
 review, and image/runtime checks. Live provider testing additionally needs an approved account,
 model, key, identity configuration, billing/data-policy decision and deployment owner wiring.
-No Docker, build or browser was run on the laptop. P-02 remains OPEN and P-11 remains HOLD.
+No Docker, production build or full browser suite was run on the laptop. The temporary local
+test processes were stopped afterward. P-02 remains OPEN and P-11 remains HOLD.
 
 ## Suggested review
 
@@ -70,4 +84,5 @@ No Docker, build or browser was run on the laptop. P-02 remains OPEN and P-11 re
 4. Exercise an unavailable provider, session expiry/revocation, Stop waiting and Close. Chat
    must recover safely and must not leak into another account or browser storage.
 
-Steps 1–4 describe review behavior; only the documented component/API tests have run locally.
+Steps 1–4 were exercised in the isolated local browser check described above; remaining formal
+runner requirements and live-provider prerequisites are unchanged.
