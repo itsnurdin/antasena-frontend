@@ -82,7 +82,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-it("uses the exact DCI logo on the original sprite and supports pause, hiding and keyboard movement", async () => {
+it("uses the exact DCI logo on the original sprite and supports hiding and keyboard movement", async () => {
 	view();
 	const pet = await screen.findByRole("button", { name: /Ask Lil Nurdin\. Drag/ });
 	expect(screen.getByTestId("hoodie-patch").style.backgroundImage).toContain("dci-logo.png");
@@ -91,10 +91,9 @@ it("uses the exact DCI logo on the original sprite and supports pause, hiding an
 	expect(pet.parentElement?.style.right).toBe("36px");
 	fireEvent.keyDown(pet, { key: "Home" });
 	expect(pet.parentElement?.style.right).toBe("20px");
-	fireEvent.click(screen.getByRole("button", { name: "Pause Lil Nurdin animation" }));
-	expect(screen.getByRole("button", { name: "Resume Lil Nurdin animation" })).toBeTruthy();
-	fireEvent.click(screen.getByRole("button", { name: "Hide Lil Nurdin" }));
+	fireEvent.click(screen.getByRole("button", { name: "Hide Lil Nurdin companion" }));
 	expect(screen.queryByTestId("pet-sprite")).toBeNull();
+	expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show Lil Nurdin" }));
 	fireEvent.click(screen.getByRole("button", { name: "Show Lil Nurdin" }));
 	expect(screen.getByTestId("pet-sprite")).toBeTruthy();
 	expect(assistantApi.capabilities).not.toHaveBeenCalled();
@@ -107,10 +106,11 @@ it("uses the exact DCI logo on the original sprite and supports pause, hiding an
 it("recovers malformed preferences and remembers only companion settings", async () => {
 	localStorage.setItem("antasena:lil-nurdin:preferences:v1", "broken-json");
 	const { unmount } = view();
-	fireEvent.click(await screen.findByRole("button", { name: "Pause Lil Nurdin animation" }));
+	fireEvent.click(await screen.findByRole("button", { name: "Hide Lil Nurdin companion" }));
 	unmount();
 	view();
-	expect(await screen.findByRole("button", { name: "Resume Lil Nurdin animation" })).toBeTruthy();
+	expect(await screen.findByRole("button", { name: "Show Lil Nurdin" })).toBeTruthy();
+	expect(screen.queryByTestId("pet-sprite")).toBeNull();
 	expect(
 		Object.keys(JSON.parse(localStorage.getItem("antasena:lil-nurdin:preferences:v1") || "{}")),
 	).toEqual(["visible", "paused", "right", "bottom"]);
