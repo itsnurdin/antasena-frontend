@@ -125,15 +125,42 @@ it("moves by dragging without opening chat, then opens on a deliberate click", a
 		releasePointerCapture: { value: vi.fn() },
 	});
 	fireEvent.pointerDown(pet, { button: 0, pointerId: 1, clientX: 100, clientY: 100 });
+	vi.useFakeTimers();
 	fireEvent.pointerMove(pet, { pointerId: 1, clientX: 70, clientY: 80 });
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("running-left:0");
+	act(() => vi.advanceTimersByTime(100));
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("running-left:1");
+	fireEvent.pointerMove(pet, { pointerId: 1, clientX: 80, clientY: 80 });
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("running-right:0");
+	fireEvent.pointerMove(pet, { pointerId: 1, clientX: 80, clientY: 70 });
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("running-right:0");
 	fireEvent.pointerUp(pet, { pointerId: 1 });
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("idle:0");
 	fireEvent.click(pet);
-	expect(pet.parentElement?.style.right).toBe("50px");
-	expect(pet.parentElement?.style.bottom).toBe("40px");
+	expect(pet.parentElement?.style.right).toBe("40px");
+	expect(pet.parentElement?.style.bottom).toBe("50px");
 	expect(screen.queryByRole("dialog")).toBeNull();
 	fireEvent.click(pet);
 	expect(screen.getByRole("dialog")).toBeTruthy();
 });
+
+it.each(["pointerCancel", "lostPointerCapture"] as const)(
+	"ends the running pose on %s",
+	async (event) => {
+		view();
+		const pet = await screen.findByRole("button", { name: /Ask Lil Nurdin\. Drag/ });
+		Object.defineProperty(pet, "setPointerCapture", { value: vi.fn() });
+		fireEvent.pointerDown(pet, { button: 0, pointerId: 1, clientX: 100, clientY: 100 });
+		fireEvent.pointerMove(pet, { pointerId: 1, clientX: 70, clientY: 80 });
+		expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toMatch(
+			/^running-left:/,
+		);
+		fireEvent[event](pet, { pointerId: 1 });
+		expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("idle:0");
+		fireEvent.click(pet);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	},
+);
 
 it("asks through the backend, sends recent history and never stores chat text", async () => {
 	view();

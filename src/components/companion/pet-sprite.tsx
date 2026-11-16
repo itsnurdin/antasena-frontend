@@ -2,11 +2,24 @@
 
 import { useEffect, useState } from "react";
 
-export type PetMood = "idle" | "wave" | "thinking" | "typing" | "happy" | "sad";
+export type PetMood =
+	| "idle"
+	| "wave"
+	| "thinking"
+	| "typing"
+	| "happy"
+	| "sad"
+	| "running-left"
+	| "running-right";
 
 // The supplied v2 atlas: 8 x 11, 192 x 208 source pixels. Blank cells are never played.
-const POSES: Record<PetMood, { row: number; frames: number; patch: (number[] | null)[] }> = {
+const POSES: Record<
+	PetMood,
+	{ row: number; frames: number; frameMs?: number; patch: (number[] | null)[] }
+> = {
 	idle: { row: 0, frames: 7, patch: [[118, 110]] },
+	"running-right": { row: 1, frames: 8, frameMs: 100, patch: [[111, 113]] },
+	"running-left": { row: 2, frames: 8, frameMs: 100, patch: [[62, 113]] },
 	wave: {
 		row: 3,
 		frames: 4,
@@ -67,7 +80,10 @@ export function PetSprite({ mood = "idle", paused = false }: { mood?: PetMood; p
 	useEffect(() => {
 		setFrame(0);
 		if (still) return;
-		const timer = window.setInterval(() => setFrame((value) => (value + 1) % pose.frames), 180);
+		const timer = window.setInterval(
+			() => setFrame((value) => (value + 1) % pose.frames),
+			pose.frameMs ?? 180,
+		);
 		return () => window.clearInterval(timer);
 	}, [pose, still]);
 	const current = still ? 0 : frame % pose.frames;
