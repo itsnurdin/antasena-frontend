@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { catalogApi } from "@/lib/api";
 import { formatCount } from "@/lib/format";
 import type { CatalogFilters } from "@/lib/types";
-import { Tag, TierTag } from "./badges";
+import { Tag, TierTag, UndeclaredTag } from "./badges";
 import { TableDetail } from "./table-detail";
 
 const TIERS = ["bronze", "silver", "gold"];
@@ -171,6 +171,7 @@ export function CatalogView() {
 													{item.federated && (
 														<Tag tone="info">federated</Tag>
 													)}
+													{item.declared === false && <UndeclaredTag />}
 													{item.has_pii && <Tag tone="warn">PII</Tag>}
 													{item.example && <Tag>example</Tag>}
 												</div>

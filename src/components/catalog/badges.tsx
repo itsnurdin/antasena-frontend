@@ -40,6 +40,15 @@ export function driftLabel(status: DriftStatus): string {
 	return DRIFT[status].label;
 }
 
+/** A table seen in live ClickHouse that Morax does not declare: no owner, lineage or PII review. */
+export function UndeclaredTag() {
+	return (
+		<span title="Found in ClickHouse but not declared in Morax: no owner, lineage or PII classification.">
+			<Tag tone="warn">not in Morax</Tag>
+		</span>
+	);
+}
+
 export function TierTag({ tier }: { tier: string }) {
 	return tier ? <Tag tone="accent">{tier}</Tag> : null;
 }

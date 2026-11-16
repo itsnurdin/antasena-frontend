@@ -39,6 +39,8 @@ export interface CatalogSummary {
 	column_count: number;
 	rows: number | null;
 	producer: string | null;
+	/** false: found only in live ClickHouse, not declared in Morax. Absent on older backends. */
+	declared?: boolean;
 }
 
 export interface OpenMetadataTable {
