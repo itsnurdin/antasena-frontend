@@ -200,19 +200,16 @@ export function LilNurdinCompanion() {
 						<span>Lil Nurdin</span>
 						<button
 							type="button"
-							aria-label={
-								preferences.paused
-									? "Resume Lil Nurdin animation"
-									: "Pause Lil Nurdin animation"
-							}
+							aria-label="Hide Lil Nurdin companion"
 							className="rounded px-1 underline"
-							onClick={() =>
-								setPreferences((old) =>
-									old ? { ...old, paused: !old.paused } : old,
-								)
-							}
+							onClick={() => {
+								setOpen(false);
+								setMood("idle");
+								setPreferences((old) => (old ? { ...old, visible: false } : old));
+								toggle.current?.focus();
+							}}
 						>
-							{preferences.paused ? "Play" : "Pause"}
+							Hide
 						</button>
 					</div>
 				</div>
