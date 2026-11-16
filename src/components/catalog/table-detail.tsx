@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
-import { DriftTag, Tag, TierTag } from "./badges";
+import { DriftTag, Tag, TierTag, UndeclaredTag } from "./badges";
 import { LineageGraph } from "./lineage-graph";
 import { CatalogMetadataTab, OverviewTab } from "./metadata-tabs";
 
@@ -264,6 +264,7 @@ export function TableDetail({
 					<TierTag tier={entry.tier} />
 					<Tag tone="info">{entry.kind.replace("_", " ")}</Tag>
 					{entry.federated ? <Tag tone="info">federated</Tag> : null}
+					{entry.declared === false ? <UndeclaredTag /> : null}
 					{entry.has_pii ? <Tag tone="warn">PII</Tag> : null}
 					{entry.example ? <Tag>example</Tag> : null}
 					{entry.openmetadata?.tags.map((tag) => (
