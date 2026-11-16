@@ -3,10 +3,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
-import { type AssistantTurn, assistantApi, conversationContext } from "@/lib/assistant-api";
+import {
+	type AssistantTurn,
+	assistantApi,
+	conversationContext,
+	type DatasetContext,
+} from "@/lib/assistant-api";
 import { type PetMood, PetSprite } from "./pet-sprite";
 
-type Line = AssistantTurn & { id: number; truncated?: boolean };
+type Line = AssistantTurn & { id: number; truncated?: boolean; context?: DatasetContext | null };
 const SUGGESTIONS = [
 	"What can you help with?",
 	"Explain Bronze, Silver and Gold",
@@ -44,6 +49,9 @@ export function AssistantPanel({
 }) {
 	const heading = useId();
 	const field = useId();
+	const datasetField = useId();
+	const [attachDataset, setAttachDataset] = useState(false);
+	const [datasetId, setDatasetId] = useState("");
 	const [draft, setDraft] = useState("");
 	const [lines, setLines] = useState<Line[]>([]);
 	const [pending, setPending] = useState(false);
@@ -73,10 +81,23 @@ export function AssistantPanel({
 		setPending(false);
 		setLines([]);
 		setDraft("");
+		setAttachDataset(false);
+		setDatasetId("");
 	}, [sessionAllowed]);
 
 	const allowed = sessionAllowed && !sessionLost;
 	const ready = allowed && status.data?.state === "ready" && !status.isError;
+	const datasets = useQuery({
+		queryKey: ["assistant-datasets", heading],
+		queryFn: ({ signal }) => assistantApi.datasets(signal),
+		enabled: attachDataset && ready && status.data?.clickhouse_context === true,
+		retry: false,
+		staleTime: 0,
+		gcTime: 0,
+	});
+	const contextReady =
+		!attachDataset ||
+		(!datasets.isError && datasets.data?.datasets.some((item) => item.id === datasetId));
 	useEffect(() => {
 		if (ready) input.current?.focus();
 	}, [ready]);
@@ -90,18 +111,21 @@ export function AssistantPanel({
 	const submit = async () => {
 		const message = draft.trim();
 		// Ref as well as state: a double click before the next render must not submit twice.
-		if (!ready || !message || message.length > 4000 || request.current) return;
+		if (!ready || !contextReady || !message || message.length > 4000 || request.current) return;
 		const controller = new AbortController();
 		request.current = controller;
 		setPending(true);
 		setError("");
 		setMood("thinking");
 		try {
-			const reply = await assistantApi.ask(
+			const args: [string, AssistantTurn[], AbortSignal] = [
 				message,
 				conversationContext(lines),
 				controller.signal,
-			);
+			];
+			const reply = attachDataset
+				? await assistantApi.ask(...args, datasetId)
+				: await assistantApi.ask(...args);
 			if (controller.signal.aborted || request.current !== controller) return;
 			if (!reply.answer || reply.execution !== "disabled")
 				throw new Error("Unsupported response");
@@ -111,18 +135,28 @@ export function AssistantPanel({
 				role: "assistant",
 				content: reply.answer,
 				truncated: reply.truncated,
+				context: reply.context,
 			};
 			setLines((previous) => [...previous, question, answer].slice(-20));
 			setDraft("");
 			setMood("happy");
 		} catch (failure) {
 			if (controller.signal.aborted || request.current !== controller) return;
-			if (failure instanceof ApiError && (failure.status === 401 || failure.status === 403)) {
+			if (
+				failure instanceof ApiError &&
+				(failure.status === 401 || (failure.status === 403 && !attachDataset))
+			) {
 				setLines([]);
 				setDraft("");
+				setAttachDataset(false);
+				setDatasetId("");
 				setSessionLost(true);
 			}
-			setError(errorMessage(failure));
+			setError(
+				failure instanceof ApiError && failure.status === 403 && attachDataset
+					? "Access to this dataset was denied. Choose an authorized dataset or turn off ClickHouse metadata."
+					: errorMessage(failure),
+			);
 			setMood("sad");
 		} finally {
 			if (request.current === controller) {
@@ -176,9 +210,9 @@ export function AssistantPanel({
 			</header>
 			<div className="min-h-0 space-y-3 overflow-y-auto p-4 text-sm">
 				<p className="text-xs text-mute">
-					AI answers can be mistaken. Only your questions and recent chat are sent to the
-					configured provider; catalog contents are not attached automatically. Avoid
-					secrets and personal data.
+					AI answers can be mistaken. Your questions and recent chat go to the configured
+					provider. ClickHouse metadata is shared only after you select a dataset below.
+					No dataset rows are sent. Avoid secrets and personal data.
 				</p>
 				{!allowed ? (
 					<output>
@@ -241,6 +275,26 @@ export function AssistantPanel({
 								{line.role === "user" ? "You" : "Lil Nurdin"}
 							</p>
 							<p className="whitespace-pre-wrap break-words">{line.content}</p>
+							{line.context && (
+								<p className="mt-2 text-xs text-mute">
+									ClickHouse metadata:{" "}
+									<a
+										className="underline"
+										href={`/catalog?table=${encodeURIComponent(line.context.table_id)}`}
+									>
+										{line.context.table_id}
+									</a>
+									{" · "}
+									{line.context.rows === null
+										? "Row count unavailable"
+										: `${line.context.rows.toLocaleString()} estimated rows`}
+									{" · "}
+									<time dateTime={line.context.observed_at}>
+										{line.context.observed_at}
+									</time>
+									{line.context.columns_truncated && " · Column list truncated"}
+								</p>
+							)}
 							{line.truncated && (
 								<p className="mt-1 text-xs text-mute">
 									The answer reached its length limit.
@@ -260,6 +314,81 @@ export function AssistantPanel({
 					void submit();
 				}}
 			>
+				{status.data?.clickhouse_context && (
+					<div className="space-y-2 text-xs">
+						<label className="flex items-center gap-2">
+							<input
+								type="checkbox"
+								checked={attachDataset}
+								disabled={!ready || pending}
+								onChange={(event) => {
+									setAttachDataset(event.target.checked);
+									setDatasetId("");
+									setLines([]);
+									setError("");
+								}}
+							/>
+							Use ClickHouse metadata
+						</label>
+						{attachDataset && (
+							<>
+								<p>
+									Share the selected table’s schema and approximate row count with{" "}
+									{status.data.provider}. No row values or SQL execution.
+								</p>
+								{datasets.isPending ? (
+									<output>Loading ClickHouse datasets…</output>
+								) : datasets.isError ? (
+									<div role="alert">
+										<p>
+											{datasets.error instanceof ApiError &&
+											datasets.error.status === 403
+												? "You do not have access to ClickHouse metadata."
+												: "ClickHouse metadata could not be loaded. No preview data was substituted."}
+										</p>
+										<button
+											type="button"
+											className="underline"
+											onClick={() => datasets.refetch()}
+										>
+											Retry ClickHouse connection
+										</button>
+									</div>
+								) : !datasets.data?.datasets.length ? (
+									<output>
+										No declared ClickHouse datasets are available in your
+										namespaces.
+									</output>
+								) : (
+									<>
+										<label htmlFor={datasetField}>ClickHouse dataset</label>
+										<select
+											id={datasetField}
+											value={datasetId}
+											disabled={pending}
+											className="block w-full rounded border border-line bg-surface p-2"
+											onChange={(event) => {
+												setDatasetId(event.target.value);
+												setLines([]);
+												setError("");
+											}}
+										>
+											<option value="">Choose a dataset…</option>
+											{datasets.data.datasets.map((item) => (
+												<option key={item.id} value={item.id}>
+													{item.id}
+												</option>
+											))}
+										</select>
+										{datasets.data.truncated && (
+											<p>Showing the first 500 declared datasets.</p>
+										)}
+									</>
+								)}
+							</>
+						)}
+					</div>
+				)}
 				<label htmlFor={field} className="text-xs font-medium">
 					Ask Lil Nurdin
 				</label>
@@ -280,7 +409,7 @@ export function AssistantPanel({
 				<div className="flex flex-wrap items-center gap-3 text-xs">
 					<button
 						type="submit"
-						disabled={!ready || pending || !draft.trim()}
+						disabled={!ready || !contextReady || pending || !draft.trim()}
 						className="rounded-md bg-accent px-3 py-2 font-medium text-accent-ink disabled:opacity-50"
 					>
 						Send question

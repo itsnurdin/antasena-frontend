@@ -9,7 +9,7 @@ import { PetSprite } from "./pet-sprite";
 
 vi.mock("@/lib/assistant-api", async (original) => ({
 	...(await original<typeof import("@/lib/assistant-api")>()),
-	assistantApi: { capabilities: vi.fn(), ask: vi.fn() },
+	assistantApi: { capabilities: vi.fn(), ask: vi.fn(), datasets: vi.fn() },
 }));
 const session: Session = {
 	person_id: "fixture-person",
@@ -175,6 +175,111 @@ it("renders model output as text, including a truncated reply", async () => {
 	expect(await screen.findByText('<img src="x" onerror="alert(1)">')).toBeTruthy();
 	expect(document.querySelector("img")).toBeNull();
 	expect(screen.getByText(/answer reached its length limit/)).toBeTruthy();
+});
+
+const dataset = "facility_silver.federated_pue_weekly";
+const choices = {
+	state: "ready" as const,
+	source: "clickhouse" as const,
+	truncated: false,
+	datasets: [{ id: dataset, namespace: "operations" }],
+};
+function enableDatasets() {
+	vi.mocked(assistantApi.capabilities).mockResolvedValue({
+		...configuration,
+		clickhouse_context: true,
+	});
+	vi.mocked(assistantApi.datasets).mockResolvedValue(choices);
+}
+
+it("attaches a selected ClickHouse dataset only after consent and shows source evidence", async () => {
+	enableDatasets();
+	vi.mocked(assistantApi.ask).mockResolvedValue({
+		...answer,
+		context: {
+			source: "clickhouse",
+			table_id: dataset,
+			observed_at: "2026-11-16T00:00:00+00:00",
+			engine: "MergeTree",
+			rows: 123,
+			rows_kind: "estimate",
+			columns: [],
+			columns_truncated: false,
+		},
+	});
+	view();
+	await open();
+	expect(assistantApi.datasets).not.toHaveBeenCalled();
+	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	await screen.findByRole("option", { name: dataset });
+	fireEvent.change(screen.getByLabelText("ClickHouse dataset"), { target: { value: dataset } });
+	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), {
+		target: { value: "Explain this dataset" },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+	await screen.findByText(answer.answer);
+	expect(assistantApi.ask).toHaveBeenCalledWith(
+		"Explain this dataset",
+		[],
+		expect.any(AbortSignal),
+		dataset,
+	);
+	expect(screen.getByRole("link", { name: dataset }).getAttribute("href")).toBe(
+		`/catalog?table=${encodeURIComponent(dataset)}`,
+	);
+	expect(screen.getByText(/123.*estimated rows/)).toBeTruthy();
+	expect(JSON.stringify(localStorage)).not.toContain(dataset);
+});
+
+it("clears dataset selection when a question detects an expired session", async () => {
+	enableDatasets();
+	vi.mocked(assistantApi.ask).mockRejectedValueOnce(new ApiError(401, "expired"));
+	view();
+	await open();
+	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	const dataset = "facility_silver.federated_pue_weekly";
+	await screen.findByRole("option", { name: dataset });
+	fireEvent.change(screen.getByLabelText("ClickHouse dataset"), { target: { value: dataset } });
+	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), { target: { value: "Explain it" } });
+	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+	await screen.findByRole("alert");
+	expect(screen.queryByLabelText("ClickHouse dataset")).toBeNull();
+	expect(
+		(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }) as HTMLInputElement)
+			.checked,
+	).toBe(false);
+	expect(screen.getByRole("log", { name: "Conversation" }).textContent).toBe("");
+});
+
+it("does not silently send a general question when selected ClickHouse context is unavailable", async () => {
+	enableDatasets();
+	vi.mocked(assistantApi.datasets).mockRejectedValue(new ApiError(503, "ClickHouse unavailable"));
+	view();
+	await open();
+	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	await screen.findByText(/ClickHouse metadata could not be loaded/);
+	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), { target: { value: "Question" } });
+	expect(
+		(screen.getByRole("button", { name: "Send question" }) as HTMLButtonElement).disabled,
+	).toBe(true);
+	expect(assistantApi.ask).not.toHaveBeenCalled();
+	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+	await screen.findByText(answer.answer);
+	expect(assistantApi.ask).toHaveBeenCalledWith("Question", [], expect.any(AbortSignal));
+});
+
+it("shows a real empty dataset state and recovers a failed metadata connection", async () => {
+	enableDatasets();
+	vi.mocked(assistantApi.datasets)
+		.mockRejectedValueOnce(new ApiError(503, "Unavailable"))
+		.mockResolvedValueOnce({ ...choices, datasets: [] });
+	view();
+	await open();
+	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	fireEvent.click(await screen.findByRole("button", { name: "Retry ClickHouse connection" }));
+	await screen.findByText(/No declared ClickHouse datasets are available in your namespaces/);
+	expect(assistantApi.ask).not.toHaveBeenCalled();
 });
 
 it.each(["disabled", "unconfigured", "auth_required"] as const)(
