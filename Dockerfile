@@ -24,7 +24,8 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Local companion artwork in public/ is copied into the runtime image below.
-RUN npm run check && npm run typecheck && npm run test:coverage
+# Unit fixtures use the release same-origin default, independent of the local image's API URL.
+RUN npm run check && npm run typecheck && NEXT_PUBLIC_API_URL="" npm run test:coverage
 RUN mkdir -p public && npm run build \
  && test -d .next/static \
  && status=0 \
