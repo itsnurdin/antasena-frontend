@@ -1,6 +1,6 @@
 # antasena-frontend
 
-Optional companion: [Lil Nurdin, the DCI hoodie hamster and question panel](docs/LIL-NURDIN.md)
+Optional companion: [Lil Durin, the DCI hoodie hamster and question panel](docs/LIL-NURDIN.md)
 (local feature branch; opt-in ClickHouse metadata and a fixture identity/model walkthrough;
 real AI stays disabled until the backend is configured).
 
