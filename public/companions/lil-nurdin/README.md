@@ -1,4 +1,4 @@
-# Lil Nurdin artwork
+# Lil Durin artwork
 
 User-supplied assets, kept byte-for-byte:
 
@@ -8,7 +8,7 @@ User-supplied assets, kept byte-for-byte:
 | `dci-logo.png` | `ee148e1a679ea668371e1d0c7eab7766e9e3caa54e397e219ff245461c57eb74` |
 
 The original archive was `vincent-hamster.zip`, with display name Vincent Hamster. The user
-renamed the companion **Lil Nurdin** and supplied the DCI logo for his hoodie. `pet.json` is the
+renamed the companion **Lil Durin** and supplied the DCI logo for his hoodie. `pet.json` is the
 application asset descriptor, not an installation into the Codex or ChatGPT Pets runtime.
 
 The transparent atlas is 1536×2288, eight columns and eleven rows of 192×208 pixels. The UI

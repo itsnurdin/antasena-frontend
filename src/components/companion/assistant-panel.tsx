@@ -28,7 +28,7 @@ function errorMessage(error: unknown): string {
 		if (error.status === 422)
 			return "This question or conversation exceeds the accepted limits. Shorten it or clear the chat.";
 	}
-	return "Lil Nurdin could not reach the assistant. Retry when the service is available.";
+	return "Lil Durin could not reach the assistant. Retry when the service is available.";
 }
 
 /** Mounted only while open; closing or a session change discards and cancels this conversation. */
@@ -183,7 +183,7 @@ export function AssistantPanel({
 				</span>
 				<div className="mr-auto">
 					<h2 id={heading} className="font-semibold">
-						Lil Nurdin
+						Lil Durin
 					</h2>
 					<p className="text-xs text-mute">Your Antasena companion · questions only</p>
 				</div>
@@ -191,8 +191,8 @@ export function AssistantPanel({
 					type="button"
 					aria-label={
 						paused
-							? "Resume all Lil Nurdin animations"
-							: "Pause all Lil Nurdin animations"
+							? "Resume all Lil Durin animations"
+							: "Pause all Lil Durin animations"
 					}
 					onClick={togglePause}
 					className="rounded border border-line px-2 py-1 text-xs"
@@ -203,7 +203,7 @@ export function AssistantPanel({
 					type="button"
 					onClick={close}
 					className="rounded border border-line px-2 py-1 text-xs"
-					aria-label="Close Lil Nurdin chat"
+					aria-label="Close Lil Durin chat"
 				>
 					Close
 				</button>
@@ -242,7 +242,7 @@ export function AssistantPanel({
 				)}
 				{lines.length === 0 && (
 					<div className="space-y-2">
-						<p>Hi, I’m Lil Nurdin. What would you like to understand?</p>
+						<p>Hi, I’m Lil Durin. What would you like to understand?</p>
 						{SUGGESTIONS.map((suggestion) => (
 							<button
 								type="button"
@@ -272,7 +272,7 @@ export function AssistantPanel({
 							className={`rounded-lg p-3 ${line.role === "user" ? "bg-surface" : "border border-line"}`}
 						>
 							<p className="mb-1 text-xs font-semibold">
-								{line.role === "user" ? "You" : "Lil Nurdin"}
+								{line.role === "user" ? "You" : "Lil Durin"}
 							</p>
 							<p className="whitespace-pre-wrap break-words">{line.content}</p>
 							{line.context && (
@@ -303,7 +303,7 @@ export function AssistantPanel({
 						</div>
 					))}
 				</div>
-				{pending && <output>Lil Nurdin is thinking…</output>}
+				{pending && <output>Lil Durin is thinking…</output>}
 				{error && <p role="alert">{error}</p>}
 				<div ref={end} />
 			</div>
@@ -390,7 +390,7 @@ export function AssistantPanel({
 					</div>
 				)}
 				<label htmlFor={field} className="text-xs font-medium">
-					Ask Lil Nurdin
+					Ask Lil Durin
 				</label>
 				<textarea
 					id={field}

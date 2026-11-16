@@ -3,7 +3,7 @@ import { setUnauthorizedHandler } from "./api";
 import { assistantApi, conversationContext } from "./assistant-api";
 
 const configuration = {
-	name: "Lil Nurdin",
+	name: "Lil Durin",
 	state: "ready",
 	provider: "openai",
 	model: "fixture-model",
@@ -30,7 +30,7 @@ it("uses authenticated BFF paths with explicit questions and no key or page cont
 		.mockResolvedValueOnce(Response.json(answer));
 	vi.stubGlobal("fetch", fetch);
 	const signal = new AbortController().signal;
-	expect((await assistantApi.capabilities(signal)).name).toBe("Lil Nurdin");
+	expect((await assistantApi.capabilities(signal)).name).toBe("Lil Durin");
 	expect((await assistantApi.ask("Explain Bronze", [], signal)).execution).toBe("disabled");
 	expect(fetch.mock.calls[0][0]).toBe("/api/v1/assistant/capabilities");
 	const [path, init] = fetch.mock.calls[1];

@@ -11,14 +11,14 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 		await page.setViewportSize(viewport);
 		await page.goto("http://localhost:18001/__fixture__/signin");
 		await expect(page).toHaveURL(/localhost:3002\/catalog/);
-		const pet = page.getByRole("button", { name: /^Ask Lil Nurdin/ });
+		const pet = page.getByRole("button", { name: /^Ask Lil Durin/ });
 		await pet.click();
 		await page.getByRole("checkbox", { name: "Use ClickHouse metadata" }).check();
 		const dataset = "example_gold.summary_widget__daily";
 		const selector = page.getByLabel("ClickHouse dataset");
 		await expect(selector.getByRole("option", { name: dataset, exact: true })).toHaveCount(1);
 		await selector.selectOption(dataset);
-		await page.getByLabel("Ask Lil Nurdin", { exact: true }).fill("What columns and estimated size does this table have?");
+		await page.getByLabel("Ask Lil Durin", { exact: true }).fill("What columns and estimated size does this table have?");
 		await page.getByRole("button", { name: "Send question" }).click();
 		const conversation = page.getByRole("log", { name: "Conversation" });
 		await expect(conversation).toContainText("[Fixture model]");
@@ -34,7 +34,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 		await page.getByRole("checkbox", { name: "Use ClickHouse metadata" }).uncheck();
 		await expect(conversation).toBeEmpty();
 		await expect(selector).toHaveCount(0);
-		await page.getByRole("button", { name: "Close Lil Nurdin chat" }).click();
+		await page.getByRole("button", { name: "Close Lil Durin chat" }).click();
 		await pet.click();
 		await expect(page.getByRole("log", { name: "Conversation" })).toBeEmpty();
 		const storage = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));

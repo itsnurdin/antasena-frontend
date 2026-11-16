@@ -1,11 +1,11 @@
-# Lil Nurdin companion
+# Lil Durin companion
 
-The optional hamster appears in the authenticated Antasena shell. Click **Lil Nurdin** in the
+The optional hamster appears in the authenticated Antasena shell. Click **Lil Durin** in the
 header to hide/show him. Click the hamster to ask a question. Drag to move him; keyboard arrows
 move him and Home resets his position. Pause stops animation; reduced-motion preferences and
 hidden tabs also stop it. The companion remains usable when AI is disabled/unconfigured.
 
-Lil Nurdin uses the original transparent 8×11 sprite atlas from the user-provided hamster ZIP
+Lil Durin uses the original transparent 8×11 sprite atlas from the user-provided hamster ZIP
 and the exact supplied DCI logo as a pose-positioned hoodie patch. No remote font, image,
 animation library or CDN is added. Source checksums and frame geometry are in
 [the artwork README](../public/companions/lil-nurdin/README.md).
@@ -124,7 +124,7 @@ No Docker, build or browser was run on the laptop. P-02 remains OPEN and P-11 re
 
 ## Suggested review
 
-1. Open an authenticated Antasena page and move/pause/hide/show Lil Nurdin. Verify the DCI patch.
+1. Open an authenticated Antasena page and move/pause/hide/show Lil Durin. Verify the DCI patch.
 2. Open chat. Disabled/unconfigured/preview sessions explain why chat cannot send questions.
 3. On an isolated test transport, ask about workflow records, then ask a follow-up. Check that
    both answers are plain text and that only `role`/`content` conversation fields reach the BFF.
