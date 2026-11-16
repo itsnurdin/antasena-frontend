@@ -54,9 +54,16 @@ export function LilNurdinCompanion() {
 	const [preferences, setPreferences] = useState<Preferences | null>(null);
 	const [open, setOpen] = useState(false);
 	const [mood, setMood] = useState<PetMood>("idle");
+	const [dragMood, setDragMood] = useState<"running-left" | "running-right" | null>(null);
 	const pet = useRef<HTMLButtonElement>(null);
 	const toggle = useRef<HTMLButtonElement>(null);
-	const drag = useRef<{ x: number; y: number; position: Position; moved: boolean } | null>(null);
+	const drag = useRef<{
+		x: number;
+		y: number;
+		lastX: number;
+		position: Position;
+		moved: boolean;
+	} | null>(null);
 	const suppressClick = useRef(false);
 	useEffect(() => {
 		setPreferences(loadPreferences());
@@ -95,6 +102,8 @@ export function LilNurdinCompanion() {
 				aria-pressed={preferences?.visible ?? false}
 				onClick={() => {
 					setOpen(false);
+					setDragMood(null);
+					drag.current = null;
 					setPreferences((old) => ({ ...(old || INITIAL), visible: !old?.visible }));
 				}}
 				className="shrink-0 rounded-md border border-line bg-surface px-2 py-1 text-xs"
@@ -126,6 +135,7 @@ export function LilNurdinCompanion() {
 							drag.current = {
 								x: event.clientX,
 								y: event.clientY,
+								lastX: event.clientX,
 								position: preferences,
 								moved: false,
 							};
@@ -138,7 +148,15 @@ export function LilNurdinCompanion() {
 								Math.hypot(event.clientX - current.x, event.clientY - current.y) > 6
 							)
 								current.moved = true;
-							if (current.moved)
+							if (current.moved) {
+								const dx = event.clientX - current.lastX;
+								setDragMood((previous) =>
+									dx < 0
+										? "running-left"
+										: dx > 0
+											? "running-right"
+											: (previous ?? "running-right"),
+								);
 								setPreferences((old) =>
 									old
 										? {
@@ -154,16 +172,26 @@ export function LilNurdinCompanion() {
 											}
 										: old,
 								);
+							}
+							current.lastX = event.clientX;
 						}}
 						onPointerUp={(event) => {
 							suppressClick.current = drag.current?.moved || false;
 							drag.current = null;
+							setDragMood(null);
 							if (event.currentTarget.hasPointerCapture(event.pointerId))
 								event.currentTarget.releasePointerCapture(event.pointerId);
 						}}
 						onPointerCancel={() => {
 							suppressClick.current = true;
 							drag.current = null;
+							setDragMood(null);
+						}}
+						onLostPointerCapture={() => {
+							if (!drag.current) return;
+							suppressClick.current = drag.current.moved;
+							drag.current = null;
+							setDragMood(null);
 						}}
 						onKeyDown={(event) => {
 							const delta: Record<string, Position> = {
@@ -194,7 +222,10 @@ export function LilNurdinCompanion() {
 							}
 						}}
 					>
-						<PetSprite mood={mood} paused={preferences.paused || open} />
+						<PetSprite
+							mood={dragMood ?? mood}
+							paused={preferences.paused || (open && !dragMood)}
+						/>
 					</button>
 					<div className="flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-[11px] shadow-sm">
 						<span>Lil Nurdin</span>

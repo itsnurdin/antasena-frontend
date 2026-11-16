@@ -13,8 +13,11 @@ application asset descriptor, not an installation into the Codex or ChatGPT Pets
 
 The transparent atlas is 1536×2288, eight columns and eleven rows of 192×208 pixels. The UI
 displays 120×130 tiles with a 960×1430 CSS background. It plays only populated frames:
-idle row 0 (7), wave row 3 (4), happy row 4 (5), sad row 5 (8), thinking row 6 (6), typing row 7
-(6). Walk/look rows are retained in the original file but not used by this UI.
+idle row 0 (7), running-right row 1 (8), running-left row 2 (8), wave row 3 (4), happy row 4 (5),
+sad row 5 (8), thinking row 6 (6), typing row 7 (6). Running rows play at 100 ms per frame while
+dragging and follow the latest horizontal movement, including reversals. Vertical movement
+keeps the previous facing direction. Release, cancellation or lost capture restores the normal
+pose. Pause and reduced-motion preferences still apply. Look rows are retained but unused.
 
 `src/components/companion/pet-sprite.tsx` renders the exact logo as a small white hoodie badge,
 using pose/frame positions in source pixels. It hides the badge for bowed frames where the
