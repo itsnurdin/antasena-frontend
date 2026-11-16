@@ -1,7 +1,8 @@
 # antasena-frontend
 
 Optional companion: [Lil Nurdin, the DCI hoodie hamster and question panel](docs/LIL-NURDIN.md)
-(local feature branch; AI disabled until the backend is configured).
+(local feature branch; opt-in ClickHouse metadata and a fixture identity/model walkthrough;
+real AI stays disabled until the backend is configured).
 
 Next.js 16 + React 19 UI for Antasena, a self-service data platform. Catalog and job data come
 from `antasena-backend`. Companion questions and record-only workflow calls also go through

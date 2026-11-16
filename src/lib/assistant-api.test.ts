@@ -103,3 +103,67 @@ it("sends a bounded recent context without persisting conversations", () => {
 	expect(Object.keys(context[0])).toEqual(["role", "content"]);
 	expect(turns[0].content.length).toBeGreaterThan(6000);
 });
+
+it("loads explicit dataset choices and sends only the selected identifier, never browser evidence", async () => {
+	const fetch = vi
+		.fn()
+		.mockResolvedValueOnce(
+			Response.json({
+				state: "ready",
+				source: "clickhouse",
+				truncated: false,
+				datasets: [{ id: "facility_silver.federated_pue_weekly", namespace: "operations" }],
+			}),
+		)
+		.mockResolvedValueOnce(
+			Response.json({
+				...answer,
+				context: {
+					source: "clickhouse",
+					table_id: "facility_silver.federated_pue_weekly",
+					observed_at: "2026-11-16T00:00:00+00:00",
+					engine: "MergeTree",
+					rows: 123,
+					rows_kind: "estimate",
+					columns: [],
+					columns_truncated: false,
+				},
+			}),
+		);
+	vi.stubGlobal("fetch", fetch);
+	const signal = new AbortController().signal;
+	expect((await assistantApi.datasets(signal)).datasets).toHaveLength(1);
+	await assistantApi.ask(
+		"Explain the columns",
+		[],
+		signal,
+		"facility_silver.federated_pue_weekly",
+	);
+	expect(fetch.mock.calls[0][0]).toBe("/api/v1/assistant/datasets");
+	expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
+		message: "Explain the columns",
+		history: [],
+		dataset_id: "facility_silver.federated_pue_weekly",
+	});
+});
+
+it("rejects malformed dataset choices and context rather than claiming a verified source", async () => {
+	vi.stubGlobal(
+		"fetch",
+		vi
+			.fn()
+			.mockResolvedValueOnce(
+				Response.json({
+					state: "ready",
+					source: "preview",
+					datasets: [],
+					truncated: false,
+				}),
+			)
+			.mockResolvedValueOnce(Response.json({ ...answer, context: { source: "invented" } })),
+	);
+	await expect(assistantApi.datasets()).rejects.toThrow("Unsupported");
+	await expect(assistantApi.ask("Question", [], new AbortController().signal)).rejects.toThrow(
+		"Unsupported",
+	);
+});

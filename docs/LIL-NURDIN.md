@@ -28,10 +28,11 @@ for local UI/BFF operation. This work does not configure an account or invoke th
 
 The panel supports suggestions, explicit questions, recent context, plain-text answers,
 truncation/refusal messages, error/retry states, rate limits, stop waiting and clearing chat.
-It does not inspect the current page/catalog or perform actions. A response is AI advice, not
+It does not automatically inspect the current page/catalog or perform actions. A response is AI advice, not
 a verified catalog observation, approval, job execution or access grant.
 
-Only the explicit conversation and the backend's static app guide reach the provider. Prompts
+Only the explicit conversation, the backend's static app guide and selected metadata after
+opt-in reach the provider. Prompts
 and answers are kept in React memory, with at most 20 displayed turns and six bounded context
 turns sent back. Closing, hiding, account change or session revocation clears/cancels chat.
 The question remains after a transient provider failure for deliberate retry. A stopped request
@@ -42,7 +43,67 @@ The existing one-time authentication refresh happens only on a BFF 401.
 `antasena:lil-nurdin:preferences:v1`. No chat, key or auth token is persisted. Model output is
 rendered as text, not HTML. Unsupported response shapes/execution modes are refused.
 
-## Local validation
+## Selected ClickHouse context
+
+Enable **Use ClickHouse metadata** to load the datasets declared in Morax, present in
+ClickHouse and authorized for your `metadata:read` namespaces. The selector calls
+`GET /api/v1/assistant/datasets`; sending a question adds only `dataset_id`, never SQL or
+browser-authored evidence. The backend reads bounded system table/column metadata.
+
+The disclosure precedes selection: table schema and approximate row count will be sent to
+the configured provider. No row values, comments or DDL are sent. Answers show the ClickHouse
+source, observation timestamp, estimated count (or unavailable), truncation and catalog link.
+Missing, denied or disconnected context fails without silently asking a general question.
+Changing datasets, disabling context, closing chat or losing the session clears conversation;
+dataset choices stay in memory and are cleared on close/session loss.
+
+## Windows fixture demonstration
+
+Reuse the already running, local-only ClickHouse; do not run seed or Airflow startup again.
+Backend terminal (locked development dependencies required):
+
+```powershell
+.venv/Scripts/python -m tests.lil_nurdin_demo --fixture-demo
+```
+
+Frontend terminal:
+
+```powershell
+$env:NEXT_PUBLIC_API_URL=''
+$env:ANTASENA_DEV_API_PROXY='http://localhost:18001'
+node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 --port 3002
+```
+
+Open http://localhost:18001/__fixture__/signin to enter the UI on localhost:3002. This is
+fixture identity and model transport with real local ClickHouse metadata; answers visibly
+say **[Fixture model]**. No paid API or real Google login is used. Both processes bind only
+to loopback and are separate from the regular Compose UI/BFF. Stop them with Ctrl+C.
+For real answers, approved organizational SSO, audit store, model ID and server key remain
+required. Disabled authentication is never allowed to call a paid model.
+
+Mentor walkthrough: open the hamster, opt into metadata, select
+`example_gold.summary_widget__daily`, ask about columns and estimated size, inspect the
+source/timestamp/catalog link, then change datasets or turn metadata off and check that
+the conversation clears. Close/reopen to confirm memory-only chat.
+
+On 2026-11-16, Chromium passed this flow at 1280px and 390px against the actual BFF routes
+and live ClickHouse, using fixture OIDC/model responses. It also checked close/reopen and
+that no question or dataset choice entered browser storage. Screenshots are in ignored
+`test-results`. All 35 focused component/API/shell tests, Biome and type checking passed. For this
+Windows Node version, set `$env:NODE_OPTIONS='--no-experimental-webstorage'` before Vitest.
+
+To repeat the browser checks with both fixture servers running:
+
+```powershell
+$env:ANTASENA_E2E_BASE_URL='http://localhost:3002'
+$env:ANTASENA_LIL_NURDIN_FIXTURE_E2E='1'
+bunx playwright test e2e/lil-nurdin-clickhouse.spec.ts
+```
+
+These results do not prove real SSO or a live model answer. Full suites, PostgreSQL and
+release/container acceptance for this change remain outstanding. **P-02 OPEN; P-11 HOLD.**
+
+## Original companion validation
 
 ```sh
 bunx vitest run src/components/companion/lil-nurdin.test.tsx src/lib/assistant-api.test.ts src/components/release-readiness.test.tsx --maxWorkers=1
@@ -70,4 +131,5 @@ No Docker, build or browser was run on the laptop. P-02 remains OPEN and P-11 re
 4. Exercise an unavailable provider, session expiry/revocation, Stop waiting and Close. Chat
    must recover safely and must not leak into another account or browser storage.
 
-Steps 1–4 describe review behavior; only the documented component/API tests have run locally.
+Steps 1–4 describe the original review; the destination demonstration above adds browser and
+live local ClickHouse checks with fixture identity/model transport.
