@@ -9,6 +9,7 @@ import type {
 	JobRunsResponse,
 	JobSummary,
 	Lineage,
+	WorkspaceRunsResponse,
 } from "./types";
 
 /**
@@ -187,6 +188,11 @@ export const jobsApi = {
 		get<JobRunsResponse>(`/api/v1/jobs/${encodeURIComponent(id)}/runs`, {
 			limit: String(limit),
 		}),
+};
+
+export const runsApi = {
+	list: (offset = 0) =>
+		get<WorkspaceRunsResponse>("/api/v1/runs", { offset: String(offset), limit: "20" }),
 };
 
 export const metadataApi = {

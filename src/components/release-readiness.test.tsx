@@ -172,9 +172,11 @@ it("marks navigation active, disables unavailable pages and toggles the current 
 	expect(desktop.getByRole("link", { name: "Jobs" }).getAttribute("aria-current")).toBe("page");
 	expect(mobile.getByRole("link", { name: "Jobs" }).getAttribute("aria-current")).toBe("page");
 	expect(
-		desktop.getByText("Runs").closest("[aria-disabled]")?.getAttribute("aria-disabled"),
+		desktop.getByText("Streams").closest("[aria-disabled]")?.getAttribute("aria-disabled"),
 	).toBe("true");
-	expect(mobile.queryByText("Runs")).toBeNull();
+	expect(mobile.queryByText("Streams")).toBeNull();
+	expect(desktop.getByRole("link", { name: "Runs" }).getAttribute("href")).toBe("/runs");
+	expect(mobile.getByRole("link", { name: "Runs" }).getAttribute("href")).toBe("/runs");
 	expect(screen.getByRole("main").textContent).toBe("Workspace content");
 	fireEvent.click(screen.getByRole("button", { name: "Switch theme" }));
 	expect(mocks.setTheme).toHaveBeenLastCalledWith("light");
