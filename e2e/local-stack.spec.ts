@@ -1,0 +1,54 @@
+import { expect, test } from "@playwright/test";
+
+// Real Compose services and the real Morax checkout. No browser route mocks.
+test.beforeEach(async ({ baseURL }) => {
+	test.skip(process.env.ANTASENA_LOCAL_STACK_E2E !== "1", "Opt-in local integration suite");
+	expect(baseURL && new URL(baseURL).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
+});
+
+for (const width of [1280, 390]) {
+	test(`real catalog, columns and lineage at ${width}px`, async ({ page }, info) => {
+		test.setTimeout(120_000);
+		await page.setViewportSize({ width, height: 900 });
+		const errors: string[] = [];
+		page.on("pageerror", (error) => errors.push(error.message));
+		await page.goto("/catalog");
+		await expect(page.getByText("Isolated development preview")).toBeVisible();
+		const table = page.getByRole("table", { name: "Catalog tables" });
+		await expect(table).toBeVisible({ timeout: 60_000 });
+		const dataset = "example_gold.summary_widget__daily";
+		await page.getByRole("textbox", { name: "Search the catalog" }).fill(dataset);
+		await expect(table.getByRole("button", { name: dataset, exact: true })).toBeVisible();
+		await table.getByRole("button", { name: dataset, exact: true }).click();
+		await expect(page.getByRole("heading", { name: dataset, exact: true })).toBeVisible();
+		await page.getByRole("tab", { name: "Columns", exact: true }).click();
+		await expect(page.getByRole("tabpanel")).toContainText("widget_id");
+		await page.getByRole("tab", { name: "Lineage", exact: true }).click();
+		await expect(page.getByLabel("Lineage graph", { exact: true })).toBeVisible();
+		await page.screenshot({ path: info.outputPath(`catalog-${width}.png`), fullPage: true });
+		expect(errors).toEqual([]);
+	});
+}
+
+test("real job definitions and existing Airflow execution history", async ({ page }) => {
+	test.setTimeout(120_000);
+	await page.goto("/jobs/example_gold.summary_widget__daily");
+	await expect(page.getByRole("heading", { name: "example_gold.summary_widget__daily" })).toBeVisible({ timeout: 60_000 });
+	await expect(page.getByRole("heading", { name: "Execution history" })).toBeVisible();
+	await expect(page.getByRole("cell", { name: /^success$/i }).first()).toBeVisible({ timeout: 60_000 });
+});
+
+test("local preview serves metadata and explains unavailable workflows and AI", async ({ page }) => {
+	for (const route of ["/ontology", "/glossary", "/products"]) {
+		await page.goto(route);
+		await expect(page.getByText("Isolated development preview")).toBeVisible();
+		await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+		await expect(page.getByRole("main")).not.toContainText("Could not reach");
+	}
+	await page.goto("/jobs/new");
+	await expect(page.getByText("Workflow records are disabled by the operator.")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Save record", exact: true })).toBeDisabled();
+	await page.getByRole("button", { name: /^Ask Lil Durin/ }).click();
+	await expect(page.getByRole("dialog", { name: "Lil Durin" })).toContainText("An active organizational session is required.");
+	await expect(page.getByRole("button", { name: "Send question", exact: true })).toBeDisabled();
+});

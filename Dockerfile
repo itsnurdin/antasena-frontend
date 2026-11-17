@@ -19,7 +19,9 @@ WORKDIR /app
 # Ingress, one image for every environment. The source has no localhost fallback, so a build that
 # forgets the argument cannot call the visitor's own machine. A non-empty value is for local dev.
 ARG NEXT_PUBLIC_API_URL=""
+ARG ANTASENA_LOCAL_API_PROXY=""
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
+    ANTASENA_LOCAL_API_PROXY=${ANTASENA_LOCAL_API_PROXY} \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

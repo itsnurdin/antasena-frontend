@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { buildWorkers } from "./src/lib/runner-config";
-import { devApiRewrites } from "./src/lib/dev-proxy";
+import { devApiRewrites, localApiRewrites } from "./src/lib/dev-proxy";
 import { buildSecurityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Local development only: forward /api to the backend so the browser stays on one origin.
   async rewrites() {
+    if (process.env.ANTASENA_LOCAL_API_PROXY) {
+      return localApiRewrites(process.env.ANTASENA_LOCAL_API_PROXY);
+    }
     return devApiRewrites(
       process.env.ANTASENA_DEV_API_PROXY,
       process.env.NODE_ENV !== "production",
