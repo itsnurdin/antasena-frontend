@@ -196,7 +196,7 @@ export function CatalogView() {
 				</section>
 				{selected ? (
 					<TableDetail
-						key={selected}
+						key={`${selected}:${params.get("tab") ?? "overview"}`}
 						id={selected}
 						onOpen={open}
 						initialTab={params.get("tab")}

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api";
 import type { Session } from "@/lib/operations-api";
 import { AssistantPanel } from "./assistant-panel";
+import { LocalHelpPanel } from "./local-help";
 import { type PetMood, PetSprite } from "./pet-sprite";
 
 const PREF = "antasena:lil-nurdin:preferences:v1";
@@ -53,6 +54,7 @@ export function LilNurdinCompanion() {
 	);
 	const [preferences, setPreferences] = useState<Preferences | null>(null);
 	const [open, setOpen] = useState(false);
+	const [panelMode, setPanelMode] = useState<"local" | "ai">("local");
 	const [mood, setMood] = useState<PetMood>("idle");
 	const [dragMood, setDragMood] = useState<"running-left" | "running-right" | null>(null);
 	const pet = useRef<HTMLButtonElement>(null);
@@ -127,6 +129,7 @@ export function LilNurdinCompanion() {
 								return;
 							}
 							setOpen((old) => !old);
+							setPanelMode("local");
 							setMood("wave");
 						}}
 						onPointerDown={(event) => {
@@ -245,10 +248,27 @@ export function LilNurdinCompanion() {
 					</div>
 				</div>
 			)}
-			{preferences?.visible && open && (
+			{preferences?.visible && open && panelMode === "local" && (
+				<LocalHelpPanel
+					close={close}
+					openAi={() => {
+						setPanelMode("ai");
+						setMood("wave");
+					}}
+					paused={preferences.paused}
+					togglePause={() =>
+						setPreferences((old) => (old ? { ...old, paused: !old.paused } : old))
+					}
+				/>
+			)}
+			{preferences?.visible && open && panelMode === "ai" && (
 				<AssistantPanel
 					key={`${sessionKey}:${expired}`}
 					close={close}
+					localHelp={() => {
+						setPanelMode("local");
+						setMood("idle");
+					}}
 					sessionAllowed={sessionAllowed}
 					setMood={setMood}
 					mood={mood}

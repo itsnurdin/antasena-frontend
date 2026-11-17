@@ -34,6 +34,7 @@ function errorMessage(error: unknown): string {
 /** Mounted only while open; closing or a session change discards and cancels this conversation. */
 export function AssistantPanel({
 	close,
+	localHelp,
 	sessionAllowed,
 	setMood,
 	mood,
@@ -41,6 +42,7 @@ export function AssistantPanel({
 	togglePause,
 }: {
 	close: () => void;
+	localHelp: () => void;
 	sessionAllowed: boolean;
 	setMood: (mood: PetMood) => void;
 	mood: PetMood;
@@ -209,6 +211,14 @@ export function AssistantPanel({
 				</button>
 			</header>
 			<div className="min-h-0 space-y-3 overflow-y-auto p-4 text-sm">
+				<button
+					type="button"
+					onClick={localHelp}
+					className="rounded border border-line px-3 py-2 text-xs"
+				>
+					Local help
+				</button>
+				<h3 className="font-semibold">AI chat</h3>
 				<p className="text-xs text-mute">
 					AI answers can be mistaken. Your questions and recent chat go to the configured
 					provider. ClickHouse metadata is shared only after you select a dataset below.
