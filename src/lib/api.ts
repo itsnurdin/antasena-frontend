@@ -1,6 +1,15 @@
 import { AUTH_ROUTES } from "./auth-routes";
 import type { DatasetMetadata, GlossaryResponse, OntologyResponse } from "./metadata-types";
 import type {
+	ContractDetail,
+	ContractSummary,
+	DefinitionDetail,
+	DefinitionFilters,
+	DefinitionSummary,
+	PrivacyResponse,
+	QualityResponse,
+} from "./spec-types";
+import type {
 	CatalogEntry,
 	CatalogFilters,
 	CatalogSummary,
@@ -200,4 +209,21 @@ export const metadataApi = {
 	dataset: (id: string) =>
 		get<DatasetMetadata>(`/api/v1/catalog/tables/${encodeURIComponent(id)}/metadata`),
 	glossary: () => get<GlossaryResponse>("/api/v1/metadata/glossary"),
+};
+
+export const specsApi = {
+	definitions: (filters: DefinitionFilters = {}) =>
+		get<DefinitionSummary[]>("/api/v1/definitions/tables", {
+			q: filters.q,
+			namespace: filters.namespace,
+			kind: filters.kind,
+			include_example: filters.includeExample,
+		}),
+	definition: (id: string) =>
+		get<DefinitionDetail>(`/api/v1/definitions/tables/${encodeURIComponent(id)}`),
+	contracts: () => get<ContractSummary[]>("/api/v1/governance/contracts"),
+	contract: (dataset: string) =>
+		get<ContractDetail>(`/api/v1/governance/contracts/${encodeURIComponent(dataset)}`),
+	quality: () => get<QualityResponse>("/api/v1/governance/quality"),
+	privacy: () => get<PrivacyResponse>("/api/v1/governance/privacy"),
 };
