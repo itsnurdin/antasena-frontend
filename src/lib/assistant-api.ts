@@ -151,3 +151,29 @@ export function conversationContext(turns: AssistantTurn[]): AssistantTurn[] {
 		.slice(-6)
 		.map((turn) => ({ role: turn.role, content: turn.content.slice(0, 3000) }));
 }
+
+const PROVIDER_NAMES: Record<string, string> = {
+	openai: "OpenAI (hosted)",
+	ollama: "Ollama (self-hosted)",
+	fake: "Canned development replies",
+};
+
+/** Human label for the provider/model pair the BFF reports. Unknown names are shown verbatim. */
+export function providerLabel(provider: string, model?: string | null): string {
+	const name = PROVIDER_NAMES[provider] ?? provider;
+	return model ? `${name} · ${model}` : name;
+}
+
+/** Where a question and any shared dataset metadata go, in plain words for the consent text. */
+export function providerDestination(provider: string): string {
+	if (provider === "openai") return "OpenAI, a hosted service outside Antasena";
+	if (provider === "ollama") return "the Ollama model server run by the operator";
+	if (provider === "fake")
+		return "a local canned-reply stub (no model, nothing leaves the server)";
+	return `the configured provider (${provider})`;
+}
+
+/** Failures that a second, explicit attempt may fix. Never retried automatically. */
+export function retryable(status: number | null): boolean {
+	return status === null || status === 429 || status >= 500;
+}
