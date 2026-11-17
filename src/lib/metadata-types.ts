@@ -69,6 +69,7 @@ export interface GlossaryTerm {
 	domain: string | null;
 	owner: string | null;
 	entity: string | null;
+	entity_id?: string | null;
 	unit: string | null;
 	formula: string | null;
 	synonyms: string[];
@@ -108,3 +109,8 @@ export interface DatasetMetadata extends MetadataStatus {
 export const datasetHref = (id: string) => `/catalog?table=${encodeURIComponent(id)}`;
 export const entityHref = (entity: Pick<OntologyEntity, "domain" | "id">) =>
 	`/ontology?domain=${encodeURIComponent(entity.domain)}&entity=${encodeURIComponent(entity.id)}`;
+
+export const productAnchor = (id: string) => `product-${id}`;
+export const productHref = (id: string) => `/products#${encodeURIComponent(productAnchor(id))}`;
+
+export const glossaryHref = (id: string) => `/glossary?term=${encodeURIComponent(id)}`;

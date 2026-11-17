@@ -1,0 +1,20 @@
+[
+  {
+    "job_name": "facility_silver.federated_pue_weekly",
+    "dataset": "facility_silver.federated_pue_weekly",
+    "run_id": "synthetic-acceptance-demo",
+    "try_number": 1,
+    "check_name": "building_not_null",
+    "status": "passed",
+    "checked_at": "2026-11-06T00:00:00Z"
+  },
+  {
+    "job_name": "facility_silver.federated_pue_weekly",
+    "dataset": "facility_silver.federated_pue_weekly",
+    "run_id": "synthetic-acceptance-demo",
+    "try_number": 1,
+    "check_name": "synthetic_failure",
+    "status": "failed",
+    "checked_at": "2026-11-06T00:00:00Z"
+  }
+]
