@@ -162,3 +162,23 @@ The full frontend gate passed 224 tests with one existing opt-in skip, plus lint
 coverage and production compilation. All 20 browser checks passed against the rebuilt
 local stack. No live AI provider was called. Catalog tab deep links now also update an
 already-open dataset detail, and job details provide an execution-history anchor.
+
+## Additional sprites and hosted-chat test
+
+The floating idle pet now follows the mouse using all sixteen supplied look poses.
+The local-help header plays the existing wave, extra six-frame curious row, and a brief
+happy response to shortcuts. Blank cells are excluded. Pause/reduced-motion/background
+and touch behavior remain respected; there is no automatic walking over page controls.
+
+For a real hosted answer without finishing Google setup, the paired backend provides
+`tools/start_local_chat.ps1` and `docs/local-hosted-chat.md`. It starts a separate localhost
+UI/BFF with a temporary development identity and the existing server-side OpenAI adapter.
+The key belongs only in the backend's ignored `.local/assistant.env`. This is separate
+from the ordinary local preview and organizational sign-in; no metadata sharing or workflow
+saving is authorized for that temporary identity. A real API key is required for real replies.
+
+Validation: 227 frontend tests passed with one existing opt-in skip, including 43 companion
+tests. Lint, types, coverage and production build passed. All 21 browser checks passed,
+including directional poses, curious reactions, pause and reduced motion. The original
+sprite atlas SHA-256 is unchanged. The hosted-chat key file was empty at validation time;
+no real paid provider request was made.

@@ -6,6 +6,34 @@ test.beforeEach(async ({ baseURL }) => {
 	expect(baseURL && new URL(baseURL).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
 });
 
+test("pet uses directional looks and expression sprites while honoring motion controls", async ({ page }, info) => {
+	await page.goto("/home");
+	const pet = page.getByRole("button", { name: /^Ask Lil Durin/ });
+	await expect(pet).toBeVisible();
+	const box = await pet.boundingBox();
+	if (!box) throw new Error("Pet is not positioned");
+	const sprite = pet.getByTestId("pet-sprite");
+	await page.mouse.move(box.x + box.width / 2, box.y - 70);
+	await expect(sprite).toHaveAttribute("data-frame", "look:0");
+	await page.mouse.move(box.x - 70, box.y + box.height / 2);
+	await expect(sprite).toHaveAttribute("data-frame", "look:12");
+	await pet.click();
+	const dialog = page.getByRole("dialog", { name: "Lil Durin" });
+	await dialog.getByText("Explain catalog fields", { exact: true }).click();
+	await expect(dialog.getByTestId("pet-sprite")).toHaveAttribute("data-frame", /^curious:/);
+	await page.screenshot({ path: info.outputPath("curious-local-help.png") });
+	await dialog.getByRole("button", { name: "Pause all Lil Durin animations" }).click();
+	await dialog.getByRole("button", { name: "Close Lil Durin chat" }).click();
+	await page.mouse.move(box.x - 80, box.y + box.height / 2);
+	await expect(sprite).toHaveAttribute("data-frame", "idle:0");
+	await pet.click();
+	await dialog.getByRole("button", { name: "Resume all Lil Durin animations" }).click();
+	await dialog.getByRole("button", { name: "Close Lil Durin chat" }).click();
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.mouse.move(box.x + box.width / 2, box.y - 80);
+	await expect(sprite).toHaveAttribute("data-frame", "idle:0");
+});
+
 for (const width of [1280, 390]) {
 	test(`Lil Durin offers local page help without assistant requests at ${width}px`, async ({ page }, info) => {
 		test.setTimeout(120_000);

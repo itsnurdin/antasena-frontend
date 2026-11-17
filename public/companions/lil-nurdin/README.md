@@ -17,7 +17,12 @@ idle row 0 (7), running-right row 1 (8), running-left row 2 (8), wave row 3 (4),
 sad row 5 (8), thinking row 6 (6), typing row 7 (6). Running rows play at 100 ms per frame while
 dragging and follow the latest horizontal movement, including reversals. Vertical movement
 keeps the previous facing direction. Release, cancellation or lost capture restores the normal
-pose. Pause and reduced-motion preferences still apply. Look rows are retained but unused.
+pose. Pause and reduced-motion preferences still apply. The extra expression row 8 (6 frames)
+now supplies a curious reaction in local help. Rows 9 and 10 supply sixteen static head-turn
+directions, selected clockwise from up as the mouse moves while the pet is idle. Touch input,
+open panels, dragging, pause, reduced motion and hidden documents suppress head tracking.
+The local-help header waves on opening, reacts to topic disclosures and briefly celebrates
+shortcut navigation. No blank atlas cells are played and the source images remain unchanged.
 
 `src/components/companion/pet-sprite.tsx` renders the exact logo as a small white hoodie badge,
 using pose/frame positions in source pixels. It hides the badge for bowed frames where the
