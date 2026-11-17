@@ -14,7 +14,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 		const pet = page.getByRole("button", { name: /^Ask Lil Durin/ });
 		await pet.click();
 		await page.getByRole("button", { name: "AI chat", exact: true }).click();
-		await page.getByRole("checkbox", { name: "Use ClickHouse metadata" }).check();
+		await page.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }).check();
 		const dataset = "example_gold.summary_widget__daily";
 		const selector = page.getByLabel("ClickHouse dataset");
 		await expect(selector.getByRole("option", { name: dataset, exact: true })).toHaveCount(1);
@@ -32,7 +32,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 		await page.screenshot({ path: info.outputPath("clickhouse-context.png") });
 		await selector.selectOption({ index: 1 });
 		await expect(conversation).toBeEmpty();
-		await page.getByRole("checkbox", { name: "Use ClickHouse metadata" }).uncheck();
+		await page.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }).uncheck();
 		await expect(conversation).toBeEmpty();
 		await expect(selector).toHaveCount(0);
 		await page.getByRole("button", { name: "Close Lil Durin chat" }).click();

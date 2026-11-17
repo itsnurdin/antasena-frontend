@@ -8,27 +8,47 @@ import {
 	assistantApi,
 	conversationContext,
 	type DatasetContext,
+	providerDestination,
+	providerLabel,
+	retryable,
 } from "@/lib/assistant-api";
 import { type PetMood, PetSprite } from "./pet-sprite";
 
-type Line = AssistantTurn & { id: number; truncated?: boolean; context?: DatasetContext | null };
+type Line = AssistantTurn & {
+	id: number;
+	truncated?: boolean;
+	context?: DatasetContext | null;
+	provider?: string;
+	model?: string;
+};
+type Failure = { message: string; canRetry: boolean };
 const SUGGESTIONS = [
 	"What can you help with?",
 	"Explain Bronze, Silver and Gold",
 	"How do I draft a Morax job?",
 ];
+/** After this many seconds the waiting indicator explains that slow replies are normal. */
+const SLOW_AFTER = 15;
 
-function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown): string {
 	if (error instanceof ApiError) {
 		if (error.status === 401)
 			return "Your session expired. Sign in again before asking a question.";
 		if (error.status === 403)
 			return "You do not have access to AI chat. Contact the administrator.";
-		if (error.status === 429) return "Too many questions. Wait a minute, then try again.";
+		if (error.status === 429)
+			return "Too many questions right now. Wait a minute, then try again.";
 		if (error.status === 422)
 			return "This question or conversation exceeds the accepted limits. Shorten it or clear the chat.";
+		if (error.status >= 500)
+			return "Lil Durin could not reach the assistant. Your question was not answered; try again in a moment.";
 	}
-	return "Lil Durin could not reach the assistant. Retry when the service is available.";
+	return "Lil Durin could not reach the assistant. Check your connection, then try again.";
+}
+
+function failureOf(error: unknown): Failure {
+	const status = error instanceof ApiError ? error.status : null;
+	return { message: errorMessage(error), canRetry: retryable(status) };
 }
 
 /** Mounted only while open; closing or a session change discards and cancels this conversation. */
@@ -51,18 +71,23 @@ export function AssistantPanel({
 }) {
 	const heading = useId();
 	const field = useId();
+	const hint = useId();
 	const datasetField = useId();
 	const [attachDataset, setAttachDataset] = useState(false);
 	const [datasetId, setDatasetId] = useState("");
 	const [draft, setDraft] = useState("");
 	const [lines, setLines] = useState<Line[]>([]);
-	const [pending, setPending] = useState(false);
-	const [error, setError] = useState("");
+	// The question being answered: shown in the transcript and restored to the box on failure.
+	const [asking, setAsking] = useState<string | null>(null);
+	const [elapsed, setElapsed] = useState(0);
+	const [failure, setFailure] = useState<Failure | null>(null);
 	const [sessionLost, setSessionLost] = useState(false);
 	const nextId = useRef(0);
 	const request = useRef<AbortController | null>(null);
 	const input = useRef<HTMLTextAreaElement>(null);
 	const end = useRef<HTMLDivElement>(null);
+	const latest = useRef<HTMLDivElement>(null);
+	const pending = asking !== null;
 	const status = useQuery({
 		queryKey: ["assistant-capabilities"],
 		queryFn: ({ signal }) => assistantApi.capabilities(signal),
@@ -74,13 +99,28 @@ export function AssistantPanel({
 		return () => request.current?.abort();
 	}, []);
 	useEffect(() => {
-		if (lines.length || pending) end.current?.scrollIntoView?.({ block: "nearest" });
-	}, [lines, pending]);
+		if (!pending) return;
+		setElapsed(0);
+		const started = Date.now();
+		const timer = setInterval(
+			() => setElapsed(Math.floor((Date.now() - started) / 1000)),
+			1000,
+		);
+		return () => clearInterval(timer);
+	}, [pending]);
+	useEffect(() => {
+		// A new answer: show its first line, not its end, so long replies read from the top.
+		if (lines.length && lines[lines.length - 1].role === "assistant")
+			latest.current?.scrollIntoView?.({ block: "start" });
+	}, [lines]);
+	useEffect(() => {
+		if (pending || failure) end.current?.scrollIntoView?.({ block: "nearest" });
+	}, [pending, failure]);
 	useEffect(() => {
 		if (sessionAllowed) return;
 		request.current?.abort();
 		request.current = null;
-		setPending(false);
+		setAsking(null);
 		setLines([]);
 		setDraft("");
 		setAttachDataset(false);
@@ -89,6 +129,7 @@ export function AssistantPanel({
 
 	const allowed = sessionAllowed && !sessionLost;
 	const ready = allowed && status.data?.state === "ready" && !status.isError;
+	const provider = status.data?.provider ?? "";
 	const datasets = useQuery({
 		queryKey: ["assistant-datasets", heading],
 		queryFn: ({ signal }) => assistantApi.datasets(signal),
@@ -106,18 +147,23 @@ export function AssistantPanel({
 	const cancel = () => {
 		request.current?.abort();
 		request.current = null;
-		setPending(false);
+		if (asking !== null) setDraft(asking);
+		setAsking(null);
 		setMood("idle");
-		setError("Stopped waiting. The provider may already have received the question.");
+		setFailure({
+			message: "Stopped waiting. The provider may already have received the question.",
+			canRetry: true,
+		});
 	};
-	const submit = async () => {
-		const message = draft.trim();
+	const submit = async (text: string = draft) => {
+		const message = text.trim();
 		// Ref as well as state: a double click before the next render must not submit twice.
 		if (!ready || !contextReady || !message || message.length > 4000 || request.current) return;
 		const controller = new AbortController();
 		request.current = controller;
-		setPending(true);
-		setError("");
+		setAsking(message);
+		setDraft("");
+		setFailure(null);
 		setMood("thinking");
 		try {
 			const args: [string, AssistantTurn[], AbortSignal] = [
@@ -138,35 +184,45 @@ export function AssistantPanel({
 				content: reply.answer,
 				truncated: reply.truncated,
 				context: reply.context,
+				provider: reply.provider,
+				model: reply.model,
 			};
 			setLines((previous) => [...previous, question, answer].slice(-20));
-			setDraft("");
 			setMood("happy");
-		} catch (failure) {
+		} catch (error) {
 			if (controller.signal.aborted || request.current !== controller) return;
 			if (
-				failure instanceof ApiError &&
-				(failure.status === 401 || (failure.status === 403 && !attachDataset))
+				error instanceof ApiError &&
+				(error.status === 401 || (error.status === 403 && !attachDataset))
 			) {
 				setLines([]);
 				setDraft("");
 				setAttachDataset(false);
 				setDatasetId("");
 				setSessionLost(true);
+				setFailure({ message: errorMessage(error), canRetry: false });
+			} else {
+				// Keep the question so the person can retry or edit it; nothing is resent on its own.
+				setDraft(message);
+				setFailure(
+					error instanceof ApiError && error.status === 403 && attachDataset
+						? {
+								message:
+									"Access to this dataset was denied. Choose an authorized dataset or stop sharing dataset metadata.",
+								canRetry: false,
+							}
+						: failureOf(error),
+				);
 			}
-			setError(
-				failure instanceof ApiError && failure.status === 403 && attachDataset
-					? "Access to this dataset was denied. Choose an authorized dataset or turn off ClickHouse metadata."
-					: errorMessage(failure),
-			);
 			setMood("sad");
 		} finally {
 			if (request.current === controller) {
 				request.current = null;
-				setPending(false);
+				setAsking(null);
 			}
 		}
 	};
+	const lastAssistant = lines.findLastIndex((line) => line.role === "assistant");
 	return (
 		<section
 			role="dialog"
@@ -175,19 +231,23 @@ export function AssistantPanel({
 			onKeyDown={(event) => {
 				if (event.key === "Escape") close();
 			}}
-			className="fixed bottom-4 right-4 z-50 flex max-h-[min(640px,calc(100dvh-2rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-line bg-bg text-left text-ink shadow-2xl"
+			className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden border-line bg-bg text-left text-ink shadow-2xl sm:inset-auto sm:bottom-4 sm:right-4 sm:h-auto sm:max-h-[min(680px,calc(100dvh-2rem))] sm:w-[min(400px,calc(100vw-2rem))] sm:rounded-xl sm:border"
 		>
-			<header className="flex items-center gap-2 border-b border-line bg-surface px-4 py-3">
+			<header className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2 sm:px-4 sm:py-3">
 				<span className="relative h-[65px] w-[60px] shrink-0" aria-hidden="true">
 					<span className="absolute origin-top-left scale-50">
 						<PetSprite mood={mood} paused={paused} />
 					</span>
 				</span>
-				<div className="mr-auto">
+				<div className="mr-auto min-w-0">
 					<h2 id={heading} className="font-semibold">
 						Lil Durin
 					</h2>
-					<p className="text-xs text-mute">Your Antasena companion · questions only</p>
+					<p className="truncate text-xs text-muted">
+						{ready && status.data
+							? providerLabel(status.data.provider, status.data.model)
+							: "Your Antasena companion · questions only"}
+					</p>
 				</div>
 				<button
 					type="button"
@@ -210,63 +270,68 @@ export function AssistantPanel({
 					Close
 				</button>
 			</header>
-			<div className="min-h-0 space-y-3 overflow-y-auto p-4 text-sm">
-				<button
-					type="button"
-					onClick={localHelp}
-					className="rounded border border-line px-3 py-2 text-xs"
-				>
-					Local help
-				</button>
-				<h3 className="font-semibold">AI chat</h3>
-				<p className="text-xs text-mute">
-					AI answers can be mistaken. Your questions and recent chat go to the configured
-					provider. ClickHouse metadata is shared only after you select a dataset below.
-					No dataset rows are sent. Avoid secrets and personal data.
+			<div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm sm:p-4">
+				<div className="flex items-center gap-2">
+					<h3 className="mr-auto font-semibold">AI chat</h3>
+					<button
+						type="button"
+						onClick={localHelp}
+						className="rounded border border-line px-3 py-1 text-xs"
+					>
+						Local help
+					</button>
+				</div>
+				<p className="text-xs text-muted">
+					AI answers can be mistaken. Your questions and recent chat go to{" "}
+					{provider ? providerDestination(provider) : "the configured provider"}. Dataset
+					metadata is shared only if you choose a dataset below; no dataset rows are sent.
+					Avoid secrets and personal data.
 				</p>
 				{!allowed ? (
-					<output>
+					<output className="block">
 						An active organizational session is required. Recover your session, then
 						reopen chat.
 					</output>
 				) : status.isPending ? (
-					<output>Checking assistant configuration…</output>
+					<output className="block">Checking assistant configuration…</output>
 				) : status.isError ? (
-					<div role="alert">
+					<div role="alert" className="rounded-md border border-bad bg-bad-soft p-3">
 						<p>{errorMessage(status.error)}</p>
 						<button
 							type="button"
-							className="underline"
+							className="mt-1 underline"
 							onClick={() => status.refetch()}
 						>
 							Retry connection
 						</button>
 					</div>
 				) : status.data?.state !== "ready" ? (
-					<output>{status.data?.message}</output>
+					<output className="block">{status.data?.message}</output>
 				) : (
-					<p className="text-xs text-mute">
-						Provider: {status.data.provider} · {status.data.model}. Actions and
-						approvals are disabled.
+					<p className="text-xs text-muted">
+						Answers come from {providerLabel(status.data.provider, status.data.model)}.
+						Actions and approvals are disabled.
 					</p>
 				)}
-				{lines.length === 0 && (
+				{lines.length === 0 && !pending && (
 					<div className="space-y-2">
 						<p>Hi, I’m Lil Durin. What would you like to understand?</p>
-						{SUGGESTIONS.map((suggestion) => (
-							<button
-								type="button"
-								key={suggestion}
-								disabled={pending || !ready}
-								className="block rounded-md border border-line px-3 py-2 text-left text-xs hover:border-accent disabled:opacity-50"
-								onClick={() => {
-									setDraft(suggestion);
-									input.current?.focus();
-								}}
-							>
-								{suggestion}
-							</button>
-						))}
+						<div className="flex flex-wrap gap-2">
+							{SUGGESTIONS.map((suggestion) => (
+								<button
+									type="button"
+									key={suggestion}
+									disabled={pending || !ready}
+									className="rounded-full border border-line px-3 py-1.5 text-left text-xs hover:border-accent disabled:opacity-50"
+									onClick={() => {
+										setDraft(suggestion);
+										input.current?.focus();
+									}}
+								>
+									{suggestion}
+								</button>
+							))}
+						</div>
 					</div>
 				)}
 				<div
@@ -276,17 +341,24 @@ export function AssistantPanel({
 					aria-relevant="additions"
 					className="space-y-3"
 				>
-					{lines.map((line) => (
+					{lines.map((line, index) => (
 						<div
 							key={line.id}
-							className={`rounded-lg p-3 ${line.role === "user" ? "bg-surface" : "border border-line"}`}
+							ref={index === lastAssistant ? latest : undefined}
+							className={`scroll-mt-2 rounded-lg p-3 motion-safe:animate-[chat-in_200ms_ease-out] ${
+								line.role === "user"
+									? "ml-8 bg-surface"
+									: "mr-2 border border-line bg-bg"
+							}`}
 						>
 							<p className="mb-1 text-xs font-semibold">
 								{line.role === "user" ? "You" : "Lil Durin"}
 							</p>
-							<p className="whitespace-pre-wrap break-words">{line.content}</p>
+							<p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+								{line.content}
+							</p>
 							{line.context && (
-								<p className="mt-2 text-xs text-mute">
+								<p className="mt-2 text-xs text-muted [overflow-wrap:anywhere]">
 									ClickHouse metadata:{" "}
 									<a
 										className="underline"
@@ -306,48 +378,111 @@ export function AssistantPanel({
 								</p>
 							)}
 							{line.truncated && (
-								<p className="mt-1 text-xs text-mute">
+								<p className="mt-1 text-xs text-muted">
 									The answer reached its length limit.
+								</p>
+							)}
+							{line.role === "assistant" && line.provider && (
+								<p className="mt-2 text-[11px] text-muted">
+									Answered by {providerLabel(line.provider, line.model)}
 								</p>
 							)}
 						</div>
 					))}
 				</div>
-				{pending && <output>Lil Durin is thinking…</output>}
-				{error && <p role="alert">{error}</p>}
+				{asking !== null && (
+					<div className="ml-8 rounded-lg bg-surface p-3 opacity-80">
+						<p className="mb-1 text-xs font-semibold">You · sending</p>
+						<p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{asking}</p>
+					</div>
+				)}
+				{pending && (
+					<output className="flex items-center gap-2 text-xs text-muted">
+						<span className="flex gap-1" aria-hidden="true">
+							{[0, 150, 300].map((delay) => (
+								<span
+									key={delay}
+									className="h-1.5 w-1.5 rounded-full bg-accent motion-safe:animate-bounce"
+									style={{ animationDelay: `${delay}ms` }}
+								/>
+							))}
+						</span>
+						<span>
+							Lil Durin is thinking…{elapsed >= 3 ? ` ${elapsed} s` : ""}
+							{elapsed >= SLOW_AFTER &&
+								" Still working: self-hosted models can take a minute, especially for the first question."}
+						</span>
+					</output>
+				)}
+				{failure && (
+					<div role="alert" className="rounded-md border border-bad bg-bad-soft p-3">
+						<p>{failure.message}</p>
+						<div className="mt-1 flex gap-3 text-xs">
+							{failure.canRetry && ready && draft.trim() && (
+								<button
+									type="button"
+									className="font-medium underline"
+									disabled={pending || !contextReady}
+									onClick={() => void submit()}
+								>
+									Try again
+								</button>
+							)}
+							<button
+								type="button"
+								className="underline"
+								onClick={() => setFailure(null)}
+							>
+								Dismiss
+							</button>
+						</div>
+					</div>
+				)}
 				<div ref={end} />
 			</div>
 			<form
-				className="space-y-2 border-t border-line p-4"
+				className="space-y-2 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4"
 				onSubmit={(event) => {
 					event.preventDefault();
 					void submit();
 				}}
 			>
 				{status.data?.clickhouse_context && (
-					<div className="space-y-2 text-xs">
-						<label className="flex items-center gap-2">
+					<fieldset className="space-y-2 rounded-md border border-line p-2 text-xs">
+						<legend className="px-1 font-medium">Dataset context (optional)</legend>
+						<label className="flex items-start gap-2">
 							<input
 								type="checkbox"
+								className="mt-0.5"
 								checked={attachDataset}
 								disabled={!ready || pending}
 								onChange={(event) => {
 									setAttachDataset(event.target.checked);
 									setDatasetId("");
 									setLines([]);
-									setError("");
+									setFailure(null);
 								}}
 							/>
-							Use ClickHouse metadata
+							<span>Share one dataset’s metadata with the AI</span>
 						</label>
 						{attachDataset && (
 							<>
-								<p>
-									Share the selected table’s schema and approximate row count with{" "}
-									{status.data.provider}. No row values or SQL execution.
-								</p>
+								<div className="rounded bg-surface p-2">
+									<p>
+										<strong>Shared:</strong> table name, column names and types,
+										engine, estimated row count.
+									</p>
+									<p>
+										<strong>Never shared:</strong> row values, query results,
+										SQL execution.
+									</p>
+									<p>
+										<strong>Sent to:</strong> {providerDestination(provider)}.
+										Changing this clears the chat.
+									</p>
+								</div>
 								{datasets.isPending ? (
-									<output>Loading ClickHouse datasets…</output>
+									<output className="block">Loading ClickHouse datasets…</output>
 								) : datasets.isError ? (
 									<div role="alert">
 										<p>
@@ -365,7 +500,7 @@ export function AssistantPanel({
 										</button>
 									</div>
 								) : !datasets.data?.datasets.length ? (
-									<output>
+									<output className="block">
 										No declared ClickHouse datasets are available in your
 										namespaces.
 									</output>
@@ -376,11 +511,11 @@ export function AssistantPanel({
 											id={datasetField}
 											value={datasetId}
 											disabled={pending}
-											className="block w-full rounded border border-line bg-surface p-2"
+											className="block w-full rounded border border-line bg-surface p-2 text-base sm:text-xs"
 											onChange={(event) => {
 												setDatasetId(event.target.value);
 												setLines([]);
-												setError("");
+												setFailure(null);
 											}}
 										>
 											<option value="">Choose a dataset…</option>
@@ -397,7 +532,7 @@ export function AssistantPanel({
 								)}
 							</>
 						)}
-					</div>
+					</fieldset>
 				)}
 				<label htmlFor={field} className="text-xs font-medium">
 					Ask Lil Durin
@@ -409,13 +544,25 @@ export function AssistantPanel({
 					maxLength={4000}
 					rows={3}
 					disabled={!ready || pending}
+					aria-describedby={hint}
 					onChange={(event) => {
 						setDraft(event.target.value);
 						setMood(event.target.value ? "typing" : "idle");
 					}}
+					onKeyDown={(event) => {
+						if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+							event.preventDefault();
+							void submit();
+						}
+					}}
 					placeholder="Ask about Antasena or a technical question…"
-					className="block w-full resize-y rounded-md border border-line bg-surface p-2 text-sm disabled:opacity-60"
+					className="block w-full resize-y rounded-md border border-line bg-surface p-2 text-base disabled:opacity-60 sm:text-sm"
 				/>
+				{attachDataset && datasetId && (
+					<p className="text-xs [overflow-wrap:anywhere]">
+						This question will include metadata of <strong>{datasetId}</strong>.
+					</p>
+				)}
 				<div className="flex flex-wrap items-center gap-3 text-xs">
 					<button
 						type="submit"
@@ -434,15 +581,15 @@ export function AssistantPanel({
 						disabled={pending || !lines.length}
 						onClick={() => {
 							setLines([]);
-							setError("");
+							setFailure(null);
 							setMood("idle");
 						}}
 						className="ml-auto underline disabled:opacity-50"
 					>
 						Clear chat
 					</button>
-					<span className="w-full text-mute">
-						Chat is kept in memory and cleared on close. Enter adds a new line.
+					<span id={hint} className="w-full text-muted">
+						Ctrl+Enter sends. Chat is kept in memory and cleared on close.
 					</span>
 				</div>
 			</form>

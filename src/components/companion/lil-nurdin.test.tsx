@@ -308,7 +308,9 @@ it("attaches a selected ClickHouse dataset only after consent and shows source e
 	view();
 	await open();
 	expect(assistantApi.datasets).not.toHaveBeenCalled();
-	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	fireEvent.click(
+		screen.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }),
+	);
 	await screen.findByRole("option", { name: dataset });
 	fireEvent.change(screen.getByLabelText("ClickHouse dataset"), { target: { value: dataset } });
 	fireEvent.change(screen.getByLabelText("Ask Lil Durin"), {
@@ -334,7 +336,9 @@ it("clears dataset selection when a question detects an expired session", async 
 	vi.mocked(assistantApi.ask).mockRejectedValueOnce(new ApiError(401, "expired"));
 	view();
 	await open();
-	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	fireEvent.click(
+		screen.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }),
+	);
 	const dataset = "facility_silver.federated_pue_weekly";
 	await screen.findByRole("option", { name: dataset });
 	fireEvent.change(screen.getByLabelText("ClickHouse dataset"), { target: { value: dataset } });
@@ -343,8 +347,11 @@ it("clears dataset selection when a question detects an expired session", async 
 	await screen.findByRole("alert");
 	expect(screen.queryByLabelText("ClickHouse dataset")).toBeNull();
 	expect(
-		(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }) as HTMLInputElement)
-			.checked,
+		(
+			screen.getByRole("checkbox", {
+				name: "Share one dataset’s metadata with the AI",
+			}) as HTMLInputElement
+		).checked,
 	).toBe(false);
 	expect(screen.getByRole("log", { name: "Conversation" }).textContent).toBe("");
 });
@@ -354,14 +361,18 @@ it("does not silently send a general question when selected ClickHouse context i
 	vi.mocked(assistantApi.datasets).mockRejectedValue(new ApiError(503, "ClickHouse unavailable"));
 	view();
 	await open();
-	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	fireEvent.click(
+		screen.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }),
+	);
 	await screen.findByText(/ClickHouse metadata could not be loaded/);
 	fireEvent.change(screen.getByLabelText("Ask Lil Durin"), { target: { value: "Question" } });
 	expect(
 		(screen.getByRole("button", { name: "Send question" }) as HTMLButtonElement).disabled,
 	).toBe(true);
 	expect(assistantApi.ask).not.toHaveBeenCalled();
-	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	fireEvent.click(
+		screen.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }),
+	);
 	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
 	await screen.findByText(answer.answer);
 	expect(assistantApi.ask).toHaveBeenCalledWith("Question", [], expect.any(AbortSignal));
@@ -374,7 +385,9 @@ it("shows a real empty dataset state and recovers a failed metadata connection",
 		.mockResolvedValueOnce({ ...choices, datasets: [] });
 	view();
 	await open();
-	fireEvent.click(screen.getByRole("checkbox", { name: "Use ClickHouse metadata" }));
+	fireEvent.click(
+		screen.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }),
+	);
 	fireEvent.click(await screen.findByRole("button", { name: "Retry ClickHouse connection" }));
 	await screen.findByText(/No declared ClickHouse datasets are available in your namespaces/);
 	expect(assistantApi.ask).not.toHaveBeenCalled();
@@ -533,4 +546,100 @@ it("stays still for reduced motion and advances only real frames otherwise", () 
 	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("wave:1");
 	act(() => vi.advanceTimersByTime(180 * 3));
 	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("wave:0");
+});
+
+it("names the provider and model that answered, including a self-hosted Ollama", async () => {
+	vi.mocked(assistantApi.capabilities).mockResolvedValue({
+		...configuration,
+		provider: "ollama",
+		model: "qwen2.5:3b",
+	});
+	vi.mocked(assistantApi.ask).mockResolvedValue({
+		...answer,
+		provider: "ollama",
+		model: "qwen2.5:3b",
+	});
+	view();
+	await open();
+	expect(screen.getByText(/go to the Ollama model server run by the operator/)).toBeTruthy();
+	expect(screen.getAllByText(/Ollama \(self-hosted\) · qwen2\.5:3b/).length).toBeGreaterThan(0);
+	fireEvent.change(screen.getByLabelText("Ask Lil Durin"), { target: { value: "Hi" } });
+	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+	expect(await screen.findByText("Answered by Ollama (self-hosted) · qwen2.5:3b")).toBeTruthy();
+});
+
+it("shows the question while waiting and offers one explicit retry after a 503", async () => {
+	let fail!: (reason: unknown) => void;
+	vi.mocked(assistantApi.ask).mockImplementationOnce(
+		() =>
+			new Promise((_, reject) => {
+				fail = reject;
+			}),
+	);
+	view();
+	await open();
+	fireEvent.change(screen.getByLabelText("Ask Lil Durin"), {
+		target: { value: "Waiting question" },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+	expect(screen.getByText("Waiting question")).toBeTruthy();
+	expect(screen.getByText(/Lil Durin is thinking/)).toBeTruthy();
+	expect((screen.getByLabelText("Ask Lil Durin") as HTMLTextAreaElement).value).toBe("");
+	await act(async () => fail(new ApiError(503, "private upstream")));
+	expect(screen.getByRole("alert").textContent).toMatch(/not answered/);
+	expect(screen.queryByText("private upstream")).toBeNull();
+	expect((screen.getByLabelText("Ask Lil Durin") as HTMLTextAreaElement).value).toBe(
+		"Waiting question",
+	);
+	expect(assistantApi.ask).toHaveBeenCalledTimes(1);
+	fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+	expect(await screen.findByText(answer.answer)).toBeTruthy();
+	expect(assistantApi.ask).toHaveBeenCalledTimes(2);
+	expect(vi.mocked(assistantApi.ask).mock.calls[1][0]).toBe("Waiting question");
+	expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it.each([
+	[429, true],
+	[502, true],
+	[422, false],
+])("offers Try again for HTTP %s only when a retry can help", async (status, offered) => {
+	vi.mocked(assistantApi.ask).mockRejectedValueOnce(new ApiError(status, "raw"));
+	view();
+	await open();
+	fireEvent.change(screen.getByLabelText("Ask Lil Durin"), { target: { value: "Q" } });
+	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+	await screen.findByRole("alert");
+	expect(screen.queryByRole("button", { name: "Try again" }) !== null).toBe(offered);
+	fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+	expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("sends with Ctrl+Enter but keeps Enter for new lines", async () => {
+	view();
+	await open();
+	const box = screen.getByLabelText("Ask Lil Durin");
+	fireEvent.change(box, { target: { value: "Line one" } });
+	fireEvent.keyDown(box, { key: "Enter" });
+	expect(assistantApi.ask).not.toHaveBeenCalled();
+	fireEvent.keyDown(box, { key: "Enter", ctrlKey: true });
+	expect(await screen.findByText(answer.answer)).toBeTruthy();
+	expect(assistantApi.ask).toHaveBeenCalledTimes(1);
+});
+
+it("explains what dataset sharing sends, and where, before the question is sent", async () => {
+	enableDatasets();
+	view();
+	await open();
+	expect(screen.queryByText(/Never shared:/)).toBeNull();
+	fireEvent.click(
+		screen.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }),
+	);
+	expect(screen.getByText(/Never shared:/).parentElement?.textContent).toMatch(/row values/);
+	expect(screen.getByText(/OpenAI, a hosted service outside Antasena\. Changing/)).toBeTruthy();
+	await screen.findByRole("option", { name: dataset });
+	fireEvent.change(screen.getByLabelText("ClickHouse dataset"), { target: { value: dataset } });
+	expect(screen.getByText(/This question will include metadata of/).textContent).toContain(
+		dataset,
+	);
 });
