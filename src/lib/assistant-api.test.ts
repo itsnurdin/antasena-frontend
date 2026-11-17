@@ -167,3 +167,16 @@ it("rejects malformed dataset choices and context rather than claiming a verifie
 		"Unsupported",
 	);
 });
+
+it("labels providers and destinations and decides which failures may be retried", async () => {
+	const { providerDestination, providerLabel, retryable } = await import("./assistant-api");
+	expect(providerLabel("openai", "gpt-4.1-mini")).toBe("OpenAI (hosted) · gpt-4.1-mini");
+	expect(providerLabel("ollama", "qwen2.5:3b")).toBe("Ollama (self-hosted) · qwen2.5:3b");
+	expect(providerLabel("fake", "canned-v1")).toBe("Canned development replies · canned-v1");
+	expect(providerLabel("other", null)).toBe("other");
+	expect(providerDestination("openai")).toMatch(/outside Antasena/);
+	expect(providerDestination("fake")).toMatch(/nothing leaves/);
+	expect(providerDestination("x")).toMatch(/\(x\)/);
+	expect([null, 429, 500, 503].every(retryable)).toBe(true);
+	expect([401, 403, 422].some(retryable)).toBe(false);
+});

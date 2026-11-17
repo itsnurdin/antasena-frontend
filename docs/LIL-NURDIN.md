@@ -43,15 +43,40 @@ The existing one-time authentication refresh happens only on a BFF 401.
 `reduceMotion` under `antasena:lil-nurdin:preferences:v1`. No chat, key or auth token is persisted. Model output is
 rendered as text, not HTML. Unsupported response shapes/execution modes are refused.
 
+## Providers, waiting and errors (2026-11-17)
+
+The BFF chooses the provider (`openai`, self-hosted `ollama`, or the local-only `fake` with
+canned replies); the browser cannot. The panel header and the intro text name it, e.g.
+"Ollama (self-hosted) · qwen2.5:3b", and every answer ends with "Answered by <provider · model>"
+from the reply. The consent text says where questions go (OpenAI outside Antasena, the
+operator's Ollama server, or the canned stub).
+
+While waiting, the question is shown in the transcript as "You · sending", with a typing
+indicator, an elapsed-seconds counter after 3 s and, after 15 s, a note that self-hosted
+models can be slow for the first question. On failure the question goes back into the box;
+503/5xx, 429 and network failures offer **Try again** (one explicit resend, never automatic),
+401/403/422 do not. Ctrl+Enter sends; Enter adds a line. Long answers wrap anywhere and the
+panel scrolls to the start of a new answer. Below 640 px the panel fills the screen, inputs use
+16 px text (no iOS zoom) and the form respects the safe-area inset. The dev proxy timeout is
+190 s (`experimental.proxyTimeout`, used only by the local `/api` rewrites) so a slow local
+model is not cut off by Next's 30 s default.
+
+Local UI development without any model: start the backend launcher with the fake provider
+(backend `docs/local-hosted-chat.md`) and type `#long`, `#slow`, `#error`, `#ratelimit`,
+`#truncated` or `#context` in a question. `e2e/lil-durin-local-chat.spec.ts` drives these at
+1280 px and 390 px (`ANTASENA_LOCAL_CHAT_E2E=fake`) or checks one real Ollama reply
+(`ANTASENA_LOCAL_CHAT_E2E=ollama`), with `ANTASENA_E2E_BASE_URL=http://localhost:<ui port>`.
+
 ## Selected ClickHouse context
 
-Enable **Use ClickHouse metadata** to load the datasets declared in Morax, present in
+Enable **Share one dataset’s metadata with the AI** (under *Dataset context (optional)*) to load the datasets declared in Morax, present in
 ClickHouse and authorized for your `metadata:read` namespaces. The selector calls
 `GET /api/v1/assistant/datasets`; sending a question adds only `dataset_id`, never SQL or
 browser-authored evidence. The backend reads bounded system table/column metadata.
 
-The disclosure precedes selection: table schema and approximate row count will be sent to
-the configured provider. No row values, comments or DDL are sent. Answers show the ClickHouse
+The disclosure precedes selection and lists what is shared (table name, column names and
+types, engine, estimated row count), what is never shared and where it is sent. Once a dataset
+is chosen, a line above **Send question** repeats which dataset the question will include. No row values, comments or DDL are sent. Answers show the ClickHouse
 source, observation timestamp, estimated count (or unavailable), truncation and catalog link.
 Missing, denied or disconnected context fails without silently asking a general question.
 Changing datasets, disabling context, closing chat or losing the session clears conversation;
