@@ -23,3 +23,26 @@ export function devApiRewrites(
 	}
 	return [{ source: "/api/:path*", destination: `${origin}/api/:path*` }];
 }
+
+/** Explicit local standalone build; absent in release images. Never a browser API URL. */
+export function localApiRewrites(proxy: string | undefined) {
+	if (!proxy) return [];
+	const message = "ANTASENA_LOCAL_API_PROXY requires a local HTTP origin";
+	let url: URL;
+	try {
+		url = new URL(proxy);
+	} catch {
+		throw new Error(message);
+	}
+	if (
+		url.protocol !== "http:" ||
+		!["api", "localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+		url.username ||
+		url.password ||
+		url.pathname !== "/" ||
+		url.search ||
+		url.hash
+	)
+		throw new Error(message);
+	return [{ source: "/api/:path*", destination: `${url.origin}/api/:path*` }];
+}

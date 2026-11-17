@@ -148,6 +148,7 @@ export function DraftEditor({
 				<label>
 					Namespace
 					<select
+						aria-label="Namespace"
 						className={inputClass}
 						value={namespace}
 						onChange={(e) => {
@@ -233,6 +234,7 @@ export function DraftEditor({
 					<label className="block">
 						Database folder
 						<select
+							aria-label="Database folder"
 							className={inputClass}
 							value={placement}
 							onChange={(e) => setPlacement(e.target.value)}

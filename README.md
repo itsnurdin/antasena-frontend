@@ -16,6 +16,24 @@ The full local stack (morax specs, ClickHouse, Airflow, backend, this UI) is dri
 
 Then open http://localhost:3000/catalog. See the `antasena-backend` README for the prerequisites (the morax repo cloned beside the app repos) and the other profiles.
 
+Local Compose builds leave `NEXT_PUBLIC_API_URL` empty and explicitly set the build argument
+`ANTASENA_LOCAL_API_PROXY=http://api:8000`. The standalone UI forwards `/api/*` through the
+Compose network, so browser reads and POSTs use one origin. Release builds omit this argument.
+Only loopback hosts and the Compose `api` host are accepted for this local proxy.
+Google is unnecessary for the default read-only local preview; workflow saving and AI chat stay off.
+
+For real local integration checks on Windows:
+
+```powershell
+$env:ANTASENA_E2E_BASE_URL='http://localhost:3000'
+$env:ANTASENA_LOCAL_STACK_E2E='1'
+bun.cmd run test:e2e -- e2e/local-stack.spec.ts
+```
+
+This suite reads real catalog/job data and existing Airflow history, exercises desktop/mobile
+catalog navigation, and checks unavailable-feature messages. It never triggers a pipeline.
+Unit tests use happy-dom in-memory storage, including under Node 26.
+
 ## Run it alone
 
 Needs `antasena-backend` reachable (default `http://localhost:18000`).

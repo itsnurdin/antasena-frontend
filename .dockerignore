@@ -3,6 +3,9 @@ node_modules
 out
 coverage
 .git
+.local
+test-results
+playwright-report
 .gitattributes
 .env
 .env.*
