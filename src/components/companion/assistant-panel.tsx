@@ -12,6 +12,7 @@ import {
 	providerLabel,
 	retryable,
 } from "@/lib/assistant-api";
+import { PauseToggle } from "./pause-toggle";
 import { type PetMood, PetSprite } from "./pet-sprite";
 
 type Line = AssistantTurn & {
@@ -59,6 +60,7 @@ export function AssistantPanel({
 	setMood,
 	mood,
 	paused,
+	motionReduced = false,
 	togglePause,
 }: {
 	close: () => void;
@@ -67,6 +69,7 @@ export function AssistantPanel({
 	setMood: (mood: PetMood) => void;
 	mood: PetMood;
 	paused: boolean;
+	motionReduced?: boolean;
 	togglePause: () => void;
 }) {
 	const heading = useId();
@@ -249,18 +252,11 @@ export function AssistantPanel({
 							: "Your Antasena companion · questions only"}
 					</p>
 				</div>
-				<button
-					type="button"
-					aria-label={
-						paused
-							? "Resume all Lil Durin animations"
-							: "Pause all Lil Durin animations"
-					}
-					onClick={togglePause}
-					className="rounded border border-line px-2 py-1 text-xs"
-				>
-					{paused ? "Play" : "Pause"}
-				</button>
+				<PauseToggle
+					paused={paused}
+					motionReduced={motionReduced}
+					togglePause={togglePause}
+				/>
 				<button
 					type="button"
 					onClick={close}
