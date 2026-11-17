@@ -338,7 +338,7 @@ export function LilNurdinCompanion() {
 							</span>
 						</span>
 					</button>
-					<div className="relative flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-[11px] shadow-sm">
+					<div className="flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-[11px] shadow-sm">
 						<button
 							ref={settingsButton}
 							type="button"
@@ -362,22 +362,22 @@ export function LilNurdinCompanion() {
 						>
 							Hide
 						</button>
-						{settingsOpen && (
-							<PetSettings
-								id={settingsId}
-								preferences={preferences}
-								systemReducedMotion={systemReducedMotion}
-								update={update}
-								resetPosition={() => moveTo(DEFAULT_POSITION)}
-								hide={hide}
-								placement={placement}
-								close={(returnFocus) => {
-									setSettingsOpen(false);
-									if (returnFocus) settingsButton.current?.focus();
-								}}
-							/>
-						)}
 					</div>
+					{settingsOpen && (
+						<PetSettings
+							id={settingsId}
+							preferences={preferences}
+							systemReducedMotion={systemReducedMotion}
+							update={update}
+							resetPosition={() => moveTo(DEFAULT_POSITION)}
+							hide={hide}
+							placement={placement}
+							close={(returnFocus) => {
+								setSettingsOpen(false);
+								if (returnFocus) settingsButton.current?.focus();
+							}}
+						/>
+					)}
 				</div>
 			)}
 			{preferences?.visible && open && panelMode === "local" && (
