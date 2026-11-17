@@ -6,7 +6,12 @@ import { buildSecurityHeaders } from "./src/lib/security-headers";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Bound build workers for development laptops and small CI runners.
-  experimental: { cpus: buildWorkers(process.env.ANTASENA_BUILD_CPUS) },
+  experimental: {
+    cpus: buildWorkers(process.env.ANTASENA_BUILD_CPUS),
+    // Only the local /api rewrites below use this (the release has none): a self-hosted model on a
+    // laptop CPU can answer after Next's 30 s default proxy timeout. The BFF still bounds it.
+    proxyTimeout: 190_000,
+  },
   // Self-contained server bundle (.next/standalone) so the Docker image needs no node_modules.
   output: "standalone",
   // Local development only: forward /api to the backend so the browser stays on one origin.
