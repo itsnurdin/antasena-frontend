@@ -18,7 +18,8 @@ vi.mock("next/navigation", () => ({
 	useSearchParams: () => navigation.params,
 }));
 vi.mock("./lineage-graph", () => ({ LineageGraph: () => <p>Lineage diagram</p> }));
-vi.mock("@/lib/api", () => ({
+vi.mock("@/lib/api", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/lib/api")>()),
 	catalogApi: { table: vi.fn(), list: vi.fn(), lineage: vi.fn() },
 	metadataApi: { dataset: vi.fn() },
 }));
@@ -88,11 +89,8 @@ it("uses actual ontology relationships in ERD", async () => {
 it("keeps original catalog columns available when metadata fails", async () => {
 	vi.mocked(metadataApi.dataset).mockRejectedValue(new Error("offline"));
 	view(<TableDetail id={tableFixture.id} onOpen={vi.fn()} />);
-	expect(
-		await screen.findByText(
-			"Semantic metadata is unavailable. Dataset details remain available.",
-		),
-	).toBeTruthy();
+	expect(await screen.findByText("Semantic metadata unavailable")).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
 	fireEvent.click(screen.getByRole("tab", { name: "Columns" }));
 	expect(screen.getByText("Business key")).toBeTruthy();
 });

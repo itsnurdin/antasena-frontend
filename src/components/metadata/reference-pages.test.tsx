@@ -30,6 +30,7 @@ beforeEach(() => {
 				domain: "proactive",
 				owner: "operations-team",
 				entity: "Incident",
+				entity_id: "proactive.Incident",
 				unit: null,
 				formula: null,
 				synonyms: ["Outage"],
@@ -46,6 +47,9 @@ afterEach(() => {
 it("shows real term definitions and links their referenced datasets", async () => {
 	view(<GlossaryView />);
 	expect(await screen.findByText("A declared operational event")).toBeTruthy();
+	expect(screen.getByRole("link", { name: /^Incident$/ }).getAttribute("href")).toBe(
+		"/ontology?domain=proactive&entity=proactive.Incident",
+	);
 	expect(
 		screen.getByRole("link", { name: "proactive_silver.incident" }).getAttribute("href"),
 	).toContain("/catalog?table=");

@@ -3,13 +3,16 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MetadataNotice, Unavailable } from "@/components/metadata/metadata-notice";
+import {
+	MetadataNotice,
+	MetadataRequestError,
+	Unavailable,
+} from "@/components/metadata/metadata-notice";
 import { Relationships } from "@/components/metadata/relationships";
 import { EntityGraph } from "@/components/ontology/entity-graph";
 import { metadataApi } from "@/lib/api";
-import { type DatasetMetadata, entityHref } from "@/lib/metadata-types";
+import { type DatasetMetadata, entityHref, productHref } from "@/lib/metadata-types";
 import type { CatalogEntry } from "@/lib/types";
-import { Tag } from "./badges";
 
 export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 	const metadata = useQuery({
@@ -48,11 +51,13 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 				<output className="text-muted">Loading semantic metadata…</output>
 			)}
 			{metadata.isError && (
-				<output className="text-muted">
-					Semantic metadata is unavailable. Dataset details remain available.
-				</output>
+				<MetadataRequestError
+					title="Semantic metadata unavailable"
+					error={metadata.error}
+					retry={() => void metadata.refetch()}
+				/>
 			)}
-			{metadata.data && (
+			{!metadata.isError && metadata.data && (
 				<>
 					<MetadataNotice data={metadata.data} />
 					<SemanticOverview data={metadata.data} />
@@ -87,9 +92,13 @@ function SemanticOverview({ data }: { data: DatasetMetadata }) {
 			<dd>
 				{data.products.length
 					? data.products.map((p) => (
-							<Tag key={p.id} tone="accent">
+							<Link
+								key={p.id}
+								href={productHref(p.id)}
+								className="mr-2 text-accent underline"
+							>
 								{p.name}
-							</Tag>
+							</Link>
 						))
 					: "Not declared"}
 			</dd>
@@ -113,6 +122,18 @@ function SemanticOverview({ data }: { data: DatasetMetadata }) {
 					? `${data.contract.version} · ${data.contract.status ?? "status not declared"}`
 					: "Not declared"}
 			</dd>
+			{data.contract && (
+				<>
+					<dt className="text-muted">Contract guarantees</dt>
+					<dd>
+						<ContractValues values={data.contract.guarantees} />
+					</dd>
+					<dt className="text-muted">Contract consumers</dt>
+					<dd>
+						<ContractValues values={data.contract.consumers} />
+					</dd>
+				</>
+			)}
 			<dt className="text-muted">Freshness</dt>
 			<dd>
 				{data.contract?.sla && Object.keys(data.contract.sla).length ? (
@@ -124,6 +145,20 @@ function SemanticOverview({ data }: { data: DatasetMetadata }) {
 				)}
 			</dd>
 		</dl>
+	);
+}
+
+function ContractValues({ values }: { values: unknown[] }) {
+	if (!values.length) return "None declared";
+	const labels = values.map((value) =>
+		typeof value === "string" ? value : JSON.stringify(value),
+	);
+	return (
+		<ul className="list-disc pl-4">
+			{labels.map((label, index) => (
+				<li key={`${index}:${label}`}>{label}</li>
+			))}
+		</ul>
 	);
 }
 
@@ -199,7 +234,20 @@ export function CatalogMetadataTab({
 			{tab === "quality" && data.contract && (
 				<section>
 					<h3>Declared quality configuration</h3>
-					<p className="my-2 text-muted">These are definitions, not measured results.</p>
+					<p className="my-2 text-muted">
+						The contract supplies these definitions. Execution results are unavailable.
+					</p>
+					<h4>Contract guarantees</h4>
+					<ContractValues values={data.contract.guarantees} />
+					<h4 className="mt-3">Declared SLA</h4>
+					{Object.keys(data.contract.sla).length ? (
+						<pre className="overflow-x-auto text-[11px]">
+							{JSON.stringify(data.contract.sla, null, 2)}
+						</pre>
+					) : (
+						<p>None declared</p>
+					)}
+					<h4 className="mt-3">Quality rules</h4>
 					<pre className="overflow-x-auto rounded-md bg-code-bg p-3 text-[11px] text-code-ink">
 						{JSON.stringify(data.contract.quality, null, 2)}
 					</pre>

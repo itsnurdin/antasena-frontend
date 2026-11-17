@@ -2,12 +2,24 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useEffect } from "react";
 import { metadataApi } from "@/lib/api";
+import { productAnchor } from "@/lib/metadata-types";
 import { MetadataNotice, MetadataRequestError, Unavailable } from "./metadata-notice";
 import { DatasetLink } from "./relationships";
 
 export function ProductsView() {
 	const query = useQuery({ queryKey: ["ontology"], queryFn: () => metadataApi.ontology() });
+	useEffect(() => {
+		if (!query.data || query.isError) return;
+		const hash = window.location.hash.slice(1);
+		if (!hash) return;
+		try {
+			document.getElementById(decodeURIComponent(hash))?.scrollIntoView?.();
+		} catch (error) {
+			if (!(error instanceof URIError)) throw error;
+		}
+	}, [query.data, query.isError]);
 	if (query.isPending)
 		return <output className="text-muted">Loading domains and products…</output>;
 	if (query.isError)
@@ -77,16 +89,27 @@ export function ProductsView() {
 								.map((p) => (
 									<article
 										key={p.id}
-										className="rounded-md border border-line p-3"
+										id={productAnchor(p.id)}
+										className="rounded-md border border-line p-3 target:border-accent"
 									>
 										<h3>{p.name}</h3>
+										<p className="text-[11px] text-muted">
+											Owner: {p.owner ?? "not declared"} · Steward:{" "}
+											{p.steward ?? "not declared"}
+										</p>
 										<p className="mt-1 text-muted">
 											{p.description ?? "No description declared."}
 										</p>
 										<div className="my-3 flex flex-col gap-1">
-											{p.tables.map((id) => (
-												<DatasetLink key={id} id={id} />
-											))}
+											{p.tables.length ? (
+												p.tables.map((id) => (
+													<DatasetLink key={id} id={id} />
+												))
+											) : (
+												<p className="text-muted">
+													No verified dataset references available.
+												</p>
+											)}
 										</div>
 										<p className="text-[11px] text-muted">
 											External consumers:{" "}

@@ -2,9 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { catalogApi } from "@/lib/api";
+import { catalogApi, metadataApi } from "@/lib/api";
+import type { DatasetMetadata } from "@/lib/metadata-types";
 import type { CatalogEntry } from "@/lib/types";
+import metadataFixture from "../../../e2e/fixtures/metadata.json";
+import ontologyFixture from "../../../e2e/fixtures/ontology.json";
 import { TableDetail } from "./table-detail";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 vi.mock("@/lib/api", () => ({
 	metadataApi: {
@@ -191,4 +196,29 @@ it("does not infer provenance or physical absence from incomplete service metada
 	expect(screen.queryByText("Recorded system")).toBeNull();
 	fireEvent.click(screen.getByRole("tab", { name: "Drift" }));
 	expect(screen.getByText(/physical table existence has not been verified/)).toBeTruthy();
+});
+
+it("links a dataset product and displays its declared contract terms", async () => {
+	const product = ontologyFixture.products[0];
+	vi.mocked(metadataApi.dataset).mockResolvedValueOnce({
+		...(metadataFixture as unknown as DatasetMetadata),
+		products: [product],
+		contract: {
+			version: "1.0.0",
+			status: null,
+			sla: { freshness_max_hours: 192 },
+			quality: {},
+			guarantees: ["One row per site"],
+			consumers: ["metabase:fixture"],
+		},
+	});
+	renderTable(baseEntry);
+	const link = await screen.findByRole("link", { name: product.name });
+	expect(link.getAttribute("href")).toBe("/products#product-facility_energy");
+	expect(screen.getByText("One row per site")).toBeTruthy();
+	expect(screen.getByText("metabase:fixture")).toBeTruthy();
+	fireEvent.click(screen.getByRole("tab", { name: "Quality" }));
+	expect(await screen.findByRole("heading", { name: "Declared SLA" })).toBeTruthy();
+	expect(screen.getByText("One row per site")).toBeTruthy();
+	expect(screen.getByText(/Execution results are unavailable/)).toBeTruthy();
 });
