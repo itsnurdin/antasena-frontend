@@ -95,6 +95,42 @@ it("opens local help without a session or API request, then keeps AI context sep
 	expect(screen.getByText("Built-in local help")).toBeTruthy();
 });
 
+it("renders all sixteen populated look tiles and stops tracking when paused", () => {
+	const { rerender } = render(<PetSprite lookDirection={0} />);
+	for (let direction = 0; direction < 16; direction++) {
+		rerender(<PetSprite lookDirection={direction} />);
+		const sprite = screen.getByTestId("pet-sprite");
+		expect(sprite.getAttribute("data-frame")).toBe(`look:${direction}`);
+		expect(sprite.style.backgroundPosition).toBe(
+			`${-(direction % 8) * 120}px ${-(9 + Math.floor(direction / 8)) * 130}px`,
+		);
+	}
+	rerender(<PetSprite lookDirection={4} paused />);
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("idle:0");
+	rerender(<PetSprite lookDirection={99} />);
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("idle:0");
+});
+
+it("plays the extra expression row without entering its blank cells", () => {
+	vi.useFakeTimers();
+	render(<PetSprite mood="curious" />);
+	act(() => vi.advanceTimersByTime(900));
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("curious:5");
+	act(() => vi.advanceTimersByTime(180));
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("curious:0");
+});
+
+it("follows mouse direction while idle and clears the pose when focus leaves", async () => {
+	view();
+	await screen.findByRole("button", { name: /Ask Lil Durin\. Drag/ });
+	fireEvent.pointerMove(window, { pointerType: "mouse", clientX: 100, clientY: 100 });
+	await waitFor(() =>
+		expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("look:6"),
+	);
+	fireEvent.blur(window);
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toMatch(/^idle:/);
+});
+
 it("cancels pending AI work and discards conversation when returning to local help", async () => {
 	vi.mocked(assistantApi.ask).mockImplementation(() => new Promise(() => {}));
 	view();

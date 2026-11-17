@@ -7,16 +7,21 @@ export type PetMood =
 	| "wave"
 	| "thinking"
 	| "typing"
+	| "curious"
 	| "happy"
 	| "sad"
 	| "running-left"
 	| "running-right";
 
 // The supplied v2 atlas: 8 x 11, 192 x 208 source pixels. Blank cells are never played.
-const POSES: Record<
-	PetMood,
-	{ row: number; frames: number; frameMs?: number; patch: (number[] | null)[] }
-> = {
+type Pose = {
+	row: number;
+	frames: number;
+	frameMs?: number;
+	patch: (number[] | null)[];
+	column?: number;
+};
+const POSES: Record<PetMood, Pose> = {
 	idle: { row: 0, frames: 7, patch: [[118, 110]] },
 	"running-right": { row: 1, frames: 8, frameMs: 100, patch: [[111, 113]] },
 	"running-left": { row: 2, frames: 8, frameMs: 100, patch: [[62, 113]] },
@@ -59,10 +64,29 @@ const POSES: Record<
 		],
 	},
 	typing: { row: 7, frames: 6, patch: [[116, 116]] },
+	curious: {
+		row: 8,
+		frames: 6,
+		patch: [[118, 110], [118, 110], null, [118, 110], [118, 110], [118, 110]],
+	},
 };
+const LOOKS: Pose[] = Array.from({ length: 16 }, (_, direction) => ({
+	row: 9 + Math.floor(direction / 8),
+	column: direction % 8,
+	frames: 1,
+	patch: [[118, 110]],
+}));
 
 /** Exact original pixels + the exact supplied DCI artwork, positioned on the visible hoodie. */
-export function PetSprite({ mood = "idle", paused = false }: { mood?: PetMood; paused?: boolean }) {
+export function PetSprite({
+	mood = "idle",
+	paused = false,
+	lookDirection,
+}: {
+	mood?: PetMood;
+	paused?: boolean;
+	lookDirection?: number | null;
+}) {
 	const [frame, setFrame] = useState(0);
 	const [still, setStill] = useState(true);
 	useEffect(() => {
@@ -76,7 +100,14 @@ export function PetSprite({ mood = "idle", paused = false }: { mood?: PetMood; p
 			document.removeEventListener("visibilitychange", update);
 		};
 	}, [paused]);
-	const pose = POSES[mood];
+	const looking =
+		!still &&
+		mood === "idle" &&
+		Number.isInteger(lookDirection) &&
+		lookDirection != null &&
+		lookDirection >= 0 &&
+		lookDirection < 16;
+	const pose = looking ? LOOKS[lookDirection] : POSES[mood];
 	useEffect(() => {
 		setFrame(0);
 		if (still) return;
@@ -92,14 +123,14 @@ export function PetSprite({ mood = "idle", paused = false }: { mood?: PetMood; p
 		<span
 			aria-hidden="true"
 			data-testid="pet-sprite"
-			data-frame={`${mood}:${current}`}
+			data-frame={looking ? `look:${lookDirection}` : `${mood}:${current}`}
 			className="pointer-events-none relative block shrink-0"
 			style={{
 				width: 120,
 				height: 130,
 				backgroundImage: 'url("/companions/lil-nurdin/spritesheet.webp")',
 				backgroundSize: "960px 1430px",
-				backgroundPosition: `${-current * 120}px ${-pose.row * 130}px`,
+				backgroundPosition: `${-(pose.column ?? current) * 120}px ${-pose.row * 130}px`,
 			}}
 		>
 			{patch && (

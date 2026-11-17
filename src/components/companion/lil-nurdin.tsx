@@ -57,6 +57,7 @@ export function LilNurdinCompanion() {
 	const [panelMode, setPanelMode] = useState<"local" | "ai">("local");
 	const [mood, setMood] = useState<PetMood>("idle");
 	const [dragMood, setDragMood] = useState<"running-left" | "running-right" | null>(null);
+	const [lookDirection, setLookDirection] = useState<number | null>(null);
 	const pet = useRef<HTMLButtonElement>(null);
 	const toggle = useRef<HTMLButtonElement>(null);
 	const drag = useRef<{
@@ -67,6 +68,41 @@ export function LilNurdinCompanion() {
 		moved: boolean;
 	} | null>(null);
 	const suppressClick = useRef(false);
+	useEffect(() => {
+		setLookDirection(null);
+		if (!preferences?.visible || preferences.paused || open) return;
+		const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		let frame = 0;
+		const reset = () => setLookDirection(null);
+		const follow = (event: PointerEvent) => {
+			if (event.pointerType !== "mouse" || motion.matches || document.hidden || drag.current)
+				return;
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				if (motion.matches || document.hidden) return;
+				const rect = pet.current?.getBoundingClientRect();
+				if (!rect) return;
+				const dx = event.clientX - rect.left - rect.width / 2;
+				const dy = event.clientY - rect.top - rect.height / 2;
+				setLookDirection(
+					Math.hypot(dx, dy) < 28
+						? null
+						: (Math.round(Math.atan2(dx, -dy) / (Math.PI / 8)) + 16) % 16,
+				);
+			});
+		};
+		window.addEventListener("pointermove", follow, { passive: true });
+		window.addEventListener("blur", reset);
+		document.addEventListener("visibilitychange", reset);
+		motion.addEventListener("change", reset);
+		return () => {
+			cancelAnimationFrame(frame);
+			window.removeEventListener("pointermove", follow);
+			window.removeEventListener("blur", reset);
+			document.removeEventListener("visibilitychange", reset);
+			motion.removeEventListener("change", reset);
+		};
+	}, [preferences?.visible, preferences?.paused, open]);
 	useEffect(() => {
 		setPreferences(loadPreferences());
 	}, []);
@@ -227,6 +263,7 @@ export function LilNurdinCompanion() {
 					>
 						<PetSprite
 							mood={dragMood ?? mood}
+							lookDirection={!open && !preferences.paused ? lookDirection : null}
 							paused={preferences.paused || (open && !dragMood)}
 						/>
 					</button>

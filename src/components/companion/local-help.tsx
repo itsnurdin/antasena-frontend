@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useId, useRef } from "react";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { type PetMood, PetSprite } from "./pet-sprite";
 
 const TOPICS = [
 	[
@@ -95,6 +96,12 @@ export function LocalHelpPanel({
 	togglePause: () => void;
 }) {
 	const heading = useId();
+	const [mood, setMood] = useState<PetMood>("wave");
+	useEffect(() => {
+		if (mood === "idle") return;
+		const timer = window.setTimeout(() => setMood("idle"), mood === "wave" ? 720 : 1400);
+		return () => window.clearTimeout(timer);
+	}, [mood]);
 	const panel = useRef<HTMLElement>(null);
 	useEffect(() => {
 		panel.current?.focus();
@@ -115,6 +122,11 @@ export function LocalHelpPanel({
 			className="fixed bottom-4 right-4 z-50 flex max-h-[min(640px,calc(100dvh-2rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-line bg-bg text-left text-ink shadow-2xl"
 		>
 			<header className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-3">
+				<span className="relative h-[52px] w-[48px] shrink-0" aria-hidden="true">
+					<span className="absolute origin-top-left scale-[0.4]">
+						<PetSprite mood={mood} paused={paused} />
+					</span>
+				</span>
 				<div className="mr-auto">
 					<h2 id={heading} className="font-semibold">
 						Lil Durin
@@ -153,13 +165,26 @@ export function LocalHelpPanel({
 				<section aria-label="Local help topics" className="space-y-2">
 					<h3 className="font-semibold">What would you like to understand?</h3>
 					{TOPICS.map(([title, answer]) => (
-						<details key={title} className="rounded border border-line p-3">
+						<details
+							key={title}
+							className="rounded border border-line p-3"
+							onToggle={(event) => {
+								if (event.currentTarget.open) setMood("curious");
+							}}
+						>
 							<summary className="cursor-pointer font-medium">{title}</summary>
 							<p className="mt-2">{answer}</p>
 						</details>
 					))}
 				</section>
-				<nav aria-label="Lil Durin shortcuts" className="flex flex-wrap gap-3">
+				<nav
+					aria-label="Lil Durin shortcuts"
+					className="flex flex-wrap gap-3"
+					onClick={() => setMood("happy")}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") setMood("happy");
+					}}
+				>
 					<Link href="/catalog" className="text-accent underline">
 						Data catalog
 					</Link>
