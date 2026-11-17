@@ -6,6 +6,24 @@ test.beforeEach(async ({ baseURL }) => {
 	expect(baseURL && new URL(baseURL).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
 });
 
+test("workspace pages use real inventory and explain local boundaries", async ({ page }) => {
+	test.setTimeout(120_000);
+	await page.goto("/home");
+	await expect(page.getByRole("heading", { name: "Welcome to Antasena" })).toBeVisible();
+	await page.getByRole("link", { name: /Workspace overview See counts/ }).click();
+	await expect(page.getByText("Datasets", { exact: true })).toBeVisible({ timeout: 60_000 });
+	await expect(page.getByText("Job definitions", { exact: true })).toBeVisible({ timeout: 60_000 });
+	await page.getByRole("checkbox", { name: "Include example definitions" }).check();
+	const catalog = await page.request.get("/api/v1/catalog/tables?include_example=true");
+	const jobs = await page.request.get("/api/v1/jobs?include_example=true");
+	expect(catalog.ok()).toBeTruthy();
+	expect(jobs.ok()).toBeTruthy();
+	await expect(page.getByRole("region", { name: "Catalog summary" }).locator("dd").first()).toHaveText(String((await catalog.json()).length), { timeout: 60_000 });
+	await expect(page.getByRole("region", { name: "Job summary" }).locator("dd").first()).toHaveText(String((await jobs.json()).length), { timeout: 60_000 });
+	await page.goto("/guidelines");
+	await expect(page.getByRole("heading", { name: "Requests are records" })).toBeVisible();
+});
+
 for (const width of [1280, 390]) {
 	test(`real catalog, columns and lineage at ${width}px`, async ({ page }, info) => {
 		test.setTimeout(120_000);

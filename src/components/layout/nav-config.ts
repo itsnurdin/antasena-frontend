@@ -38,8 +38,8 @@ export const NAV_GROUPS: NavGroup[] = [
 	{
 		label: "WORKSPACE",
 		items: [
-			{ label: "Home", href: "/home", icon: Home, ready: false },
-			{ label: "Overview", href: "/overview", icon: LayoutGrid, ready: false },
+			{ label: "Home", href: "/home", icon: Home, ready: true },
+			{ label: "Overview", href: "/overview", icon: LayoutGrid, ready: true },
 		],
 	},
 	{
@@ -93,7 +93,7 @@ export const NAV_GROUPS: NavGroup[] = [
 	{
 		label: "MORE",
 		items: [
-			{ label: "Guidelines", href: "/guidelines", icon: ListChecks, ready: false },
+			{ label: "Guidelines", href: "/guidelines", icon: ListChecks, ready: true },
 			{ label: "Settings", href: "/settings", icon: Settings, ready: false },
 		],
 	},

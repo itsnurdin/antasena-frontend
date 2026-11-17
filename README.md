@@ -76,6 +76,11 @@ The default is EMPTY: the browser calls the same origin (`/api/v1/...`). That is
 
 ## Ontology and enhanced catalog
 
+Workspace navigation includes `/home`, `/overview` and `/guidelines`. Overview reads the
+existing catalog and job APIs, excludes examples by default and preserves each source's
+loading, empty, failure and retry states independently. Counts describe definitions visible
+to the session; they are not quality scores, execution status or access grants.
+
 The catalog now has Overview, Columns, Lineage, ERD (Ontology), Quality, Drift, Governance,
 Usage and Access tabs. Existing search, tier, PII, federated and example filters remain.
 Tabs support arrow keys, Home and End. Ontology nodes are keyboard-selectable buttons;
