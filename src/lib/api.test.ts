@@ -7,6 +7,7 @@ import {
 	normalizeApiUrl,
 	requestCredentials,
 	setUnauthorizedHandler,
+	specsApi,
 } from "./api";
 
 afterEach(() => {
@@ -257,4 +258,30 @@ it("keeps an actionable error for an empty response without status text", async 
 		status: 503,
 		message: "Request failed (HTTP 503)",
 	});
+});
+
+it("reads Morax declarations with GET only and encodes dotted ids", async () => {
+	const calls: [string, RequestInit][] = [];
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async (url: string, init: RequestInit) => {
+			calls.push([url, init]);
+			return new Response("{}", { status: 200 });
+		}),
+	);
+	await specsApi.definitions({ includeExample: false, kind: "view" });
+	await specsApi.definition("a.b");
+	await specsApi.contracts();
+	await specsApi.contract("a.b");
+	await specsApi.quality();
+	await specsApi.privacy();
+	expect(calls.map(([url]) => url)).toEqual([
+		"/api/v1/definitions/tables?kind=view&include_example=false",
+		"/api/v1/definitions/tables/a.b",
+		"/api/v1/governance/contracts",
+		"/api/v1/governance/contracts/a.b",
+		"/api/v1/governance/quality",
+		"/api/v1/governance/privacy",
+	]);
+	expect(calls.every(([, init]) => (init.method ?? "GET") === "GET")).toBe(true);
 });

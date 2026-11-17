@@ -57,7 +57,7 @@ export const NAV_GROUPS: NavGroup[] = [
 			{ label: "Jobs", href: "/jobs", icon: Boxes, ready: true },
 			{ label: "Runs", href: "/runs", icon: PlayCircle, ready: true },
 			{ label: "Create job", href: "/jobs/new", icon: Plus, ready: true },
-			{ label: "Table definitions", href: "/tables", icon: FileText, ready: false },
+			{ label: "Table definitions", href: "/tables", icon: FileText, ready: true },
 			{ label: "Change requests", href: "/changes", icon: GitPullRequest, ready: true },
 		],
 	},
@@ -71,15 +71,15 @@ export const NAV_GROUPS: NavGroup[] = [
 	{
 		label: "GOVERNANCE",
 		items: [
-			{ label: "Data contracts", href: "/contracts", icon: BookOpenCheck, ready: false },
-			{ label: "Data quality", href: "/quality", icon: Activity, ready: false },
+			{ label: "Data contracts", href: "/contracts", icon: BookOpenCheck, ready: true },
+			{ label: "Data quality", href: "/quality", icon: Activity, ready: true },
 			{
 				label: "Propose metadata change",
 				href: "/metadata/change",
 				icon: GitPullRequest,
 				ready: true,
 			},
-			{ label: "Data privacy", href: "/privacy", icon: Lock, ready: false },
+			{ label: "Data privacy", href: "/privacy", icon: Lock, ready: true },
 		],
 	},
 	{
