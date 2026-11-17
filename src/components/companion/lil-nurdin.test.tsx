@@ -646,3 +646,71 @@ it("explains what dataset sharing sends, and where, before the question is sent"
 		dataset,
 	);
 });
+
+it("renders citations, the shared sources and dataset sections, and flags invented numbers", async () => {
+	enableDatasets();
+	vi.mocked(assistantApi.ask).mockResolvedValue({
+		...answer,
+		answer: "Access is decided in the RBAC repository [1]. The table is weekly [2][9].",
+		sources: [
+			{
+				n: 1,
+				kind: "knowledge",
+				key: "changes-and-approvals#how-access-is-decided",
+				title: "Changes, requests and approvals: How access is decided",
+				link: null,
+			},
+			{
+				n: 2,
+				kind: "dataset",
+				key: `${dataset}#declaration`,
+				title: `${dataset}: table definition (Morax)`,
+				link: `/tables/${dataset}`,
+			},
+		],
+		dataset_context: {
+			table_id: dataset,
+			namespace: "operations",
+			observed_at: "2026-11-17T00:00:00+00:00",
+			sections: [
+				{
+					name: "declaration",
+					source: "morax",
+					status: "available",
+					facts: { columns: [{ name: "pue" }, { name: "week_start" }] },
+				},
+				{
+					name: "privacy",
+					source: "morax",
+					status: "available",
+					facts: { classification: "none", column_labels: { pue: ["pii:none"] } },
+				},
+				{ name: "semantics", source: "durin", status: "unavailable", facts: {} },
+			],
+		},
+		context_sha256: "b".repeat(64),
+	});
+	view();
+	await open();
+	fireEvent.click(
+		screen.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }),
+	);
+	await screen.findByRole("option", { name: dataset });
+	fireEvent.change(screen.getByLabelText("ClickHouse dataset"), { target: { value: dataset } });
+	fireEvent.change(screen.getByLabelText("Ask Lil Durin"), { target: { value: "Who decides?" } });
+	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+
+	const citation = await screen.findByRole("link", { name: "[2]" });
+	expect(citation.getAttribute("href")).toBe(`/tables/${dataset}`);
+	expect(screen.getByText("[9] (unverified)")).toBeTruthy();
+	expect(screen.getByText(/What was shared \(2 sources, 2 cited\)/)).toBeTruthy();
+	const list = screen.getByRole("list", { name: "Sources sent with this question" });
+	expect(list.textContent).toContain("How access is decided");
+	const sections = screen.getByRole("list", { name: "Dataset context sections" });
+	expect(sections.textContent).toContain("Table definition: shared · 2 columns");
+	expect(sections.textContent).toContain(
+		"Privacy labels: shared · classification none, 1 labelled columns",
+	);
+	expect(sections.textContent).toContain("Durin semantics: unavailable");
+	expect(screen.getByText(/Context fingerprint/).textContent).toContain("bbbbbbbbbbbbbbbb…");
+});
