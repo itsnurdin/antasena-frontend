@@ -39,8 +39,8 @@ The question remains after a transient provider failure for deliberate retry. A 
 may already have reached the provider and incurred usage. No automatic provider retry occurs.
 The existing one-time authentication refresh happens only on a BFF 401.
 
-`localStorage` contains only `visible`, `paused`, `right`, `bottom` under
-`antasena:lil-nurdin:preferences:v1`. No chat, key or auth token is persisted. Model output is
+`localStorage` contains only `visible`, `paused`, `right`, `bottom`, `size`, `quiet` and
+`reduceMotion` under `antasena:lil-nurdin:preferences:v1`. No chat, key or auth token is persisted. Model output is
 rendered as text, not HTML. Unsupported response shapes/execution modes are refused.
 
 ## Selected ClickHouse context
@@ -182,3 +182,46 @@ tests. Lint, types, coverage and production build passed. All 21 browser checks 
 including directional poses, curious reactions, pause and reduced motion. The original
 sprite atlas SHA-256 is unchanged. The hosted-chat key file was empty at validation time;
 no real paid provider request was made.
+
+## Settings menu and reactions — 2026-11-17
+
+The **Lil Durin ⚙** button under the pet opens a small, non-modal settings dialog built from
+native controls (radio group, checkboxes, buttons):
+
+- **Size**: Small (0.75×), Medium (default) or Large (1.25×). Position is re-clamped so the
+  pet stays on screen.
+- **Quiet mode**: no unsolicited reactions (hover, idle variations, mouse following). Clicks,
+  drags and keyboard moves still get their reactions.
+- **Reduce motion**: manual toggle on top of `prefers-reduced-motion`. When the system asks
+  for reduced motion the box shows checked and disabled. Either source shows still poses
+  and skips all reactions; open panels also receive the still state (their Pause button then
+  only toggles the stored pause flag).
+- **Pause animations**, **Reset position** (same as Home on the pet) and **Hide pet**. A
+  hidden pet comes back through the **Lil Durin** header button, which receives focus.
+
+Focus moves to the selected size on opening; Escape closes and returns focus to the settings
+button; moving focus elsewhere closes it. The dialog flips left/right and above/below so it
+fits at phone width (checked at 390px).
+
+Preferences are validated on load (unknown size, non-boolean flags, non-finite positions and
+non-object JSON fall back to defaults). Every storage read and write is wrapped, so blocked or
+empty storage still gives a working pet with in-memory settings.
+
+The atlas has no unused populated cells (all 7+8+8+4+5+8+6+6+6 pose frames and 16 look tiles
+are already played), so the floating pet reuses existing poses for new reactions:
+curious on mouse hover (8 s cool-down, not for touch), an idle cycle of happy, thinking and
+curious every 30 s, a happy landing after a drag and a short run on left/right arrow moves.
+Hover, idle and mouse following are unsolicited; paused, reduced motion, hidden documents and
+open panels suppress every reaction.
+
+Validation: 235 frontend tests passed with one existing opt-in skip (51 companion tests, 8
+new in `pet-controls.test.tsx`), Biome, types and production build passed. The route-mocked
+`e2e/lil-nurdin-controls.spec.ts` passed at 1280px and 390px against `next start` on a
+local port:
+
+```powershell
+$env:ANTASENA_E2E_BASE_URL='http://127.0.0.1:3022'
+bunx playwright test e2e/lil-nurdin-controls.spec.ts
+```
+
+`assistant-panel.tsx` is unchanged; it still receives `paused`, `mood` and `setMood` only.

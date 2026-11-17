@@ -22,7 +22,8 @@ now supplies a curious reaction in local help. Rows 9 and 10 supply sixteen stat
 directions, selected clockwise from up as the mouse moves while the pet is idle. Touch input,
 open panels, dragging, pause, reduced motion and hidden documents suppress head tracking.
 The local-help header waves on opening, reacts to topic disclosures and briefly celebrates
-shortcut navigation. No blank atlas cells are played and the source images remain unchanged.
+shortcut navigation. The floating pet reuses these poses for hover, idle, drag-landing and
+arrow-key reactions (see `docs/LIL-NURDIN.md`); every populated cell was already in use. No blank atlas cells are played and the source images remain unchanged.
 
 `src/components/companion/pet-sprite.tsx` renders the exact logo as a small white hoodie badge,
 using pose/frame positions in source pixels. It hides the badge for bowed frames where the
