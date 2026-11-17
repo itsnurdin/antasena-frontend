@@ -184,7 +184,7 @@ it("recovers malformed preferences and remembers only companion settings", async
 	expect(screen.queryByTestId("pet-sprite")).toBeNull();
 	expect(
 		Object.keys(JSON.parse(localStorage.getItem("antasena:lil-nurdin:preferences:v1") || "{}")),
-	).toEqual(["visible", "paused", "right", "bottom"]);
+	).toEqual(["visible", "paused", "right", "bottom", "size", "quiet", "reduceMotion"]);
 });
 
 it("moves by dragging without opening chat, then opens on a deliberate click", async () => {
@@ -206,6 +206,9 @@ it("moves by dragging without opening chat, then opens on a deliberate click", a
 	fireEvent.pointerMove(pet, { pointerId: 1, clientX: 80, clientY: 70 });
 	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("running-right:0");
 	fireEvent.pointerUp(pet, { pointerId: 1 });
+	// A deliberate drag ends with a short happy landing, then the normal pose.
+	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("happy:0");
+	act(() => vi.advanceTimersByTime(900));
 	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("idle:0");
 	fireEvent.click(pet);
 	expect(pet.parentElement?.style.right).toBe("40px");

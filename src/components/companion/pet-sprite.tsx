@@ -77,6 +77,12 @@ const LOOKS: Pose[] = Array.from({ length: 16 }, (_, direction) => ({
 	patch: [[118, 110]],
 }));
 
+/** How long one full pass through a pose takes, for one-shot reactions. */
+export function poseDuration(mood: PetMood) {
+	const pose = POSES[mood];
+	return pose.frames * (pose.frameMs ?? 180);
+}
+
 /** Exact original pixels + the exact supplied DCI artwork, positioned on the visible hoodie. */
 export function PetSprite({
 	mood = "idle",
