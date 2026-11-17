@@ -81,6 +81,11 @@ existing catalog and job APIs, excludes examples by default and preserves each s
 loading, empty, failure and retry states independently. Counts describe definitions visible
 to the session; they are not quality scores, execution status or access grants.
 
+`/runs` shows real Airflow history across known jobs the session can read, using the
+backend's bounded `/api/v1/runs` endpoint. Empty filtered windows can still have a Next
+page. New runs can shift offset pagination; at the browsing cap, open a job's own history.
+The existing Airflow feature flag controls availability. The UI never triggers a run.
+
 The catalog now has Overview, Columns, Lineage, ERD (Ontology), Quality, Drift, Governance,
 Usage and Access tabs. Existing search, tier, PII, federated and example filters remain.
 Tabs support arrow keys, Home and End. Ontology nodes are keyboard-selectable buttons;

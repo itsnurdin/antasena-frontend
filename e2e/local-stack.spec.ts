@@ -6,6 +6,15 @@ test.beforeEach(async ({ baseURL }) => {
 	expect(baseURL && new URL(baseURL).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
 });
 
+test("workspace Runs reads real Airflow history without execution controls", async ({ page }) => {
+	test.setTimeout(120_000);
+	await page.goto("/runs");
+	await expect(page.getByRole("heading", { name: "Runs", exact: true })).toBeVisible();
+	await expect(page.getByRole("table", { name: "Workspace runs" })).toBeVisible({ timeout: 60_000 });
+	await expect(page.getByRole("link", { name: "example_gold.summary_widget__daily", exact: true }).first()).toHaveAttribute("href", "/jobs/example_gold.summary_widget__daily");
+	await expect(page.getByRole("main").getByRole("button", { name: /trigger|execute|approve/i })).toHaveCount(0);
+});
+
 test("workspace pages use real inventory and explain local boundaries", async ({ page }) => {
 	test.setTimeout(120_000);
 	await page.goto("/home");

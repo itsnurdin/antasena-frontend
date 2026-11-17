@@ -23,10 +23,16 @@ The existing 16 browser checks passed. The new workspace check initially exceede
 a five-second inventory wait; after switching to API-derived counts and a bounded
 60-second wait, its targeted rerun passed against the real local stack.
 
+Workspace-wide Runs is now implemented at `/runs`, using one bounded backend Airflow
+read per history window, permission filtering, Previous/Next, refresh, unavailable/empty
+states and a browsing-cap notice. Existing job-specific history remains available.
+Validation: 208 frontend tests passed with one existing opt-in skip, including six new
+Runs component cases; lint, types, coverage gates and production compilation passed.
+All 18 browser checks passed, including the real Runs page, workspace inventory and
+desktop/mobile catalog navigation.
+
 ## Remaining gaps
 
-- Workspace-wide Runs requires a bounded execution-history API and pagination; individual
-  job run histories already work. Do not fan out browser requests to every job.
 - Table authoring, stream authoring and contract changes require source schemas, reviewed
   ownership and a proposal/review contract. Morax remains read-only from this application.
 - Quality results, privacy evidence and usage need actual read-only evidence sources.

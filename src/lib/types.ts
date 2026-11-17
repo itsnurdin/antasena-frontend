@@ -144,3 +144,9 @@ export interface JobRunsResponse {
 	runs: JobRun[];
 	count: number;
 }
+
+export interface WorkspaceRunsResponse {
+	runs: (JobRun & { job_id: string })[];
+	next_offset: number | null;
+	truncated: boolean;
+}

@@ -55,7 +55,7 @@ export const NAV_GROUPS: NavGroup[] = [
 		label: "BATCH",
 		items: [
 			{ label: "Jobs", href: "/jobs", icon: Boxes, ready: true },
-			{ label: "Runs", href: "/runs", icon: PlayCircle, ready: false },
+			{ label: "Runs", href: "/runs", icon: PlayCircle, ready: true },
 			{ label: "Create job", href: "/jobs/new", icon: Plus, ready: true },
 			{ label: "Table definitions", href: "/tables", icon: FileText, ready: false },
 			{ label: "Change requests", href: "/changes", icon: GitPullRequest, ready: true },
