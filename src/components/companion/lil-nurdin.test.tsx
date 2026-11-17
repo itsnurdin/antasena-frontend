@@ -7,6 +7,11 @@ import type { Session } from "@/lib/operations-api";
 import { clampPosition, LilNurdinCompanion } from "./lil-nurdin";
 import { PetSprite } from "./pet-sprite";
 
+vi.mock("next/navigation", () => ({
+	usePathname: () => "/catalog",
+	useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("@/lib/assistant-api", async (original) => ({
 	...(await original<typeof import("@/lib/assistant-api")>()),
 	assistantApi: { capabilities: vi.fn(), ask: vi.fn(), datasets: vi.fn() },
@@ -56,6 +61,7 @@ function view() {
 async function open() {
 	fireEvent.click(await screen.findByRole("button", { name: /Ask Lil Durin\. Drag/ }));
 	await screen.findByRole("dialog", { name: "Lil Durin" });
+	fireEvent.click(screen.getByRole("button", { name: "AI chat" }));
 	await waitFor(() =>
 		expect((screen.getByLabelText("Ask Lil Durin") as HTMLTextAreaElement).disabled).toBe(
 			false,
@@ -74,6 +80,35 @@ beforeEach(() => {
 	);
 	vi.mocked(assistantApi.capabilities).mockResolvedValue(configuration);
 	vi.mocked(assistantApi.ask).mockResolvedValue(answer);
+});
+
+it("opens local help without a session or API request, then keeps AI context separate", async () => {
+	const { client } = view();
+	act(() => client.setQueryData(["session"], { ...session, auth_mode: "disabled" }));
+	fireEvent.click(await screen.findByRole("button", { name: /Ask Lil Durin\. Drag/ }));
+	expect(screen.getByText("Built-in local help")).toBeTruthy();
+	expect(assistantApi.capabilities).not.toHaveBeenCalled();
+	expect(assistantApi.ask).not.toHaveBeenCalled();
+	fireEvent.click(screen.getByRole("button", { name: "AI chat" }));
+	expect(screen.getByText(/An active organizational session is required/)).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Local help" }));
+	expect(screen.getByText("Built-in local help")).toBeTruthy();
+});
+
+it("cancels pending AI work and discards conversation when returning to local help", async () => {
+	vi.mocked(assistantApi.ask).mockImplementation(() => new Promise(() => {}));
+	view();
+	await open();
+	fireEvent.change(screen.getByLabelText("Ask Lil Durin"), {
+		target: { value: "Private draft" },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+	const signal = vi.mocked(assistantApi.ask).mock.calls[0][2];
+	fireEvent.click(screen.getByRole("button", { name: "Local help" }));
+	expect(signal.aborted).toBe(true);
+	expect(screen.queryByText("Private draft")).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "AI chat" }));
+	expect((screen.getByLabelText("Ask Lil Durin") as HTMLTextAreaElement).value).toBe("");
 });
 afterEach(() => {
 	cleanup();
@@ -319,6 +354,7 @@ it.each(["disabled", "unconfigured", "auth_required"] as const)(
 		});
 		view();
 		fireEvent.click(await screen.findByRole("button", { name: /Ask Lil Durin\. Drag/ }));
+		fireEvent.click(screen.getByRole("button", { name: "AI chat" }));
 		expect(await screen.findByText("AI is not configured.")).toBeTruthy();
 		expect(
 			(screen.getByRole("button", { name: "Send question" }) as HTMLButtonElement).disabled,
@@ -331,6 +367,7 @@ it("recovers a configuration failure with an explicit retry", async () => {
 	vi.mocked(assistantApi.capabilities).mockRejectedValueOnce(new Error("offline"));
 	view();
 	fireEvent.click(await screen.findByRole("button", { name: /Ask Lil Durin\. Drag/ }));
+	fireEvent.click(screen.getByRole("button", { name: "AI chat" }));
 	fireEvent.click(await screen.findByRole("button", { name: "Retry connection" }));
 	await waitFor(() =>
 		expect((screen.getByLabelText("Ask Lil Durin") as HTMLTextAreaElement).disabled).toBe(

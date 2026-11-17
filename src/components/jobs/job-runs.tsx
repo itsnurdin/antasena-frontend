@@ -45,7 +45,7 @@ export function JobRuns({ jobId }: { jobId: string }) {
 	});
 
 	return (
-		<section className="rounded-md border border-line bg-surface p-5">
+		<section id="execution-history" className="rounded-md border border-line bg-surface p-5">
 			<div className="mb-4 flex items-center justify-between gap-3">
 				<h2 className="text-lg font-semibold text-ink">Execution history</h2>
 				<button

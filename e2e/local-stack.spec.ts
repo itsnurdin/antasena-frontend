@@ -6,6 +6,39 @@ test.beforeEach(async ({ baseURL }) => {
 	expect(baseURL && new URL(baseURL).hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
 });
 
+for (const width of [1280, 390]) {
+	test(`Lil Durin offers local page help without assistant requests at ${width}px`, async ({ page }, info) => {
+		test.setTimeout(120_000);
+		await page.setViewportSize({ width, height: 900 });
+		const assistantRequests: string[] = [];
+		page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/v1/assistant")) assistantRequests.push(request.url()); });
+		const table = "example_gold.summary_widget__daily";
+		await page.goto(`/catalog?table=${table}`);
+		await page.getByRole("button", { name: /^Ask Lil Durin/ }).click();
+		const dialog = page.getByRole("dialog", { name: "Lil Durin" });
+		await expect(dialog).toContainText("Built-in local help");
+		await expect(dialog).toContainText(`Selected dataset: ${table}`);
+		await dialog.getByText("Explain catalog fields", { exact: true }).click();
+		await expect(dialog.getByText(/Drift compares declared/)).toBeVisible();
+		await dialog.getByRole("link", { name: "Inspect these columns" }).click();
+		await expect(page).toHaveURL(/tab=columns/);
+		await expect(page.getByRole("tab", { name: "Columns", exact: true })).toHaveAttribute("aria-selected", "true", { timeout: 60_000 });
+		await page.screenshot({ path: info.outputPath(`local-help-${width}.png`) });
+		await dialog.getByRole("link", { name: "Runs", exact: true }).click();
+		await expect(page).toHaveURL(/\/runs$/);
+		await expect(dialog.getByRole("region", { name: "Help for this page" })).toContainText("Some history windows");
+		await expect(dialog.getByRole("link", { name: "Inspect these columns" })).toHaveCount(0);
+		expect(assistantRequests).toEqual([]);
+		await dialog.getByRole("button", { name: "AI chat", exact: true }).click();
+		await expect(dialog).toContainText("An active organizational session is required.");
+		await expect(dialog.getByRole("button", { name: "Send question", exact: true })).toBeDisabled();
+		await dialog.getByRole("button", { name: "Local help", exact: true }).click();
+		await expect(dialog).toContainText("Built-in local help");
+		await dialog.press("Escape");
+		await expect(dialog).toHaveCount(0);
+	});
+}
+
 test("workspace Runs reads real Airflow history without execution controls", async ({ page }) => {
 	test.setTimeout(120_000);
 	await page.goto("/runs");
@@ -76,6 +109,7 @@ test("local preview serves metadata and explains unavailable workflows and AI", 
 	await expect(page.getByText("Workflow records are disabled by the operator.")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Save record", exact: true })).toBeDisabled();
 	await page.getByRole("button", { name: /^Ask Lil Durin/ }).click();
+	await page.getByRole("button", { name: "AI chat", exact: true }).click();
 	await expect(page.getByRole("dialog", { name: "Lil Durin" })).toContainText("An active organizational session is required.");
 	await expect(page.getByRole("button", { name: "Send question", exact: true })).toBeDisabled();
 });

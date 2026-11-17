@@ -13,6 +13,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 		await expect(page).toHaveURL(/localhost:3002\/catalog/);
 		const pet = page.getByRole("button", { name: /^Ask Lil Durin/ });
 		await pet.click();
+		await page.getByRole("button", { name: "AI chat", exact: true }).click();
 		await page.getByRole("checkbox", { name: "Use ClickHouse metadata" }).check();
 		const dataset = "example_gold.summary_widget__daily";
 		const selector = page.getByLabel("ClickHouse dataset");
@@ -36,6 +37,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 		await expect(selector).toHaveCount(0);
 		await page.getByRole("button", { name: "Close Lil Durin chat" }).click();
 		await pet.click();
+		await page.getByRole("button", { name: "AI chat", exact: true }).click();
 		await expect(page.getByRole("log", { name: "Conversation" })).toBeEmpty();
 		const storage = await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
 		expect(storage).not.toContain(dataset);

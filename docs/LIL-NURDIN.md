@@ -133,3 +133,32 @@ No Docker, build or browser was run on the laptop. P-02 remains OPEN and P-11 re
 
 Steps 1–4 describe the original review; the destination demonstration above adds browser and
 live local ClickHouse checks with fixture identity/model transport.
+
+## Built-in local guide — 2026-11-17
+
+Opening Lil Durin now starts with **Built-in local help** for every session, including
+the unsigned local preview. It provides authored guidance for catalog fields, run states,
+Bronze/Silver/Gold tiers and unconfigured features. Native disclosure controls make the
+topics keyboard-accessible. This mode performs no assistant request or capability check.
+
+Page guidance follows client navigation. A selected catalog URL offers Columns and Lineage
+links; a valid job URL offers an execution-history anchor. Dataset/job identifiers are
+bounded, validated and encoded into internal links. No dataset-to-job mapping is guessed.
+Semantic pages and general workspace pages explain their available navigation and evidence.
+
+**AI chat** is a separate explicit button. Entering it retains the existing session/provider
+requirements and opt-in dataset sharing. Route context, help text and selected URL identifiers
+are never added to its prompt, conversation or dataset consent state. Returning to Local help
+unmounts AI chat, aborts pending work and discards its draft/history. Reopening the pet starts
+in local mode. Only existing position/visibility/pause preferences are stored.
+
+Pause, hide, drag, reduced-motion behavior and Escape/focus return are preserved. Local help
+gets focus on opening, and its content scrolls within the panel on small screens.
+
+The companion regression suite includes 40 tests covering the original AI behavior, local
+guidance, route changes, malformed identifiers, sessionless access and AI cancellation.
+Desktop/mobile browser checks also verify local-help navigation makes no assistant requests.
+The full frontend gate passed 224 tests with one existing opt-in skip, plus lint, types,
+coverage and production compilation. All 20 browser checks passed against the rebuilt
+local stack. No live AI provider was called. Catalog tab deep links now also update an
+already-open dataset detail, and job details provide an execution-history anchor.
