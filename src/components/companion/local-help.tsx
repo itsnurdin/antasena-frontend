@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { PauseToggle } from "./pause-toggle";
 import { type PetMood, PetSprite } from "./pet-sprite";
 
 const TOPICS = [
@@ -88,11 +89,13 @@ export function LocalHelpPanel({
 	close,
 	openAi,
 	paused,
+	motionReduced = false,
 	togglePause,
 }: {
 	close: () => void;
 	openAi: () => void;
 	paused: boolean;
+	motionReduced?: boolean;
 	togglePause: () => void;
 }) {
 	const heading = useId();
@@ -133,18 +136,11 @@ export function LocalHelpPanel({
 					</h2>
 					<p className="text-xs text-muted">Built-in local help</p>
 				</div>
-				<button
-					type="button"
-					onClick={togglePause}
-					aria-label={
-						paused
-							? "Resume all Lil Durin animations"
-							: "Pause all Lil Durin animations"
-					}
-					className="rounded border border-line px-2 py-1 text-xs"
-				>
-					{paused ? "Play" : "Pause"}
-				</button>
+				<PauseToggle
+					paused={paused}
+					motionReduced={motionReduced}
+					togglePause={togglePause}
+				/>
 				<button
 					type="button"
 					onClick={close}

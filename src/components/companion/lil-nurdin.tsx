@@ -388,6 +388,7 @@ export function LilNurdinCompanion() {
 						setMood("wave");
 					}}
 					paused={still}
+					motionReduced={motionReduced}
 					togglePause={() => update({ paused: !preferences.paused })}
 				/>
 			)}
@@ -403,6 +404,7 @@ export function LilNurdinCompanion() {
 					setMood={setMood}
 					mood={mood}
 					paused={still}
+					motionReduced={motionReduced}
 					togglePause={() => update({ paused: !preferences.paused })}
 				/>
 			)}
