@@ -1,47 +1,42 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api";
 import type { Session } from "@/lib/operations-api";
 import { AssistantPanel } from "./assistant-panel";
 import { LocalHelpPanel } from "./local-help";
-import { type PetMood, PetSprite } from "./pet-sprite";
+import {
+	clampPosition,
+	DEFAULT_POSITION,
+	DEFAULT_PREFERENCES,
+	loadPreferences,
+	type Position,
+	type Preferences,
+	SIZE_SCALE,
+	savePreferences,
+} from "./pet-preferences";
+import { PetSettings } from "./pet-settings";
+import { type PetMood, PetSprite, poseDuration } from "./pet-sprite";
 
-const PREF = "antasena:lil-nurdin:preferences:v1";
-type Position = { right: number; bottom: number };
-type Preferences = Position & { visible: boolean; paused: boolean };
-const INITIAL: Preferences = { visible: true, paused: false, right: 20, bottom: 20 };
+export { clampPosition } from "./pet-preferences";
 
-export function clampPosition(position: Position): Position {
-	return {
-		right: Math.max(8, Math.min(position.right, Math.max(8, window.innerWidth - 136))),
-		bottom: Math.max(8, Math.min(position.bottom, Math.max(8, window.innerHeight - 180))),
-	};
-}
+/** Unsolicited idle variation cadence and the cool-down between hover reactions. */
+export const IDLE_REACTION_MS = 30_000;
+export const HOVER_COOLDOWN_MS = 8_000;
+const IDLE_REACTIONS: PetMood[] = ["happy", "thinking", "curious"];
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
-function loadPreferences(): Preferences {
-	try {
-		const saved = JSON.parse(
-			localStorage.getItem(PREF) || "null",
-		) as Partial<Preferences> | null;
-		return {
-			visible: typeof saved?.visible === "boolean" ? saved.visible : true,
-			paused: typeof saved?.paused === "boolean" ? saved.paused : false,
-			...clampPosition({
-				right:
-					typeof saved?.right === "number" && Number.isFinite(saved.right)
-						? saved.right
-						: 20,
-				bottom:
-					typeof saved?.bottom === "number" && Number.isFinite(saved.bottom)
-						? saved.bottom
-						: 20,
-			}),
-		};
-	} catch {
-		return INITIAL;
-	}
+function useSystemReducedMotion() {
+	return useSyncExternalStore(
+		(notify) => {
+			const query = window.matchMedia?.(REDUCED_MOTION);
+			query?.addEventListener?.("change", notify);
+			return () => query?.removeEventListener?.("change", notify);
+		},
+		() => Boolean(window.matchMedia?.(REDUCED_MOTION)?.matches),
+		() => false,
+	);
 }
 
 /** One optional companion in the shell. Only animation/position preferences ever reach storage. */
@@ -52,14 +47,21 @@ export function LilNurdinCompanion() {
 		() => client.getQueryState<Session>(["session"]),
 		() => undefined,
 	);
+	const systemReducedMotion = useSystemReducedMotion();
 	const [preferences, setPreferences] = useState<Preferences | null>(null);
 	const [open, setOpen] = useState(false);
+	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [panelMode, setPanelMode] = useState<"local" | "ai">("local");
 	const [mood, setMood] = useState<PetMood>("idle");
 	const [dragMood, setDragMood] = useState<"running-left" | "running-right" | null>(null);
+	const [reaction, setReaction] = useState<PetMood | null>(null);
 	const [lookDirection, setLookDirection] = useState<number | null>(null);
 	const pet = useRef<HTMLButtonElement>(null);
 	const toggle = useRef<HTMLButtonElement>(null);
+	const settingsButton = useRef<HTMLButtonElement>(null);
+	const settingsId = useId();
+	const reactionTimer = useRef<number | undefined>(undefined);
+	const lastHover = useRef(Number.NEGATIVE_INFINITY);
 	const drag = useRef<{
 		x: number;
 		y: number;
@@ -68,10 +70,38 @@ export function LilNurdinCompanion() {
 		moved: boolean;
 	} | null>(null);
 	const suppressClick = useRef(false);
+
+	const motionReduced = systemReducedMotion || Boolean(preferences?.reduceMotion);
+	const still = Boolean(preferences?.paused) || motionReduced;
+	const scale = SIZE_SCALE[preferences?.size ?? "medium"];
+	/** Reactions nobody asked for: hover, idle variations and mouse following. */
+	const unsolicited = Boolean(preferences?.visible) && !still && !preferences?.quiet && !open;
+
+	const react = useCallback((next: PetMood | null, ms = 0) => {
+		window.clearTimeout(reactionTimer.current);
+		setReaction(next);
+		if (next) reactionTimer.current = window.setTimeout(() => setReaction(null), ms);
+	}, []);
+	useEffect(() => () => window.clearTimeout(reactionTimer.current), []);
+	useEffect(() => {
+		if (still || open || !preferences?.visible) react(null);
+	}, [still, open, preferences?.visible, react]);
+
+	useEffect(() => {
+		if (!unsolicited) return;
+		let index = 0;
+		const timer = window.setInterval(() => {
+			if (document.hidden || drag.current) return;
+			const next = IDLE_REACTIONS[index++ % IDLE_REACTIONS.length];
+			react(next, poseDuration(next));
+		}, IDLE_REACTION_MS);
+		return () => window.clearInterval(timer);
+	}, [unsolicited, react]);
+
 	useEffect(() => {
 		setLookDirection(null);
-		if (!preferences?.visible || preferences.paused || open) return;
-		const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		if (!unsolicited) return;
+		const motion = window.matchMedia(REDUCED_MOTION);
 		let frame = 0;
 		const reset = () => setLookDirection(null);
 		const follow = (event: PointerEvent) => {
@@ -102,24 +132,31 @@ export function LilNurdinCompanion() {
 			document.removeEventListener("visibilitychange", reset);
 			motion.removeEventListener("change", reset);
 		};
-	}, [preferences?.visible, preferences?.paused, open]);
+	}, [unsolicited]);
 	useEffect(() => {
 		setPreferences(loadPreferences());
 	}, []);
 	useEffect(() => {
-		if (!preferences) return;
-		try {
-			localStorage.setItem(PREF, JSON.stringify(preferences));
-		} catch {
-			/* Preference storage is optional. */
-		}
+		if (preferences) savePreferences(preferences);
 	}, [preferences]);
 	useEffect(() => {
 		const resize = () =>
-			setPreferences((old) => (old ? { ...old, ...clampPosition(old) } : old));
+			setPreferences((old) =>
+				old ? { ...old, ...clampPosition(old, SIZE_SCALE[old.size]) } : old,
+			);
 		window.addEventListener("resize", resize);
 		return () => window.removeEventListener("resize", resize);
 	}, []);
+	const update = (change: Partial<Preferences>) =>
+		setPreferences((old) => {
+			if (!old) return old;
+			const next = { ...old, ...change };
+			return { ...next, ...clampPosition(next, SIZE_SCALE[next.size]) };
+		});
+	const moveTo = (position: Position) =>
+		setPreferences((old) =>
+			old ? { ...old, ...clampPosition(position, SIZE_SCALE[old.size]) } : old,
+		);
 	const sessionAllowed = Boolean(
 		session?.data && !session.error && session.data.auth_mode !== "disabled",
 	);
@@ -129,7 +166,26 @@ export function LilNurdinCompanion() {
 		setMood("idle");
 		(pet.current || toggle.current)?.focus();
 	};
+	const hide = () => {
+		setOpen(false);
+		setSettingsOpen(false);
+		setMood("idle");
+		setDragMood(null);
+		drag.current = null;
+		update({ visible: false });
+		toggle.current?.focus();
+	};
 	const expired = session?.error instanceof ApiError && [401, 403].includes(session.error.status);
+	const placement = {
+		horizontal:
+			preferences && preferences.right + 60 * scale < window.innerWidth / 2
+				? ("right" as const)
+				: ("left" as const),
+		vertical:
+			preferences && preferences.bottom + 130 * scale + 360 > window.innerHeight
+				? ("below" as const)
+				: ("above" as const),
+	};
 	return (
 		<>
 			<button
@@ -140,9 +196,13 @@ export function LilNurdinCompanion() {
 				aria-pressed={preferences?.visible ?? false}
 				onClick={() => {
 					setOpen(false);
+					setSettingsOpen(false);
 					setDragMood(null);
 					drag.current = null;
-					setPreferences((old) => ({ ...(old || INITIAL), visible: !old?.visible }));
+					setPreferences((old) => ({
+						...(old || DEFAULT_PREFERENCES),
+						visible: !old?.visible,
+					}));
 				}}
 				className="shrink-0 rounded-md border border-line bg-surface px-2 py-1 text-xs"
 			>
@@ -150,8 +210,14 @@ export function LilNurdinCompanion() {
 			</button>
 			{preferences?.visible && (
 				<div
-					className="fixed z-40 flex w-[120px] flex-col items-center text-ink"
-					style={{ right: preferences.right, bottom: preferences.bottom }}
+					data-testid="pet-container"
+					data-size={preferences.size}
+					className="fixed z-40 flex flex-col items-center text-ink"
+					style={{
+						right: preferences.right,
+						bottom: preferences.bottom,
+						minWidth: Math.round(120 * scale),
+					}}
 				>
 					<button
 						ref={pet}
@@ -164,9 +230,19 @@ export function LilNurdinCompanion() {
 								suppressClick.current = false;
 								return;
 							}
+							react(null);
+							setSettingsOpen(false);
 							setOpen((old) => !old);
 							setPanelMode("local");
 							setMood("wave");
+						}}
+						onPointerEnter={(event) => {
+							if (event.pointerType !== "mouse" || !unsolicited || drag.current)
+								return;
+							const now = Date.now();
+							if (now - lastHover.current < HOVER_COOLDOWN_MS) return;
+							lastHover.current = now;
+							react("curious", poseDuration("curious"));
 						}}
 						onPointerDown={(event) => {
 							if (event.button !== 0) return;
@@ -196,28 +272,20 @@ export function LilNurdinCompanion() {
 											? "running-right"
 											: (previous ?? "running-right"),
 								);
-								setPreferences((old) =>
-									old
-										? {
-												...old,
-												...clampPosition({
-													right:
-														current.position.right -
-														(event.clientX - current.x),
-													bottom:
-														current.position.bottom -
-														(event.clientY - current.y),
-												}),
-											}
-										: old,
-								);
+								moveTo({
+									right: current.position.right - (event.clientX - current.x),
+									bottom: current.position.bottom - (event.clientY - current.y),
+								});
 							}
 							current.lastX = event.clientX;
 						}}
 						onPointerUp={(event) => {
-							suppressClick.current = drag.current?.moved || false;
+							const moved = drag.current?.moved || false;
+							suppressClick.current = moved;
 							drag.current = null;
 							setDragMood(null);
+							// Landing after a deliberate drag is a solicited reaction.
+							if (moved && !still && !open) react("happy", poseDuration("happy"));
 							if (event.currentTarget.hasPointerCapture(event.pointerId))
 								event.currentTarget.releasePointerCapture(event.pointerId);
 						}}
@@ -241,47 +309,74 @@ export function LilNurdinCompanion() {
 							};
 							if (event.key === "Home") {
 								event.preventDefault();
-								setPreferences((old) =>
-									old ? { ...old, ...clampPosition(INITIAL) } : old,
-								);
+								moveTo(DEFAULT_POSITION);
 							} else if (delta[event.key]) {
 								event.preventDefault();
 								const step = delta[event.key];
-								setPreferences((old) =>
-									old
-										? {
-												...old,
-												...clampPosition({
-													right: old.right + step.right,
-													bottom: old.bottom + step.bottom,
-												}),
-											}
-										: old,
-								);
+								moveTo({
+									right: preferences.right + step.right,
+									bottom: preferences.bottom + step.bottom,
+								});
+								if (!still && !open && step.right !== 0)
+									react(step.right > 0 ? "running-left" : "running-right", 400);
 							}
 						}}
 					>
-						<PetSprite
-							mood={dragMood ?? mood}
-							lookDirection={!open && !preferences.paused ? lookDirection : null}
-							paused={preferences.paused || (open && !dragMood)}
-						/>
+						<span
+							className="relative block"
+							style={{ width: 120 * scale, height: 130 * scale }}
+						>
+							<span
+								className="absolute top-0 left-0 block origin-top-left"
+								style={{ transform: scale === 1 ? undefined : `scale(${scale})` }}
+							>
+								<PetSprite
+									mood={dragMood ?? (open ? mood : (reaction ?? mood))}
+									lookDirection={unsolicited ? lookDirection : null}
+									paused={still || (open && !dragMood)}
+								/>
+							</span>
+						</span>
 					</button>
-					<div className="flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-[11px] shadow-sm">
-						<span>Lil Durin</span>
+					<div className="relative flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-[11px] shadow-sm">
+						<button
+							ref={settingsButton}
+							type="button"
+							data-pet-settings-toggle="true"
+							aria-label="Lil Durin settings"
+							aria-expanded={settingsOpen}
+							aria-controls={settingsOpen ? settingsId : undefined}
+							className="rounded px-1"
+							onClick={() => {
+								if (!settingsOpen) setOpen(false);
+								setSettingsOpen((old) => !old);
+							}}
+						>
+							Lil Durin <span aria-hidden="true">⚙</span>
+						</button>
 						<button
 							type="button"
 							aria-label="Hide Lil Durin companion"
 							className="rounded px-1 underline"
-							onClick={() => {
-								setOpen(false);
-								setMood("idle");
-								setPreferences((old) => (old ? { ...old, visible: false } : old));
-								toggle.current?.focus();
-							}}
+							onClick={hide}
 						>
 							Hide
 						</button>
+						{settingsOpen && (
+							<PetSettings
+								id={settingsId}
+								preferences={preferences}
+								systemReducedMotion={systemReducedMotion}
+								update={update}
+								resetPosition={() => moveTo(DEFAULT_POSITION)}
+								hide={hide}
+								placement={placement}
+								close={(returnFocus) => {
+									setSettingsOpen(false);
+									if (returnFocus) settingsButton.current?.focus();
+								}}
+							/>
+						)}
 					</div>
 				</div>
 			)}
@@ -292,10 +387,8 @@ export function LilNurdinCompanion() {
 						setPanelMode("ai");
 						setMood("wave");
 					}}
-					paused={preferences.paused}
-					togglePause={() =>
-						setPreferences((old) => (old ? { ...old, paused: !old.paused } : old))
-					}
+					paused={still}
+					togglePause={() => update({ paused: !preferences.paused })}
 				/>
 			)}
 			{preferences?.visible && open && panelMode === "ai" && (
@@ -309,10 +402,8 @@ export function LilNurdinCompanion() {
 					sessionAllowed={sessionAllowed}
 					setMood={setMood}
 					mood={mood}
-					paused={preferences.paused}
-					togglePause={() =>
-						setPreferences((old) => (old ? { ...old, paused: !old.paused } : old))
-					}
+					paused={still}
+					togglePause={() => update({ paused: !preferences.paused })}
 				/>
 			)}
 		</>
