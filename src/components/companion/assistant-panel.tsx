@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
 	type AssistantSource,
+	AssistantStreamError,
 	type AssistantTurn,
 	assistantApi,
 	conversationContext,
@@ -42,6 +43,8 @@ const SUGGESTIONS = [
 const SLOW_AFTER = 15;
 
 export function errorMessage(error: unknown): string {
+	if (error instanceof AssistantStreamError)
+		return "The answer was interrupted and has been discarded. Nothing partial is kept. You can ask again.";
 	if (error instanceof ApiError) {
 		if (error.status === 401)
 			return "Your session expired. Sign in again before asking a question.";
@@ -96,6 +99,8 @@ export function AssistantPanel({
 	const [lines, setLines] = useState<Line[]>([]);
 	// The question being answered: shown in the transcript and restored to the box on failure.
 	const [asking, setAsking] = useState<string | null>(null);
+	// Provisional streamed text. Never part of the transcript; dropped unless the stream completes.
+	const [streamed, setStreamed] = useState("");
 	const [elapsed, setElapsed] = useState(0);
 	const [failure, setFailure] = useState<Failure | null>(null);
 	const [sessionLost, setSessionLost] = useState(false);
@@ -176,6 +181,7 @@ export function AssistantPanel({
 		request.current = null;
 		if (asking !== null) setDraft(asking);
 		setAsking(null);
+		setStreamed("");
 		setMood("idle");
 		setFailure({
 			message: "Stopped waiting. The provider may already have received the question.",
@@ -191,6 +197,7 @@ export function AssistantPanel({
 		setAsking(message);
 		setDraft("");
 		setFailure(null);
+		setStreamed("");
 		setMood("thinking");
 		try {
 			const args: [string, AssistantTurn[], AbortSignal] = [
@@ -198,9 +205,19 @@ export function AssistantPanel({
 				conversationContext(lines),
 				controller.signal,
 			];
-			const reply = attachDataset
-				? await assistantApi.ask(...args, datasetId)
-				: await assistantApi.ask(...args);
+			const reply =
+				status.data?.stream === true
+					? await assistantApi.askStream(
+							...args,
+							attachDataset ? datasetId : undefined,
+							(piece) => {
+								if (request.current === controller)
+									setStreamed((old) => old + piece);
+							},
+						)
+					: attachDataset
+						? await assistantApi.ask(...args, datasetId)
+						: await assistantApi.ask(...args);
 			if (controller.signal.aborted || request.current !== controller) return;
 			if (!reply.answer || reply.execution !== "disabled")
 				throw new Error("Unsupported response");
@@ -218,6 +235,7 @@ export function AssistantPanel({
 				provider: reply.provider,
 				model: reply.model,
 			};
+			setStreamed("");
 			setLines((previous) => [...previous, question, answer].slice(-20));
 			setMood("happy");
 		} catch (error) {
@@ -250,6 +268,7 @@ export function AssistantPanel({
 			if (request.current === controller) {
 				request.current = null;
 				setAsking(null);
+				setStreamed("");
 			}
 		}
 	};
@@ -435,6 +454,14 @@ export function AssistantPanel({
 						<p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{asking}</p>
 					</div>
 				)}
+				{pending && streamed && (
+					<div className="mr-2 rounded-lg border border-dashed border-line p-3">
+						<p className="mb-1 text-xs font-semibold">
+							Lil Nurdin · receiving, not final
+						</p>
+						<p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{streamed}</p>
+					</div>
+				)}
 				{pending && (
 					<output className="flex items-center gap-2 text-xs text-muted">
 						<span className="flex gap-1" aria-hidden="true">
@@ -447,7 +474,8 @@ export function AssistantPanel({
 							))}
 						</span>
 						<span>
-							Lil Nurdin is thinking…{elapsed >= 3 ? ` ${elapsed} s` : ""}
+							Lil Nurdin is {streamed ? "answering" : "thinking"}…
+							{elapsed >= 3 ? ` ${elapsed} s` : ""}
 							{elapsed >= SLOW_AFTER &&
 								" Still working: self-hosted models can take a minute, especially for the first question."}
 						</span>
