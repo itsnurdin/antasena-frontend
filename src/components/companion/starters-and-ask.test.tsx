@@ -83,9 +83,9 @@ it("offers starter questions that only fill the box and never send", async () =>
 	await openChat();
 	const group = screen.getByRole("group", { name: "Try asking" });
 	expect(group).toBeTruthy();
-	fireEvent.click(screen.getByRole("button", { name: "How is a table change approved?" }));
+	fireEvent.click(screen.getByRole("button", { name: "How is lineage built?" }));
 	expect((screen.getByLabelText("Ask Lil Nurdin") as HTMLTextAreaElement).value).toBe(
-		"How is a table change approved?",
+		"How is lineage built?",
 	);
 	expect(assistantApi.ask).not.toHaveBeenCalled();
 	expect(screen.queryByRole("group", { name: "Try asking" })).toBeNull(); // gone once typing
@@ -115,4 +115,14 @@ it("requestAsk reports not handled when there is no usable session or the pet is
 	});
 	expect(handled).toBe(false);
 	expect(screen.queryByRole("dialog", { name: "Lil Nurdin" })).toBeNull();
+});
+
+it("says why when the table asked about cannot be shared, instead of leaving Send disabled", async () => {
+	view();
+	act(() => {
+		requestAsk("facility_silver.not_in_the_list");
+	});
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	expect(screen.getByRole("alert").textContent).toMatch(/not available for sharing/);
+	expect(assistantApi.ask).not.toHaveBeenCalled();
 });
