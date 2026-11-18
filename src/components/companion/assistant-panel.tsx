@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
@@ -18,7 +19,7 @@ import { AnswerFeedback } from "./answer-feedback";
 import { AnswerText, SharedContext } from "./context-panel";
 import { PauseToggle } from "./pause-toggle";
 import { type PetMood, PetSprite } from "./pet-sprite";
-import { GENERAL_STARTERS, TABLE_STARTERS } from "./starter-questions";
+import { startersFor, TABLE_STARTERS } from "./starter-questions";
 
 type Line = AssistantTurn & {
 	id: number;
@@ -84,6 +85,7 @@ export function AssistantPanel({
 	/** Set by "Ask Lil Nurdin about this table": choose this table; nothing is sent. */
 	preset?: { datasetId: string; nonce: number } | null;
 }) {
+	const pathname = usePathname();
 	const heading = useId();
 	const field = useId();
 	const hint = useId();
@@ -566,6 +568,17 @@ export function AssistantPanel({
 												</option>
 											))}
 										</select>
+										{datasetId &&
+											!datasets.data.datasets.some(
+												(item) => item.id === datasetId,
+											) && (
+												<p role="alert" className="text-bad">
+													The table {datasetId} is not available for
+													sharing with Lil Nurdin: it may be undeclared,
+													outside your namespaces, or not in ClickHouse.
+													Choose another table.
+												</p>
+											)}
 										{datasets.data.truncated && (
 											<p>Showing the first 500 declared datasets.</p>
 										)}
@@ -583,7 +596,7 @@ export function AssistantPanel({
 						<legend className="mb-1 text-muted">Try asking</legend>
 						{(attachDataset && datasetId && contextReady
 							? TABLE_STARTERS
-							: GENERAL_STARTERS
+							: startersFor(pathname)
 						).map((question) => (
 							<button
 								key={question}
