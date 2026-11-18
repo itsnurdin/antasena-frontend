@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { operationsApi, type Session } from "@/lib/operations-api";
 import { describePermission } from "@/lib/permissions";
+import { FeedbackSummary } from "./feedback-summary";
 
 function useSession() {
 	return useQuery({ queryKey: ["session"], queryFn: operationsApi.session, retry: false });
@@ -138,6 +139,7 @@ export function ProfilePage() {
 						<dd>{session.data.workflows_enabled ? "enabled" : "disabled"}</dd>
 					</dl>
 					<PermissionsView session={session.data} />
+					{session.data.permissions?.includes("audit:read") ? <FeedbackSummary /> : null}
 					<p className="text-sm text-muted">
 						Antasena stores no personal settings or notification preferences. Sign out
 						from the bar at the top of the page.
