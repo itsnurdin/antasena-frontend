@@ -4,14 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import {
+	type AssistantSource,
 	type AssistantTurn,
 	assistantApi,
 	conversationContext,
+	type DatasetBrief,
 	type DatasetContext,
 	providerDestination,
 	providerLabel,
 	retryable,
 } from "@/lib/assistant-api";
+import { AnswerText, SharedContext } from "./context-panel";
 import { PauseToggle } from "./pause-toggle";
 import { type PetMood, PetSprite } from "./pet-sprite";
 
@@ -19,6 +22,9 @@ type Line = AssistantTurn & {
 	id: number;
 	truncated?: boolean;
 	context?: DatasetContext | null;
+	brief?: DatasetBrief | null;
+	sources?: AssistantSource[];
+	sha256?: string | null;
 	provider?: string;
 	model?: string;
 };
@@ -187,6 +193,9 @@ export function AssistantPanel({
 				content: reply.answer,
 				truncated: reply.truncated,
 				context: reply.context,
+				brief: reply.dataset_context ?? null,
+				sources: reply.sources ?? [],
+				sha256: reply.context_sha256 ?? null,
 				provider: reply.provider,
 				model: reply.model,
 			};
@@ -350,9 +359,13 @@ export function AssistantPanel({
 							<p className="mb-1 text-xs font-semibold">
 								{line.role === "user" ? "You" : "Lil Durin"}
 							</p>
-							<p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-								{line.content}
-							</p>
+							{line.role === "assistant" ? (
+								<AnswerText answer={line.content} sources={line.sources} />
+							) : (
+								<p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+									{line.content}
+								</p>
+							)}
 							{line.context && (
 								<p className="mt-2 text-xs text-muted [overflow-wrap:anywhere]">
 									ClickHouse metadata:{" "}
@@ -377,6 +390,14 @@ export function AssistantPanel({
 								<p className="mt-1 text-xs text-muted">
 									The answer reached its length limit.
 								</p>
+							)}
+							{line.role === "assistant" && (
+								<SharedContext
+									sources={line.sources}
+									brief={line.brief}
+									sha256={line.sha256}
+									answer={line.content}
+								/>
 							)}
 							{line.role === "assistant" && line.provider && (
 								<p className="mt-2 text-[11px] text-muted">
@@ -465,12 +486,16 @@ export function AssistantPanel({
 							<>
 								<div className="rounded bg-surface p-2">
 									<p>
-										<strong>Shared:</strong> table name, column names and types,
-										engine, estimated row count.
+										<strong>Shared:</strong> the dataset’s declared Morax
+										metadata (description, owner, columns, contract, declared
+										quality rules, lineage in your namespaces, privacy labels),
+										Durin semantics when available, and ClickHouse engine,
+										column types and estimated row count.
 									</p>
 									<p>
 										<strong>Never shared:</strong> row values, query results,
-										SQL execution.
+										SQL execution, PII rationale, reader roles, policies,
+										contact details.
 									</p>
 									<p>
 										<strong>Sent to:</strong> {providerDestination(provider)}.
