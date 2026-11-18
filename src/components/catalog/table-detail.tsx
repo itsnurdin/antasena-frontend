@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
+import { AskLilNurdin } from "./ask-lil-nurdin";
 import { DriftTag, Tag, TierTag, UndeclaredTag } from "./badges";
 import { LineageGraph } from "./lineage-graph";
 import { CatalogMetadataTab, OverviewTab } from "./metadata-tabs";
@@ -260,6 +261,7 @@ export function TableDetail({
 			<header className="flex flex-col gap-1 border-b border-line px-4 py-3">
 				<h2 className="break-all font-mono text-[15px]">{entry.id}</h2>
 				<p className="text-muted">{entry.description || "No description in the spec."}</p>
+				<AskLilNurdin id={entry.id} />
 				<div className="flex flex-wrap gap-1.5 pt-1">
 					<TierTag tier={entry.tier} />
 					<Tag tone="info">{entry.kind.replace("_", " ")}</Tag>

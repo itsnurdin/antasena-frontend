@@ -697,7 +697,9 @@ it("renders citations, the shared sources and dataset sections, and flags invent
 	);
 	await screen.findByRole("option", { name: dataset });
 	fireEvent.change(screen.getByLabelText("ClickHouse dataset"), { target: { value: dataset } });
-	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), { target: { value: "Who decides?" } });
+	fireEvent.change(screen.getByLabelText("Ask Lil Nurdin"), {
+		target: { value: "Who decides?" },
+	});
 	fireEvent.click(screen.getByRole("button", { name: "Send question" }));
 
 	const citation = await screen.findByRole("link", { name: "[2]" });
