@@ -16,10 +16,10 @@ export function AskLilNurdin({ id }: { id: string }) {
 				Ask Lil Nurdin about this table
 			</button>
 			{unavailable ? (
-				<p role="status" className="mt-1 text-xs text-muted">
+				<output className="mt-1 block text-xs text-muted">
 					Lil Nurdin chat is not available right now. Sign in, and show Lil Nurdin with
 					the button in the top bar if it is hidden.
-				</p>
+				</output>
 			) : null}
 		</div>
 	);
