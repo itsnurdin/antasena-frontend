@@ -21,6 +21,7 @@ import { AnswerText, SharedContext } from "./context-panel";
 import { PauseToggle } from "./pause-toggle";
 import { type PetMood, PetSprite } from "./pet-sprite";
 import { startersFor, TABLE_STARTERS } from "./starter-questions";
+import type { PetWork } from "./work-bubble";
 
 type Line = AssistantTurn & {
 	id: number;
@@ -76,6 +77,7 @@ export function AssistantPanel({
 	motionReduced = false,
 	togglePause,
 	preset,
+	onWork,
 }: {
 	close: () => void;
 	localHelp: () => void;
@@ -87,6 +89,8 @@ export function AssistantPanel({
 	togglePause: () => void;
 	/** Set by "Ask Lil Nurdin about this table": choose this table; nothing is sent. */
 	preset?: { datasetId: string; nonce: number } | null;
+	/** Reports the phase of the current question for the bubble over the pet; null when idle. */
+	onWork?: (work: PetWork | null) => void;
 }) {
 	const pathname = usePathname();
 	const heading = useId();
@@ -101,6 +105,7 @@ export function AssistantPanel({
 	const [asking, setAsking] = useState<string | null>(null);
 	// Provisional streamed text. Never part of the transcript; dropped unless the stream completes.
 	const [streamed, setStreamed] = useState("");
+	const [outcome, setOutcome] = useState<"done" | "failed" | null>(null);
 	const [elapsed, setElapsed] = useState(0);
 	const [failure, setFailure] = useState<Failure | null>(null);
 	const [sessionLost, setSessionLost] = useState(false);
@@ -198,6 +203,7 @@ export function AssistantPanel({
 		setDraft("");
 		setFailure(null);
 		setStreamed("");
+		setOutcome(null);
 		setMood("thinking");
 		try {
 			const args: [string, AssistantTurn[], AbortSignal] = [
@@ -237,6 +243,7 @@ export function AssistantPanel({
 			};
 			setStreamed("");
 			setLines((previous) => [...previous, question, answer].slice(-20));
+			setOutcome("done");
 			setMood("happy");
 		} catch (error) {
 			if (controller.signal.aborted || request.current !== controller) return;
@@ -264,6 +271,7 @@ export function AssistantPanel({
 				);
 			}
 			setMood("sad");
+			setOutcome("failed");
 		} finally {
 			if (request.current === controller) {
 				request.current = null;
@@ -272,6 +280,23 @@ export function AssistantPanel({
 			}
 		}
 	};
+	const stopRef = useRef(cancel);
+	stopRef.current = cancel;
+	const phase: PetWork["phase"] | null = pending
+		? streamed
+			? "answering"
+			: "thinking"
+		: outcome;
+	useEffect(() => {
+		if (!onWork) return;
+		onWork(phase ? { phase, elapsed, stop: () => stopRef.current() } : null);
+	}, [onWork, phase, elapsed]);
+	useEffect(() => () => onWork?.(null), [onWork]);
+	useEffect(() => {
+		if (!outcome) return;
+		const timer = setTimeout(() => setOutcome(null), 3000);
+		return () => clearTimeout(timer);
+	}, [outcome]);
 	const lastAssistant = lines.findLastIndex((line) => line.role === "assistant");
 	return (
 		<section
