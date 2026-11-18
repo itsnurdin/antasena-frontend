@@ -60,6 +60,27 @@ for (const viewport of [
 	});
 }
 
+test("knowledge question: citation and the What-was-shared panel through the real BFF", async ({
+	page,
+	baseURL,
+}, info) => {
+	test.skip(mode !== "fake" || !baseURL?.startsWith("http://localhost:"), "fake only");
+	test.setTimeout(90_000);
+	await openChat(page, baseURL);
+	await ask(page, "Who decides whether I get access to a dataset?");
+	const log = page.getByRole("log", { name: "Conversation" });
+	// The fake provider cites [1] whenever reference material was attached by the BFF.
+	await expect(log.getByText(/reference material was attached/)).toBeVisible({ timeout: 15_000 });
+	await expect(log.getByTitle(/How access is decided/).first()).toBeVisible();
+	const shared = log.getByText(/^What was shared \(\d+ sources, 1 cited\)/);
+	await expect(shared).toBeVisible();
+	await shared.click();
+	const list = page.getByRole("list", { name: "Sources sent with this question" });
+	await expect(list).toContainText("How access is decided");
+	await expect(log.getByText(/Context fingerprint/)).toBeVisible();
+	await page.screenshot({ path: info.outputPath("knowledge-citation.png") });
+});
+
 test("one real self-hosted Ollama reply", async ({ page, baseURL }) => {
 	test.skip(mode !== "ollama" || !baseURL?.startsWith("http://localhost:"), "ollama only");
 	test.setTimeout(240_000);

@@ -8,6 +8,8 @@ export interface AssistantCapabilities {
 	message: string;
 	execution: "disabled";
 	clickhouse_context?: boolean;
+	knowledge?: boolean;
+	citations?: boolean;
 }
 
 export interface AssistantTurn {
@@ -23,6 +25,90 @@ export interface AssistantReply {
 	truncated: boolean;
 	execution: "disabled";
 	context?: DatasetContext | null;
+	/** The declared context layer of the selected dataset (2026-11-17). */
+	dataset_context?: DatasetBrief | null;
+	/** Numbered citations: exactly what was sent with the question. */
+	sources?: AssistantSource[];
+	/** SHA-256 of the exact reference text the model received; also in the audit log. */
+	context_sha256?: string | null;
+}
+
+export interface AssistantSource {
+	n: number;
+	kind: "knowledge" | "glossary" | "dataset";
+	key: string;
+	title: string;
+	link: string | null;
+}
+
+export interface BriefSection {
+	name:
+		| "declaration"
+		| "privacy"
+		| "contract"
+		| "quality"
+		| "lineage"
+		| "semantics"
+		| "clickhouse";
+	source: "morax" | "durin" | "clickhouse";
+	status: "available" | "unavailable" | "not_declared";
+	note?: string | null;
+	facts: Record<string, unknown>;
+}
+
+export interface DatasetBrief {
+	table_id: string;
+	namespace: string;
+	observed_at: string;
+	sections: BriefSection[];
+}
+
+const SOURCE_KINDS = new Set(["knowledge", "glossary", "dataset"]);
+const SECTION_STATUS = new Set(["available", "unavailable", "not_declared"]);
+
+/** Only same-origin app paths are rendered as links: never `//host`, a scheme, or backslashes. */
+export function safeAppLink(link: unknown): string | null {
+	if (typeof link !== "string" || link.length > 500) return null;
+	if (!link.startsWith("/") || link.startsWith("//") || link.includes("\\")) return null;
+	return link;
+}
+
+function validSources(value: unknown): value is AssistantSource[] {
+	return (
+		Array.isArray(value) &&
+		value.length <= 50 &&
+		value.every(
+			(item, index) =>
+				item &&
+				typeof item === "object" &&
+				item.n === index + 1 &&
+				SOURCE_KINDS.has(item.kind) &&
+				typeof item.key === "string" &&
+				typeof item.title === "string" &&
+				item.title.length <= 300 &&
+				(item.link === null || safeAppLink(item.link) !== null),
+		)
+	);
+}
+
+function validBrief(value: unknown): value is DatasetBrief {
+	if (!value || typeof value !== "object") return false;
+	const brief = value as DatasetBrief;
+	return (
+		typeof brief.table_id === "string" &&
+		typeof brief.namespace === "string" &&
+		typeof brief.observed_at === "string" &&
+		Array.isArray(brief.sections) &&
+		brief.sections.length <= 10 &&
+		brief.sections.every(
+			(section) =>
+				section &&
+				typeof section.name === "string" &&
+				SECTION_STATUS.has(section.status) &&
+				typeof section.facts === "object" &&
+				section.facts !== null,
+		)
+	);
 }
 
 export interface DatasetContext {
@@ -137,7 +223,13 @@ export const assistantApi = {
 			typeof body.request_id !== "string" ||
 			typeof body.truncated !== "boolean" ||
 			(body.context != null && !validContext(body.context)) ||
-			(datasetId && body.context?.table_id !== datasetId)
+			(datasetId && body.context?.table_id !== datasetId) ||
+			(body.sources !== undefined && !validSources(body.sources)) ||
+			(body.dataset_context != null && !validBrief(body.dataset_context)) ||
+			(body.dataset_context != null && body.dataset_context.table_id !== datasetId) ||
+			(body.context_sha256 != null &&
+				(typeof body.context_sha256 !== "string" ||
+					!/^[0-9a-f]{64}$/.test(body.context_sha256)))
 		) {
 			throw new Error("Unsupported assistant response");
 		}
