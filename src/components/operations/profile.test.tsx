@@ -1,0 +1,95 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api";
+import { operationsApi, type Session } from "@/lib/operations-api";
+import { PolicyPage, ProfilePage } from "./profile";
+
+vi.mock("@/lib/operations-api", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/lib/operations-api")>()),
+	operationsApi: { session: vi.fn() },
+}));
+
+const session: Session = {
+	person_id: "alice",
+	email: "alice@example.test",
+	display_name: "Alice Example",
+	permissions: ["metadata:read", "jobs:read", "job:submit", "billing:admin"],
+	namespaces: ["operations", "business"],
+	access_expires_at: Date.UTC(2026, 10, 18, 9, 30) / 1000,
+	auth_mode: "oidc",
+	workflows_enabled: true,
+};
+
+function show(ui: React.ReactNode) {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+	return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+beforeEach(() => {
+	vi.mocked(operationsApi.session).mockResolvedValue(session);
+});
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+});
+
+it("shows who you are, how you signed in and when the access token ends", async () => {
+	show(<ProfilePage />);
+	expect(await screen.findByRole("heading", { name: "Profile & session" })).toBeTruthy();
+	expect(await screen.findByText("Alice Example")).toBeTruthy();
+	expect(screen.getByText("alice@example.test")).toBeTruthy();
+	expect(screen.getByText("Organizational sign-in (OIDC)")).toBeTruthy();
+	expect(screen.getByText("enabled")).toBeTruthy(); // record-only workflows
+	const expires = screen.getByText(/2026-11-18/);
+	expect(expires.textContent).toContain("refreshed automatically");
+});
+
+it("explains each permission in words and flags one it cannot explain", async () => {
+	show(<ProfilePage />);
+	const table = await screen.findByRole("table", { name: "Your permissions" });
+	const rows = within(table).getAllByRole("row").slice(1);
+	expect(rows).toHaveLength(4);
+	expect(within(table).getByText("metadata:read")).toBeTruthy();
+	expect(within(table).getByText(/Read the catalog/)).toBeTruthy();
+	expect(within(table).getByText("Not documented in this version of Antasena.")).toBeTruthy();
+	expect(screen.getByRole("list", { name: "Your namespaces" }).textContent).toContain(
+		"operations",
+	);
+	expect(screen.getByRole("note").textContent).toMatch(/application policy only/i);
+});
+
+it("says plainly that preferences and notifications do not exist", async () => {
+	show(<ProfilePage />);
+	expect(
+		await screen.findByText(/stores no personal settings or notification preferences/),
+	).toBeTruthy();
+});
+
+it("labels the isolated preview identity and shows no expiry for it", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue({
+		...session,
+		auth_mode: "disabled",
+		access_expires_at: null,
+		permissions: [],
+		namespaces: [],
+	});
+	show(<ProfilePage />);
+	expect(await screen.findByText("Isolated development preview (no sign-in)")).toBeTruthy();
+	expect(screen.getByText("No expiry (preview identity)")).toBeTruthy();
+	expect(screen.getByText("No permissions are granted to this identity.")).toBeTruthy();
+	expect(screen.getByText("No namespaces are granted to this identity.")).toBeTruthy();
+});
+
+it("reports an unavailable policy as an error, never as an empty grant", async () => {
+	vi.mocked(operationsApi.session).mockRejectedValue(new ApiError(503, "down"));
+	show(<ProfilePage />);
+	expect((await screen.findByRole("alert")).textContent).toContain("Session unavailable");
+	expect(screen.queryByText("No permissions are granted to this identity.")).toBeNull();
+});
+
+it("uses the same readable view on Roles & permissions instead of a JSON dump", async () => {
+	show(<PolicyPage />);
+	expect(await screen.findByRole("table", { name: "Your permissions" })).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "My roles & permissions" })).toBeTruthy();
+	expect(document.querySelector("pre")).toBeNull();
+});

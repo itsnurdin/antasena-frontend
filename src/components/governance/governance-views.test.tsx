@@ -81,7 +81,7 @@ afterEach(() => {
 	vi.resetAllMocks();
 });
 
-it("enables the read-only pages and keeps streams and settings disabled", () => {
+it("enables the read-only pages and keeps streams disabled", () => {
 	const ready = Object.fromEntries(
 		NAV_GROUPS.flatMap((group) => group.items).map((item) => [item.href, item.ready]),
 	);
@@ -91,7 +91,9 @@ it("enables the read-only pages and keeps streams and settings disabled", () => 
 	expect(ready["/privacy"]).toBe(true);
 	expect(ready["/streams"]).toBe(false);
 	expect(ready["/streams/new"]).toBe(false);
-	expect(ready["/settings"]).toBe(false);
+	// Settings is the read-only Profile & session page (U36); it saves nothing, because the BFF
+	// stores no per-user settings. Streams stay disabled: Morax declares no stream spec.
+	expect(ready["/settings"]).toBe(true);
 });
 
 it("lists definitions, links details and filters by kind", async () => {
