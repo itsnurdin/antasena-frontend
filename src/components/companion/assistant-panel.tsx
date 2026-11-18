@@ -14,6 +14,7 @@ import {
 	providerLabel,
 	retryable,
 } from "@/lib/assistant-api";
+import { AnswerFeedback } from "./answer-feedback";
 import { AnswerText, SharedContext } from "./context-panel";
 import { PauseToggle } from "./pause-toggle";
 import { type PetMood, PetSprite } from "./pet-sprite";
@@ -21,6 +22,7 @@ import { GENERAL_STARTERS, TABLE_STARTERS } from "./starter-questions";
 
 type Line = AssistantTurn & {
 	id: number;
+	requestId?: string;
 	truncated?: boolean;
 	context?: DatasetContext | null;
 	brief?: DatasetBrief | null;
@@ -205,6 +207,7 @@ export function AssistantPanel({
 				id: nextId.current++,
 				role: "assistant",
 				content: reply.answer,
+				requestId: reply.request_id,
 				truncated: reply.truncated,
 				context: reply.context,
 				brief: reply.dataset_context ?? null,
@@ -412,6 +415,9 @@ export function AssistantPanel({
 									sha256={line.sha256}
 									answer={line.content}
 								/>
+							)}
+							{line.role === "assistant" && line.requestId && (
+								<AnswerFeedback requestId={line.requestId} />
 							)}
 							{line.role === "assistant" && line.provider && (
 								<p className="mt-2 text-[11px] text-muted">
