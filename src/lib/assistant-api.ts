@@ -10,6 +10,8 @@ export interface AssistantCapabilities {
 	clickhouse_context?: boolean;
 	knowledge?: boolean;
 	citations?: boolean;
+	/** The BFF can stream answers (server-sent events). Off unless the operator enables it. */
+	stream?: boolean;
 }
 
 export interface AssistantTurn {
@@ -152,6 +154,117 @@ function validContext(value: unknown): value is DatasetContext {
 	);
 }
 
+function checkedReply(body: AssistantReply | null, datasetId?: string): AssistantReply {
+	if (
+		!body ||
+		body.execution !== "disabled" ||
+		typeof body.answer !== "string" ||
+		!body.answer.trim() ||
+		body.answer.length > 24_000 ||
+		typeof body.provider !== "string" ||
+		typeof body.model !== "string" ||
+		typeof body.request_id !== "string" ||
+		typeof body.truncated !== "boolean" ||
+		(body.context != null && !validContext(body.context)) ||
+		(datasetId && body.context?.table_id !== datasetId) ||
+		(body.sources !== undefined && !validSources(body.sources)) ||
+		(body.dataset_context != null && !validBrief(body.dataset_context)) ||
+		(body.dataset_context != null && body.dataset_context.table_id !== datasetId) ||
+		(body.context_sha256 != null &&
+			(typeof body.context_sha256 !== "string" ||
+				!/^[0-9a-f]{64}$/.test(body.context_sha256)))
+	) {
+		throw new Error("Unsupported assistant response");
+	}
+	return body as AssistantReply;
+}
+
+/** A streamed answer that did not finish. `code` is a fixed BFF code, never provider text. */
+export class AssistantStreamError extends Error {
+	constructor(readonly code: string) {
+		super(code);
+		this.name = "AssistantStreamError";
+	}
+}
+
+const MAX_STREAMED_CHARS = 24_000;
+const MAX_STREAM_BUFFER = 600_000;
+
+function parseEvent(block: string): { event: string; data: unknown } | null {
+	let event = "message";
+	const data: string[] = [];
+	for (const line of block.split("\n")) {
+		if (line.startsWith("event:")) event = line.slice(6).trim();
+		else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+	}
+	if (!data.length) return null;
+	try {
+		return { event, data: JSON.parse(data.join("\n")) };
+	} catch {
+		throw new AssistantStreamError("stream_invalid");
+	}
+}
+
+/**
+ * Same request as `ask`, answered as server-sent events. `onDelta` receives provisional text; only
+ * the final `done` reply (validated exactly like a normal one) counts. Anything else ends in an
+ * AssistantStreamError and the caller must discard what it showed.
+ */
+async function askStream(
+	message: string,
+	history: AssistantTurn[],
+	signal: AbortSignal,
+	datasetId: string | undefined,
+	onDelta: (text: string) => void,
+): Promise<AssistantReply> {
+	const response = await apiRequest("/api/v1/assistant/messages/stream", {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({
+			message,
+			history,
+			...(datasetId ? { dataset_id: datasetId } : {}),
+		}),
+		signal,
+	});
+	if (!response.body) throw new AssistantStreamError("stream_unavailable");
+	const reader = response.body.getReader();
+	const decoder = new TextDecoder();
+	let buffer = "";
+	let characters = 0;
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			buffer += decoder.decode(value, { stream: true });
+			if (buffer.length > MAX_STREAM_BUFFER) throw new AssistantStreamError("stream_invalid");
+			for (let end = buffer.indexOf("\n\n"); end !== -1; end = buffer.indexOf("\n\n")) {
+				const parsed = parseEvent(buffer.slice(0, end));
+				buffer = buffer.slice(end + 2);
+				if (!parsed) continue;
+				const data = parsed.data as { text?: unknown; code?: unknown };
+				if (parsed.event === "delta") {
+					if (typeof data?.text !== "string")
+						throw new AssistantStreamError("stream_invalid");
+					characters += data.text.length;
+					if (characters > MAX_STREAMED_CHARS)
+						throw new AssistantStreamError("stream_invalid");
+					onDelta(data.text);
+				} else if (parsed.event === "done") {
+					return checkedReply(parsed.data as AssistantReply | null, datasetId);
+				} else if (parsed.event === "error") {
+					const code =
+						typeof data?.code === "string" ? data.code.slice(0, 64) : "stream_error";
+					throw new AssistantStreamError(code);
+				}
+			}
+		}
+		throw new AssistantStreamError("stream_ended");
+	} finally {
+		void reader.cancel().catch(() => undefined);
+	}
+}
+
 /** Explicit chat plus an optional table ID. Evidence is built and authorized by the BFF. */
 export type AssistantFeedbackReason = "wrong" | "unclear" | "unsafe" | "other";
 
@@ -249,29 +362,9 @@ export const assistantApi = {
 			signal,
 		});
 		const body = (await response.json()) as AssistantReply | null;
-		if (
-			!body ||
-			body.execution !== "disabled" ||
-			typeof body.answer !== "string" ||
-			!body.answer.trim() ||
-			body.answer.length > 24_000 ||
-			typeof body.provider !== "string" ||
-			typeof body.model !== "string" ||
-			typeof body.request_id !== "string" ||
-			typeof body.truncated !== "boolean" ||
-			(body.context != null && !validContext(body.context)) ||
-			(datasetId && body.context?.table_id !== datasetId) ||
-			(body.sources !== undefined && !validSources(body.sources)) ||
-			(body.dataset_context != null && !validBrief(body.dataset_context)) ||
-			(body.dataset_context != null && body.dataset_context.table_id !== datasetId) ||
-			(body.context_sha256 != null &&
-				(typeof body.context_sha256 !== "string" ||
-					!/^[0-9a-f]{64}$/.test(body.context_sha256)))
-		) {
-			throw new Error("Unsupported assistant response");
-		}
-		return body;
+		return checkedReply(body, datasetId);
 	},
+	askStream: askStream,
 };
 
 /** Bound context independently of the displayed transcript. Match the BFF's 24k/10-turn cap. */
