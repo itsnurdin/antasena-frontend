@@ -5,6 +5,20 @@ import { ApiError } from "@/lib/api";
 import { operationsApi, type Session } from "@/lib/operations-api";
 import { PolicyPage, ProfilePage } from "./profile";
 
+vi.mock("@/lib/assistant-api", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/lib/assistant-api")>()),
+	assistantApi: {
+		feedbackSummary: vi.fn().mockResolvedValue({
+			total: 0,
+			up: 0,
+			down: 0,
+			by_reason: {},
+			by_provider: {},
+			window: "w",
+		}),
+	},
+}));
+
 vi.mock("@/lib/operations-api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/operations-api")>()),
 	operationsApi: { session: vi.fn() },
@@ -92,4 +106,17 @@ it("uses the same readable view on Roles & permissions instead of a JSON dump", 
 	expect(await screen.findByRole("table", { name: "Your permissions" })).toBeTruthy();
 	expect(screen.getByRole("heading", { name: "My roles & permissions" })).toBeTruthy();
 	expect(document.querySelector("pre")).toBeNull();
+});
+
+it("shows the answer-rating summary only to people who hold audit:read", async () => {
+	show(<ProfilePage />);
+	await screen.findByText("Alice Example");
+	expect(screen.queryByRole("heading", { name: "Lil Nurdin answer ratings" })).toBeNull();
+	cleanup();
+	vi.mocked(operationsApi.session).mockResolvedValue({
+		...session,
+		permissions: [...session.permissions, "audit:read"],
+	});
+	show(<ProfilePage />);
+	expect(await screen.findByRole("heading", { name: "Lil Nurdin answer ratings" })).toBeTruthy();
 });
