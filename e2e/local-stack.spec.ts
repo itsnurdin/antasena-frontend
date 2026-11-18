@@ -8,7 +8,7 @@ test.beforeEach(async ({ baseURL }) => {
 
 test("pet uses directional looks and expression sprites while honoring motion controls", async ({ page }, info) => {
 	await page.goto("/home");
-	const pet = page.getByRole("button", { name: /^Ask Lil Durin/ });
+	const pet = page.getByRole("button", { name: /^Ask Lil Nurdin/ });
 	await expect(pet).toBeVisible();
 	const box = await pet.boundingBox();
 	if (!box) throw new Error("Pet is not positioned");
@@ -18,32 +18,32 @@ test("pet uses directional looks and expression sprites while honoring motion co
 	await page.mouse.move(box.x - 70, box.y + box.height / 2);
 	await expect(sprite).toHaveAttribute("data-frame", "look:12");
 	await pet.click();
-	const dialog = page.getByRole("dialog", { name: "Lil Durin" });
+	const dialog = page.getByRole("dialog", { name: "Lil Nurdin" });
 	await dialog.getByText("Explain catalog fields", { exact: true }).click();
 	await expect(dialog.getByTestId("pet-sprite")).toHaveAttribute("data-frame", /^curious:/);
 	await page.screenshot({ path: info.outputPath("curious-local-help.png") });
-	await dialog.getByRole("button", { name: "Pause all Lil Durin animations" }).click();
-	await dialog.getByRole("button", { name: "Close Lil Durin chat" }).click();
+	await dialog.getByRole("button", { name: "Pause all Lil Nurdin animations" }).click();
+	await dialog.getByRole("button", { name: "Close Lil Nurdin chat" }).click();
 	await page.mouse.move(box.x - 80, box.y + box.height / 2);
 	await expect(sprite).toHaveAttribute("data-frame", "idle:0");
 	await pet.click();
-	await dialog.getByRole("button", { name: "Resume all Lil Durin animations" }).click();
-	await dialog.getByRole("button", { name: "Close Lil Durin chat" }).click();
+	await dialog.getByRole("button", { name: "Resume all Lil Nurdin animations" }).click();
+	await dialog.getByRole("button", { name: "Close Lil Nurdin chat" }).click();
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.mouse.move(box.x + box.width / 2, box.y - 80);
 	await expect(sprite).toHaveAttribute("data-frame", "idle:0");
 });
 
 for (const width of [1280, 390]) {
-	test(`Lil Durin offers local page help without assistant requests at ${width}px`, async ({ page }, info) => {
+	test(`Lil Nurdin offers local page help without assistant requests at ${width}px`, async ({ page }, info) => {
 		test.setTimeout(120_000);
 		await page.setViewportSize({ width, height: 900 });
 		const assistantRequests: string[] = [];
 		page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/v1/assistant")) assistantRequests.push(request.url()); });
 		const table = "example_gold.summary_widget__daily";
 		await page.goto(`/catalog?table=${table}`);
-		await page.getByRole("button", { name: /^Ask Lil Durin/ }).click();
-		const dialog = page.getByRole("dialog", { name: "Lil Durin" });
+		await page.getByRole("button", { name: /^Ask Lil Nurdin/ }).click();
+		const dialog = page.getByRole("dialog", { name: "Lil Nurdin" });
 		await expect(dialog).toContainText("Built-in local help");
 		await expect(dialog).toContainText(`Selected dataset: ${table}`);
 		await dialog.getByText("Explain catalog fields", { exact: true }).click();
@@ -136,8 +136,8 @@ test("local preview serves metadata and explains unavailable workflows and AI", 
 	await page.goto("/jobs/new");
 	await expect(page.getByText("Workflow records are disabled by the operator.")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Save record", exact: true })).toBeDisabled();
-	await page.getByRole("button", { name: /^Ask Lil Durin/ }).click();
+	await page.getByRole("button", { name: /^Ask Lil Nurdin/ }).click();
 	await page.getByRole("button", { name: "AI chat", exact: true }).click();
-	await expect(page.getByRole("dialog", { name: "Lil Durin" })).toContainText("An active organizational session is required.");
+	await expect(page.getByRole("dialog", { name: "Lil Nurdin" })).toContainText("An active organizational session is required.");
 	await expect(page.getByRole("button", { name: "Send question", exact: true })).toBeDisabled();
 });

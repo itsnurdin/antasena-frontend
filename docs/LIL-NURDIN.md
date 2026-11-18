@@ -1,11 +1,11 @@
-# Lil Durin companion
+# Lil Nurdin companion
 
-The optional hamster appears in the authenticated Antasena shell. Click **Lil Durin** in the
+The optional hamster appears in the authenticated Antasena shell. Click **Lil Nurdin** in the
 header to hide/show him. Click the hamster to ask a question. Drag to move him; keyboard arrows
 move him and Home resets his position. Pause stops animation; reduced-motion preferences and
 hidden tabs also stop it. The companion remains usable when AI is disabled/unconfigured.
 
-Lil Durin uses the original transparent 8×11 sprite atlas from the user-provided hamster ZIP
+Lil Nurdin uses the original transparent 8×11 sprite atlas from the user-provided hamster ZIP
 and the exact supplied DCI logo as a pose-positioned hoodie patch. No remote font, image,
 animation library or CDN is added. Source checksums and frame geometry are in
 [the artwork README](../public/companions/lil-nurdin/README.md).
@@ -63,7 +63,7 @@ model is not cut off by Next's 30 s default.
 
 Local UI development without any model: start the backend launcher with the fake provider
 (backend `docs/local-hosted-chat.md`) and type `#long`, `#slow`, `#error`, `#ratelimit`,
-`#truncated` or `#context` in a question. `e2e/lil-durin-local-chat.spec.ts` drives these at
+`#truncated` or `#context` in a question. `e2e/lil-nurdin-local-chat.spec.ts` drives these at
 1280 px and 390 px (`ANTASENA_LOCAL_CHAT_E2E=fake`) or checks one real Ollama reply
 (`ANTASENA_LOCAL_CHAT_E2E=ollama`), with `ANTASENA_E2E_BASE_URL=http://localhost:<ui port>`.
 
@@ -149,7 +149,7 @@ No Docker, build or browser was run on the laptop. P-02 remains OPEN and P-11 re
 
 ## Suggested review
 
-1. Open an authenticated Antasena page and move/pause/hide/show Lil Durin. Verify the DCI patch.
+1. Open an authenticated Antasena page and move/pause/hide/show Lil Nurdin. Verify the DCI patch.
 2. Open chat. Disabled/unconfigured/preview sessions explain why chat cannot send questions.
 3. On an isolated test transport, ask about workflow records, then ask a follow-up. Check that
    both answers are plain text and that only `role`/`content` conversation fields reach the BFF.
@@ -161,7 +161,7 @@ live local ClickHouse checks with fixture identity/model transport.
 
 ## Built-in local guide — 2026-11-17
 
-Opening Lil Durin now starts with **Built-in local help** for every session, including
+Opening Lil Nurdin now starts with **Built-in local help** for every session, including
 the unsigned local preview. It provides authored guidance for catalog fields, run states,
 Bronze/Silver/Gold tiers and unconfigured features. Native disclosure controls make the
 topics keyboard-accessible. This mode performs no assistant request or capability check.
@@ -210,7 +210,7 @@ no real paid provider request was made.
 
 ## Settings menu and reactions — 2026-11-17
 
-The **Lil Durin ⚙** button under the pet opens a small, non-modal settings dialog built from
+The **Lil Nurdin ⚙** button under the pet opens a small, non-modal settings dialog built from
 native controls (radio group, checkboxes, buttons):
 
 - **Size**: Small (0.75×), Medium (default) or Large (1.25×). Position is re-clamped so the
@@ -222,7 +222,7 @@ native controls (radio group, checkboxes, buttons):
   and skips all reactions; open panels also receive the still state (their Pause button then
   only toggles the stored pause flag).
 - **Pause animations**, **Reset position** (same as Home on the pet) and **Hide pet**. A
-  hidden pet comes back through the **Lil Durin** header button, which receives focus.
+  hidden pet comes back through the **Lil Nurdin** header button, which receives focus.
 
 Focus moves to the selected size on opening; Escape closes and returns focus to the settings
 button; moving focus elsewhere closes it. The dialog flips left/right and above/below so it
