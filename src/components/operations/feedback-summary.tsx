@@ -20,6 +20,11 @@ export function FeedbackSummary() {
 	return (
 		<section className="space-y-2">
 			<h2 className="text-lg font-semibold">Lil Nurdin answer ratings</h2>
+			{query.data?.questions ? (
+				<p className="text-sm">
+					{`${query.data.questions.answered} questions answered: ${query.data.questions.with_sources} with reference sources, ${query.data.questions.without_sources} answered by the model alone (no reviewed source matched), ${query.data.questions.failed} failed.`}
+				</p>
+			) : null}
 			{query.isPending ? (
 				<output className="text-muted">Loading ratings…</output>
 			) : query.isError ? (
