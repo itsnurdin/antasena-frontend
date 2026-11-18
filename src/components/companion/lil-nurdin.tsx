@@ -191,8 +191,8 @@ export function LilNurdinCompanion() {
 			<button
 				ref={toggle}
 				type="button"
-				title="Show or hide Lil Durin"
-				aria-label={preferences?.visible ? "Hide Lil Durin" : "Show Lil Durin"}
+				title="Show or hide Lil Nurdin"
+				aria-label={preferences?.visible ? "Hide Lil Nurdin" : "Show Lil Nurdin"}
 				aria-pressed={preferences?.visible ?? false}
 				onClick={() => {
 					setOpen(false);
@@ -206,7 +206,7 @@ export function LilNurdinCompanion() {
 				}}
 				className="shrink-0 rounded-md border border-line bg-surface px-2 py-1 text-xs"
 			>
-				Lil Durin
+				Lil Nurdin
 			</button>
 			{preferences?.visible && (
 				<div
@@ -222,7 +222,7 @@ export function LilNurdinCompanion() {
 					<button
 						ref={pet}
 						type="button"
-						aria-label="Ask Lil Durin. Drag to move, or use arrow keys."
+						aria-label="Ask Lil Nurdin. Drag to move, or use arrow keys."
 						aria-expanded={open}
 						className="touch-none rounded-xl outline-offset-2 drop-shadow-lg focus-visible:outline-2 focus-visible:outline-accent"
 						onClick={() => {
@@ -343,7 +343,7 @@ export function LilNurdinCompanion() {
 							ref={settingsButton}
 							type="button"
 							data-pet-settings-toggle="true"
-							aria-label="Lil Durin settings"
+							aria-label="Lil Nurdin settings"
 							aria-expanded={settingsOpen}
 							aria-controls={settingsOpen ? settingsId : undefined}
 							className="rounded px-1"
@@ -352,11 +352,11 @@ export function LilNurdinCompanion() {
 								setSettingsOpen((old) => !old);
 							}}
 						>
-							Lil Durin <span aria-hidden="true">⚙</span>
+							Lil Nurdin <span aria-hidden="true">⚙</span>
 						</button>
 						<button
 							type="button"
-							aria-label="Hide Lil Durin companion"
+							aria-label="Hide Lil Nurdin companion"
 							className="rounded px-1 underline"
 							onClick={hide}
 						>

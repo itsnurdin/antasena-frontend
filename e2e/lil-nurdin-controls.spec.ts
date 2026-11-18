@@ -16,15 +16,15 @@ test.beforeEach(async ({ page, baseURL }) => {
 });
 
 for (const width of [1280, 390]) {
-	test(`Lil Durin settings work by keyboard at ${width}px`, async ({ page }, info) => {
+	test(`Lil Nurdin settings work by keyboard at ${width}px`, async ({ page }, info) => {
 		await page.setViewportSize({ width, height: 800 });
 		await page.goto("/home");
-		const pet = page.getByRole("button", { name: /^Ask Lil Durin/ });
+		const pet = page.getByRole("button", { name: /^Ask Lil Nurdin/ });
 		await expect(pet).toBeVisible();
-		const settings = page.getByRole("button", { name: "Lil Durin settings" });
+		const settings = page.getByRole("button", { name: "Lil Nurdin settings" });
 		await settings.focus();
 		await page.keyboard.press("Enter");
-		const dialog = page.getByRole("dialog", { name: "Lil Durin settings" });
+		const dialog = page.getByRole("dialog", { name: "Lil Nurdin settings" });
 		await expect(dialog).toBeVisible();
 		await expect(dialog.getByRole("radio", { name: "Medium" })).toBeFocused();
 		const box = await dialog.boundingBox();
@@ -51,7 +51,7 @@ for (const width of [1280, 390]) {
 		await settings.click();
 		await dialog.getByRole("button", { name: "Hide pet" }).click();
 		await expect(pet).toBeHidden();
-		const show = page.getByRole("button", { name: "Show Lil Durin" });
+		const show = page.getByRole("button", { name: "Show Lil Nurdin" });
 		await expect(show).toBeFocused();
 		await show.click();
 		await expect(pet).toBeVisible();

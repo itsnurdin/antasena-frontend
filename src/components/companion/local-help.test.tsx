@@ -95,13 +95,13 @@ it.each(["/ontology", "/glossary", "/products", "/home"])(
 
 it("supports pause, explicit AI switching, Escape and close", () => {
 	const { rerender } = render(panel());
-	fireEvent.click(screen.getByRole("button", { name: "Pause all Lil Durin animations" }));
+	fireEvent.click(screen.getByRole("button", { name: "Pause all Lil Nurdin animations" }));
 	expect(pause).toHaveBeenCalledOnce();
 	rerender(panel(true));
-	expect(screen.getByRole("button", { name: "Resume all Lil Durin animations" })).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Resume all Lil Nurdin animations" })).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: "AI chat" }));
 	expect(ai).toHaveBeenCalledOnce();
 	fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
-	fireEvent.click(screen.getByRole("button", { name: "Close Lil Durin chat" }));
+	fireEvent.click(screen.getByRole("button", { name: "Close Lil Nurdin chat" }));
 	expect(close).toHaveBeenCalledTimes(2);
 });

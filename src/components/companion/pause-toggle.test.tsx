@@ -7,13 +7,13 @@ afterEach(cleanup);
 it("toggles pause when motion is not reduced", () => {
 	const toggle = vi.fn();
 	render(<PauseToggle paused={false} motionReduced={false} togglePause={toggle} />);
-	fireEvent.click(screen.getByRole("button", { name: "Pause all Lil Durin animations" }));
+	fireEvent.click(screen.getByRole("button", { name: "Pause all Lil Nurdin animations" }));
 	expect(toggle).toHaveBeenCalledOnce();
 });
 
 it("shows Play when paused", () => {
 	render(<PauseToggle paused motionReduced={false} togglePause={() => {}} />);
-	const button = screen.getByRole("button", { name: "Resume all Lil Durin animations" });
+	const button = screen.getByRole("button", { name: "Resume all Lil Nurdin animations" });
 	expect(button.textContent).toBe("Play");
 });
 

@@ -8,13 +8,13 @@ const mode = process.env.ANTASENA_LOCAL_CHAT_E2E;
 async function openChat(page: Page, baseURL: string | undefined) {
 	await page.goto(`${baseURL}/api/local-chat`);
 	await page.getByRole("button", { name: "Start local chat test" }).click();
-	await page.getByRole("button", { name: /^Ask Lil Durin/ }).click();
+	await page.getByRole("button", { name: /^Ask Lil Nurdin/ }).click();
 	await page.getByRole("button", { name: "AI chat", exact: true }).click();
-	await expect(page.getByLabel("Ask Lil Durin", { exact: true })).toBeEnabled();
+	await expect(page.getByLabel("Ask Lil Nurdin", { exact: true })).toBeEnabled();
 }
 
 async function ask(page: Page, question: string) {
-	await page.getByLabel("Ask Lil Durin", { exact: true }).fill(question);
+	await page.getByLabel("Ask Lil Nurdin", { exact: true }).fill(question);
 	await page.getByRole("button", { name: "Send question" }).click();
 }
 
@@ -27,7 +27,7 @@ for (const viewport of [
 		test.setTimeout(90_000);
 		await page.setViewportSize(viewport);
 		await openChat(page, baseURL);
-		const dialog = page.getByRole("dialog", { name: "Lil Durin" });
+		const dialog = page.getByRole("dialog", { name: "Lil Nurdin" });
 		await expect(dialog.getByText("Canned development replies · canned-v1").first()).toBeVisible();
 		const box = await dialog.boundingBox();
 		expect(box?.width ?? 0).toBeLessThanOrEqual(viewport.width);
@@ -35,7 +35,7 @@ for (const viewport of [
 
 		await ask(page, "#slow please");
 		await expect(page.getByText("You · sending")).toBeVisible();
-		await expect(page.getByText(/Lil Durin is thinking/)).toBeVisible();
+		await expect(page.getByText(/Lil Nurdin is thinking/)).toBeVisible();
 		const log = page.getByRole("log", { name: "Conversation" });
 		await expect(log.getByText(/canned reply from the local fake provider/)).toBeVisible({
 			timeout: 15_000,
@@ -50,7 +50,7 @@ for (const viewport of [
 
 		await ask(page, "#error");
 		await expect(dialog.getByRole("alert")).toContainText("not answered");
-		await expect(page.getByLabel("Ask Lil Durin", { exact: true })).toHaveValue("#error");
+		await expect(page.getByLabel("Ask Lil Nurdin", { exact: true })).toHaveValue("#error");
 		await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 		await page.screenshot({ path: info.outputPath(`error-${viewport.width}.png`) });
 		await page.getByRole("button", { name: "Dismiss" }).click();
