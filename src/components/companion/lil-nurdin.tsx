@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api";
 import type { Session } from "@/lib/operations-api";
+import { onAsk } from "./ask-request";
 import { AssistantPanel } from "./assistant-panel";
 import { LocalHelpPanel } from "./local-help";
 import {
@@ -50,6 +51,7 @@ export function LilNurdinCompanion() {
 	const systemReducedMotion = useSystemReducedMotion();
 	const [preferences, setPreferences] = useState<Preferences | null>(null);
 	const [open, setOpen] = useState(false);
+	const [preset, setPreset] = useState<{ datasetId: string; nonce: number } | null>(null);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [panelMode, setPanelMode] = useState<"local" | "ai">("local");
 	const [mood, setMood] = useState<PetMood>("idle");
@@ -161,6 +163,19 @@ export function LilNurdinCompanion() {
 		session?.data && !session.error && session.data.auth_mode !== "disabled",
 	);
 	const sessionKey = session?.data?.person_id || "no-session";
+	const canAsk = Boolean(preferences?.visible) && sessionAllowed;
+	useEffect(
+		() =>
+			onAsk((detail) => {
+				if (!canAsk) return;
+				detail.handled = true;
+				setPreset((old) => ({ datasetId: detail.datasetId, nonce: (old?.nonce ?? 0) + 1 }));
+				setPanelMode("ai");
+				setOpen(true);
+				setMood("wave");
+			}),
+		[canAsk],
+	);
 	const close = () => {
 		setOpen(false);
 		setMood("idle");
@@ -401,6 +416,7 @@ export function LilNurdinCompanion() {
 						setMood("idle");
 					}}
 					sessionAllowed={sessionAllowed}
+					preset={preset}
 					setMood={setMood}
 					mood={mood}
 					paused={still}

@@ -17,6 +17,7 @@ import {
 import { AnswerText, SharedContext } from "./context-panel";
 import { PauseToggle } from "./pause-toggle";
 import { type PetMood, PetSprite } from "./pet-sprite";
+import { GENERAL_STARTERS, TABLE_STARTERS } from "./starter-questions";
 
 type Line = AssistantTurn & {
 	id: number;
@@ -68,6 +69,7 @@ export function AssistantPanel({
 	paused,
 	motionReduced = false,
 	togglePause,
+	preset,
 }: {
 	close: () => void;
 	localHelp: () => void;
@@ -77,6 +79,8 @@ export function AssistantPanel({
 	paused: boolean;
 	motionReduced?: boolean;
 	togglePause: () => void;
+	/** Set by "Ask Lil Nurdin about this table": choose this table; nothing is sent. */
+	preset?: { datasetId: string; nonce: number } | null;
 }) {
 	const heading = useId();
 	const field = useId();
@@ -92,6 +96,7 @@ export function AssistantPanel({
 	const [failure, setFailure] = useState<Failure | null>(null);
 	const [sessionLost, setSessionLost] = useState(false);
 	const nextId = useRef(0);
+	const appliedPreset = useRef<number | null>(null);
 	const request = useRef<AbortController | null>(null);
 	const input = useRef<HTMLTextAreaElement>(null);
 	const end = useRef<HTMLDivElement>(null);
@@ -147,6 +152,15 @@ export function AssistantPanel({
 		staleTime: 0,
 		gcTime: 0,
 	});
+	useEffect(() => {
+		if (!preset || appliedPreset.current === preset.nonce) return;
+		if (status.data?.clickhouse_context !== true) return;
+		appliedPreset.current = preset.nonce;
+		setAttachDataset(true);
+		setDatasetId(preset.datasetId);
+		setLines([]);
+		setFailure(null);
+	}, [preset, status.data?.clickhouse_context]);
 	const contextReady =
 		!attachDataset ||
 		(!datasets.isError && datasets.data?.datasets.some((item) => item.id === datasetId));
@@ -558,6 +572,28 @@ export function AssistantPanel({
 				<label htmlFor={field} className="text-xs font-medium">
 					Ask Lil Nurdin
 				</label>
+				{ready && !pending && !lines.length && !draft && (
+					<fieldset className="flex flex-wrap gap-1.5 text-xs">
+						<legend className="mb-1 text-muted">Try asking</legend>
+						{(attachDataset && datasetId && contextReady
+							? TABLE_STARTERS
+							: GENERAL_STARTERS
+						).map((question) => (
+							<button
+								key={question}
+								type="button"
+								className="rounded-full border border-line px-2.5 py-1 text-left hover:bg-surface"
+								onClick={() => {
+									setDraft(question);
+									setMood("typing");
+									input.current?.focus();
+								}}
+							>
+								{question}
+							</button>
+						))}
+					</fieldset>
+				)}
 				<textarea
 					id={field}
 					ref={input}
