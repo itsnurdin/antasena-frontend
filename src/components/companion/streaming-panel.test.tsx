@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AssistantStreamError, assistantApi } from "@/lib/assistant-api";
 import type { Session } from "@/lib/operations-api";
@@ -151,4 +151,67 @@ it("stopping the wait aborts the stream and shows no partial text", async () => 
 	fireEvent.click(screen.getByRole("button", { name: "Stop waiting" }));
 	expect(signal?.aborted).toBe(true);
 	await waitFor(() => expect(screen.queryByText("partial words")).toBeNull());
+});
+
+it("shows a work bubble over the pet: thinking, answering, then done, and never the answer text", async () => {
+	let emit: (text: string) => void = () => {};
+	let finish: (value: typeof reply) => void = () => {};
+	vi.mocked(assistantApi.askStream).mockImplementation(
+		(_m, _h, _s, _d, onDelta) =>
+			new Promise((resolve) => {
+				emit = onDelta;
+				finish = resolve as never;
+			}),
+	);
+	view();
+	expect(screen.queryByTestId("pet-bubble")).toBeNull();
+	await openAndAsk();
+	const bubble = await screen.findByTestId("pet-bubble");
+	expect(bubble.textContent).toContain("Thinking");
+	act(() => emit("secret provisional words"));
+	await waitFor(() =>
+		expect(screen.getByTestId("pet-bubble").textContent).toContain("Answering"),
+	);
+	expect(screen.getByTestId("pet-bubble").textContent).not.toContain("secret provisional");
+	act(() => finish(reply));
+	await waitFor(() => expect(screen.getByTestId("pet-bubble").textContent).toContain("Done"));
+});
+
+it("has a Stop button in the bubble that stops the request and removes the bubble", async () => {
+	let signal: AbortSignal | undefined;
+	vi.mocked(assistantApi.askStream).mockImplementation(
+		(_m, _h, s) =>
+			new Promise((_resolve, reject) => {
+				signal = s;
+				s.addEventListener("abort", () =>
+					reject(new DOMException("aborted", "AbortError")),
+				);
+			}),
+	);
+	view();
+	await openAndAsk();
+	const bubble = await screen.findByTestId("pet-bubble");
+	fireEvent.click(within(bubble).getByRole("button", { name: "Stop" }));
+	expect(signal?.aborted).toBe(true);
+	await waitFor(() => expect(screen.queryByTestId("pet-bubble")).toBeNull());
+});
+
+it("shows 'Couldn't answer' in the bubble when the answer fails", async () => {
+	vi.mocked(assistantApi.askStream).mockRejectedValue(
+		new AssistantStreamError("provider_unavailable"),
+	);
+	view();
+	await openAndAsk();
+	await waitFor(() =>
+		expect(screen.getByTestId("pet-bubble").textContent).toContain("Couldn't answer"),
+	);
+});
+
+it("removes the bubble when the chat is closed", async () => {
+	vi.mocked(assistantApi.askStream).mockImplementation(() => new Promise(() => {}));
+	view();
+	await openAndAsk();
+	await screen.findByTestId("pet-bubble");
+	fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+	await waitFor(() => expect(screen.queryByTestId("pet-bubble")).toBeNull());
 });
