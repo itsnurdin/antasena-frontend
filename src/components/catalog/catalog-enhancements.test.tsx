@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { catalogApi, metadataApi } from "@/lib/api";
+import { ApiError, catalogApi, metadataApi, specsApi } from "@/lib/api";
 import type { DatasetMetadata } from "@/lib/metadata-types";
 import facilityMetadata from "@/test/facility-metadata.json";
 import { datasetFixture, tableFixture } from "@/test/metadata-fixtures";
@@ -22,6 +22,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/api")>()),
 	catalogApi: { table: vi.fn(), list: vi.fn(), lineage: vi.fn() },
 	metadataApi: { dataset: vi.fn() },
+	specsApi: { contract: vi.fn() },
 }));
 function view(component: React.ReactNode) {
 	const c = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -71,9 +72,10 @@ it("offers nine detail tabs with keyboard selection and working original columns
 		expect.stringContaining("/ontology?domain=proactive"),
 	);
 });
-it("shows an explicit unconfigured state for quality and usage", async () => {
+it("shows explicit states for quality (no contract) and usage (not connected)", async () => {
+	vi.mocked(specsApi.contract).mockRejectedValue(new ApiError(404, "none"));
 	view(<TableDetail id={tableFixture.id} onOpen={vi.fn()} initialTab="quality" />);
-	expect(await screen.findByText("Quality not configured")).toBeTruthy();
+	expect(await screen.findByText("No data contract is declared for this dataset")).toBeTruthy();
 	fireEvent.click(screen.getByRole("tab", { name: "Usage" }));
 	expect(
 		await screen.findByText("Query usage and popularity metrics are not connected."),

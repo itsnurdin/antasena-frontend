@@ -621,29 +621,3 @@ export function AuditPage() {
 		</section>
 	);
 }
-
-export function PolicyPage() {
-	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
-	return (
-		<section className="space-y-3">
-			<h1 className="text-2xl font-semibold">My roles & permissions</h1>
-			<p>
-				Effective application policy only. These are not actual database, storage or BI
-				grants.
-			</p>
-			{session.isError && <p role="alert">Policy unavailable.</p>}
-			{session.data && (
-				<pre className="overflow-auto border border-line p-3 text-sm">
-					{JSON.stringify(
-						{
-							permissions: session.data.permissions ?? [],
-							namespaces: session.data.namespaces ?? [],
-						},
-						null,
-						2,
-					)}
-				</pre>
-			)}
-		</section>
-	);
-}
