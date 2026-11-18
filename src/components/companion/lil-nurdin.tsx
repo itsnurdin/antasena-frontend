@@ -19,6 +19,7 @@ import {
 } from "./pet-preferences";
 import { PetSettings } from "./pet-settings";
 import { type PetMood, PetSprite, poseDuration } from "./pet-sprite";
+import { type PetWork, WorkBubble } from "./work-bubble";
 
 export { clampPosition } from "./pet-preferences";
 
@@ -51,6 +52,7 @@ export function LilNurdinCompanion() {
 	const systemReducedMotion = useSystemReducedMotion();
 	const [preferences, setPreferences] = useState<Preferences | null>(null);
 	const [open, setOpen] = useState(false);
+	const [work, setWork] = useState<PetWork | null>(null);
 	const [preset, setPreset] = useState<{ datasetId: string; nonce: number } | null>(null);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [panelMode, setPanelMode] = useState<"local" | "ai">("local");
@@ -234,6 +236,7 @@ export function LilNurdinCompanion() {
 						minWidth: Math.round(120 * scale),
 					}}
 				>
+					{open && work ? <WorkBubble work={work} /> : null}
 					<button
 						ref={pet}
 						type="button"
@@ -417,6 +420,7 @@ export function LilNurdinCompanion() {
 					}}
 					sessionAllowed={sessionAllowed}
 					preset={preset}
+					onWork={setWork}
 					setMood={setMood}
 					mood={mood}
 					paused={still}
