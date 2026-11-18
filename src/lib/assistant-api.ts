@@ -156,6 +156,7 @@ function validContext(value: unknown): value is DatasetContext {
 export type AssistantFeedbackReason = "wrong" | "unclear" | "unsafe" | "other";
 
 export interface FeedbackSummaryData {
+	questions?: { answered: number; with_sources: number; without_sources: number; failed: number };
 	total: number;
 	up: number;
 	down: number;
