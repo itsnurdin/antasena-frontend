@@ -1,4 +1,4 @@
-import type { AssistantSource } from "./assistant-api";
+import { type AssistantSource, safeAppLink } from "./assistant-api";
 
 export type AnswerPart =
 	| { kind: "text"; text: string }
@@ -39,4 +39,17 @@ export function citedNumbers(answer: string, sources: AssistantSource[] = []): n
 		if (valid.has(n) && !seen.includes(n)) seen.push(n);
 	}
 	return seen;
+}
+
+/** Plain text for the clipboard: the answer, then only the sources it cites (same-origin links). */
+export function answerWithSources(answer: string, sources: AssistantSource[] = []): string {
+	const cited = citedNumbers(answer, sources)
+		.map((n) => sources.find((source) => source.n === n))
+		.filter((source): source is AssistantSource => source !== undefined);
+	if (!cited.length) return answer;
+	const lines = cited.map((source) => {
+		const link = safeAppLink(source.link);
+		return `[${source.n}] ${source.title}${link ? ` (${link})` : ""}`;
+	});
+	return `${answer}\n\nSources:\n${lines.join("\n")}`;
 }

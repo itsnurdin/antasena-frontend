@@ -18,6 +18,7 @@ import {
 } from "@/lib/assistant-api";
 import { AnswerFeedback } from "./answer-feedback";
 import { AnswerText, SharedContext } from "./context-panel";
+import { CopyAnswer } from "./copy-answer";
 import { PauseToggle } from "./pause-toggle";
 import { type PetMood, PetSprite } from "./pet-sprite";
 import { startersFor, TABLE_STARTERS } from "./starter-questions";
@@ -461,6 +462,11 @@ export function AssistantPanel({
 									sha256={line.sha256}
 									answer={line.content}
 								/>
+							)}
+							{line.role === "assistant" && (
+								<p className="mt-2">
+									<CopyAnswer answer={line.content} sources={line.sources} />
+								</p>
 							)}
 							{line.role === "assistant" && line.requestId && (
 								<AnswerFeedback requestId={line.requestId} />
