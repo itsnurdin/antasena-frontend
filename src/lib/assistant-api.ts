@@ -155,6 +155,15 @@ function validContext(value: unknown): value is DatasetContext {
 /** Explicit chat plus an optional table ID. Evidence is built and authorized by the BFF. */
 export type AssistantFeedbackReason = "wrong" | "unclear" | "unsafe" | "other";
 
+export interface FeedbackSummaryData {
+	total: number;
+	up: number;
+	down: number;
+	by_reason: Record<string, number>;
+	by_provider: Record<string, { up: number; down: number }>;
+	window: string;
+}
+
 export const assistantApi = {
 	capabilities: async (signal?: AbortSignal): Promise<AssistantCapabilities> => {
 		const response = await apiRequest("/api/v1/assistant/capabilities", { signal });
@@ -184,6 +193,20 @@ export const assistantApi = {
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ request_id: requestId, rating, ...(reason ? { reason } : {}) }),
 		});
+	},
+	feedbackSummary: async (): Promise<FeedbackSummaryData> => {
+		const response = await apiRequest("/api/v1/assistant/feedback/summary");
+		const body = (await response.json()) as FeedbackSummaryData | null;
+		if (
+			!body ||
+			![body.total, body.up, body.down].every(Number.isInteger) ||
+			typeof body.window !== "string" ||
+			!body.by_reason ||
+			!body.by_provider
+		) {
+			throw new Error("Unsupported feedback summary");
+		}
+		return body;
 	},
 	datasets: async (signal?: AbortSignal): Promise<AssistantDatasets> => {
 		const response = await apiRequest("/api/v1/assistant/datasets", { signal });
