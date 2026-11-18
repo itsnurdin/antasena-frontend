@@ -100,7 +100,7 @@ export function PermissionsView({ session }: { session: Session }) {
 }
 
 function iso(epochSeconds: number): string {
-	return new Date(epochSeconds * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+	return `${new Date(epochSeconds * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC`;
 }
 
 /** Settings > Profile & session. Read-only: the BFF stores no per-user settings. */

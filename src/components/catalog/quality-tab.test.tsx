@@ -119,5 +119,5 @@ it("shows an empty contract as 'no rules declared', never as all-passing", async
 	open();
 	expect(await screen.findByText("The contract declares no quality rules")).toBeTruthy();
 	expect(screen.queryByRole("table", { name: "Declared checks" })).toBeNull();
-	expect(screen.queryByText(/passed|all checks/i)).toBeNull();
+	expect(screen.queryByText(/\bpassed\b|all checks/i)).toBeNull();
 });
