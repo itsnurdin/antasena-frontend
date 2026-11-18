@@ -153,6 +153,8 @@ function validContext(value: unknown): value is DatasetContext {
 }
 
 /** Explicit chat plus an optional table ID. Evidence is built and authorized by the BFF. */
+export type AssistantFeedbackReason = "wrong" | "unclear" | "unsafe" | "other";
+
 export const assistantApi = {
 	capabilities: async (signal?: AbortSignal): Promise<AssistantCapabilities> => {
 		const response = await apiRequest("/api/v1/assistant/capabilities", { signal });
@@ -171,6 +173,17 @@ export const assistantApi = {
 			throw new Error("Unsupported assistant configuration");
 		}
 		return body;
+	},
+	feedback: async (
+		requestId: string,
+		rating: "up" | "down",
+		reason?: AssistantFeedbackReason,
+	): Promise<void> => {
+		await apiRequest("/api/v1/assistant/feedback", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ request_id: requestId, rating, ...(reason ? { reason } : {}) }),
+		});
 	},
 	datasets: async (signal?: AbortSignal): Promise<AssistantDatasets> => {
 		const response = await apiRequest("/api/v1/assistant/datasets", { signal });
