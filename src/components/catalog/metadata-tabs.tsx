@@ -13,6 +13,7 @@ import { EntityGraph } from "@/components/ontology/entity-graph";
 import { metadataApi } from "@/lib/api";
 import { type DatasetMetadata, entityHref, productHref } from "@/lib/metadata-types";
 import type { CatalogEntry } from "@/lib/types";
+import { QualityTab } from "./quality-tab";
 
 export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 	const metadata = useQuery({
@@ -224,6 +225,7 @@ export function CatalogMetadataTab({
 				</p>
 			</div>
 		);
+	if (tab === "quality") return <QualityTab id={id} durin={data.contract} />;
 	const capability = data[tab];
 	return (
 		<div className="space-y-4">
@@ -231,28 +233,6 @@ export function CatalogMetadataTab({
 				title={`${tab[0].toUpperCase() + tab.slice(1)} not configured`}
 				message={capability.message}
 			/>
-			{tab === "quality" && data.contract && (
-				<section>
-					<h3>Declared quality configuration</h3>
-					<p className="my-2 text-muted">
-						The contract supplies these definitions. Execution results are unavailable.
-					</p>
-					<h4>Contract guarantees</h4>
-					<ContractValues values={data.contract.guarantees} />
-					<h4 className="mt-3">Declared SLA</h4>
-					{Object.keys(data.contract.sla).length ? (
-						<pre className="overflow-x-auto text-[11px]">
-							{JSON.stringify(data.contract.sla, null, 2)}
-						</pre>
-					) : (
-						<p>None declared</p>
-					)}
-					<h4 className="mt-3">Quality rules</h4>
-					<pre className="overflow-x-auto rounded-md bg-code-bg p-3 text-[11px] text-code-ink">
-						{JSON.stringify(data.contract.quality, null, 2)}
-					</pre>
-				</section>
-			)}
 		</div>
 	);
 }

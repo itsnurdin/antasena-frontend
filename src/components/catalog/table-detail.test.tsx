@@ -27,6 +27,16 @@ vi.mock("@/lib/api", () => ({
 		table: vi.fn(),
 		lineage: vi.fn(),
 	},
+	// The Quality tab reads the Morax contract; here none exists (404), so only Durin's shows.
+	specsApi: { contract: vi.fn().mockRejectedValue({ status: 404 }) },
+	ApiError: class ApiError extends Error {
+		constructor(
+			readonly status: number,
+			message: string,
+		) {
+			super(message);
+		}
+	},
 }));
 
 const baseEntry: CatalogEntry = {
