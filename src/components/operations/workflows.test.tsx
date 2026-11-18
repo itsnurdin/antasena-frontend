@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, catalogApi } from "@/lib/api";
 import { operationsApi, type Session, type WorkflowRequest } from "@/lib/operations-api";
-import { AuditPage, DraftEditor, PolicyPage, ReviewsPage } from "./workflows";
+import { PolicyPage } from "./profile";
+import { AuditPage, DraftEditor, ReviewsPage } from "./workflows";
 
 vi.mock("@/lib/operations-api", async (original) => ({
 	...(await original<typeof import("@/lib/operations-api")>()),

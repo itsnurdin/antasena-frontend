@@ -94,7 +94,7 @@ export const NAV_GROUPS: NavGroup[] = [
 		label: "MORE",
 		items: [
 			{ label: "Guidelines", href: "/guidelines", icon: ListChecks, ready: true },
-			{ label: "Settings", href: "/settings", icon: Settings, ready: false },
+			{ label: "Settings", href: "/settings", icon: Settings, ready: true },
 		],
 	},
 ];
