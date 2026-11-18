@@ -48,9 +48,9 @@ export function errorMessage(error: unknown): string {
 		if (error.status === 422)
 			return "This question or conversation exceeds the accepted limits. Shorten it or clear the chat.";
 		if (error.status >= 500)
-			return "Lil Durin could not reach the assistant. Your question was not answered; try again in a moment.";
+			return "Lil Nurdin could not reach the assistant. Your question was not answered; try again in a moment.";
 	}
-	return "Lil Durin could not reach the assistant. Check your connection, then try again.";
+	return "Lil Nurdin could not reach the assistant. Check your connection, then try again.";
 }
 
 function failureOf(error: unknown): Failure {
@@ -253,7 +253,7 @@ export function AssistantPanel({
 				</span>
 				<div className="mr-auto min-w-0">
 					<h2 id={heading} className="font-semibold">
-						Lil Durin
+						Lil Nurdin
 					</h2>
 					<p className="truncate text-xs text-muted">
 						{ready && status.data
@@ -270,7 +270,7 @@ export function AssistantPanel({
 					type="button"
 					onClick={close}
 					className="rounded border border-line px-2 py-1 text-xs"
-					aria-label="Close Lil Durin chat"
+					aria-label="Close Lil Nurdin chat"
 				>
 					Close
 				</button>
@@ -320,7 +320,7 @@ export function AssistantPanel({
 				)}
 				{lines.length === 0 && !pending && (
 					<div className="space-y-2">
-						<p>Hi, I’m Lil Durin. What would you like to understand?</p>
+						<p>Hi, I’m Lil Nurdin. What would you like to understand?</p>
 						<div className="flex flex-wrap gap-2">
 							{SUGGESTIONS.map((suggestion) => (
 								<button
@@ -357,7 +357,7 @@ export function AssistantPanel({
 							}`}
 						>
 							<p className="mb-1 text-xs font-semibold">
-								{line.role === "user" ? "You" : "Lil Durin"}
+								{line.role === "user" ? "You" : "Lil Nurdin"}
 							</p>
 							{line.role === "assistant" ? (
 								<AnswerText answer={line.content} sources={line.sources} />
@@ -425,7 +425,7 @@ export function AssistantPanel({
 							))}
 						</span>
 						<span>
-							Lil Durin is thinking…{elapsed >= 3 ? ` ${elapsed} s` : ""}
+							Lil Nurdin is thinking…{elapsed >= 3 ? ` ${elapsed} s` : ""}
 							{elapsed >= SLOW_AFTER &&
 								" Still working: self-hosted models can take a minute, especially for the first question."}
 						</span>
@@ -556,7 +556,7 @@ export function AssistantPanel({
 					</fieldset>
 				)}
 				<label htmlFor={field} className="text-xs font-medium">
-					Ask Lil Durin
+					Ask Lil Nurdin
 				</label>
 				<textarea
 					id={field}

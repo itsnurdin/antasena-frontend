@@ -132,7 +132,7 @@ export function LocalHelpPanel({
 				</span>
 				<div className="mr-auto">
 					<h2 id={heading} className="font-semibold">
-						Lil Durin
+						Lil Nurdin
 					</h2>
 					<p className="text-xs text-muted">Built-in local help</p>
 				</div>
@@ -144,7 +144,7 @@ export function LocalHelpPanel({
 				<button
 					type="button"
 					onClick={close}
-					aria-label="Close Lil Durin chat"
+					aria-label="Close Lil Nurdin chat"
 					className="rounded border border-line px-2 py-1 text-xs"
 				>
 					Close
@@ -174,7 +174,7 @@ export function LocalHelpPanel({
 					))}
 				</section>
 				<nav
-					aria-label="Lil Durin shortcuts"
+					aria-label="Lil Nurdin shortcuts"
 					className="flex flex-wrap gap-3"
 					onClick={() => setMood("happy")}
 					onKeyDown={(event) => {

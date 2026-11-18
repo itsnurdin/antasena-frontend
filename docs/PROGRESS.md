@@ -7,7 +7,7 @@ typing indicator and elapsed time, explicit Try again for retryable failures (5x
 Ctrl+Enter, wrapping of long answers, a full-screen layout below 640 px, a clearer dataset
 consent box (shared / never shared / sent to) and fixes the undefined `text-mute` colour.
 Dev proxy timeout raised to 190 s for slow local models. Vitest 235 passed, 1 skipped; biome,
-tsc and build pass. Playwright `e2e/lil-durin-local-chat.spec.ts`: fake scenarios at 1280/390 px
+tsc and build pass. Playwright `e2e/lil-nurdin-local-chat.spec.ts`: fake scenarios at 1280/390 px
 and one real Ollama (qwen2.5:3b) reply passed against the loopback launcher on 18011/3012.
 Pairs with the backend branch of the same name. No push.
 

@@ -1,5 +1,5 @@
 /**
- * Pause/Play control for the Lil Durin panels. When motion is reduced (system setting or the
+ * Pause/Play control for the Lil Nurdin panels. When motion is reduced (system setting or the
  * pet's own preference) the pet is already still, so a Pause/Play toggle would not change
  * anything visible: a short note is shown instead.
  */
@@ -16,7 +16,7 @@ export function PauseToggle({
 		return (
 			<span
 				className="rounded border border-line px-2 py-1 text-xs text-muted"
-				title="Reduced motion is on, so Lil Durin stays still. Change it in the pet settings."
+				title="Reduced motion is on, so Lil Nurdin stays still. Change it in the pet settings."
 			>
 				Motion reduced
 			</span>
@@ -27,7 +27,7 @@ export function PauseToggle({
 			type="button"
 			onClick={togglePause}
 			aria-label={
-				paused ? "Resume all Lil Durin animations" : "Pause all Lil Durin animations"
+				paused ? "Resume all Lil Nurdin animations" : "Pause all Lil Nurdin animations"
 			}
 			className="rounded border border-line px-2 py-1 text-xs"
 		>

@@ -28,10 +28,10 @@ function view() {
 	);
 }
 const frame = () => screen.getByTestId("pet-sprite").getAttribute("data-frame");
-const petButton = () => screen.getByRole("button", { name: /Ask Lil Durin\. Drag/ });
+const petButton = () => screen.getByRole("button", { name: /Ask Lil Nurdin\. Drag/ });
 function openSettings() {
-	fireEvent.click(screen.getByRole("button", { name: "Lil Durin settings" }));
-	return screen.getByRole("dialog", { name: "Lil Durin settings" });
+	fireEvent.click(screen.getByRole("button", { name: "Lil Nurdin settings" }));
+	return screen.getByRole("dialog", { name: "Lil Nurdin settings" });
 }
 
 beforeEach(() => {
@@ -47,14 +47,14 @@ afterEach(() => {
 
 it("opens a labelled settings dialog with focus inside and closes on Escape", () => {
 	view();
-	const toggle = screen.getByRole("button", { name: "Lil Durin settings" });
+	const toggle = screen.getByRole("button", { name: "Lil Nurdin settings" });
 	expect(toggle.getAttribute("aria-expanded")).toBe("false");
 	const dialog = openSettings();
 	expect(toggle.getAttribute("aria-expanded")).toBe("true");
 	expect(toggle.getAttribute("aria-controls")).toBe(dialog.id);
 	expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Medium" }));
 	fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
-	expect(screen.queryByRole("dialog", { name: "Lil Durin settings" })).toBeNull();
+	expect(screen.queryByRole("dialog", { name: "Lil Nurdin settings" })).toBeNull();
 	expect(document.activeElement).toBe(toggle);
 });
 
@@ -83,7 +83,7 @@ it("resets position and hides from the menu, returning focus to the header butto
 	expect(hide.getAttribute("aria-describedby")).toBeTruthy();
 	fireEvent.click(hide);
 	expect(screen.queryByTestId("pet-sprite")).toBeNull();
-	const show = screen.getByRole("button", { name: "Show Lil Durin" });
+	const show = screen.getByRole("button", { name: "Show Lil Nurdin" });
 	expect(document.activeElement).toBe(show);
 	fireEvent.click(show);
 	expect(screen.getByTestId("pet-sprite")).toBeTruthy();

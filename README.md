@@ -1,6 +1,6 @@
 # antasena-frontend
 
-Optional companion: [Lil Durin, the DCI hoodie hamster and local guide](docs/LIL-NURDIN.md).
+Optional companion: [Lil Nurdin, the DCI hoodie hamster and local guide](docs/LIL-NURDIN.md).
 Click the pet for built-in page help, catalog explanations and contextual navigation without
 sign-in or AI credentials. AI chat is a separate, explicit choice; real AI stays disabled
 until the backend is configured.
