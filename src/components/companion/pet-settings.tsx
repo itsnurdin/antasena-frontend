@@ -61,7 +61,7 @@ export function PetSettings({
 			} ${placement.vertical === "above" ? "bottom-full mb-2" : "top-full mt-2"}`}
 		>
 			<h2 id={heading} className="text-sm font-semibold">
-				Lil Durin settings
+				Lil Nurdin settings
 			</h2>
 			<fieldset className="space-y-1">
 				<legend className="font-medium">Size</legend>
@@ -139,7 +139,7 @@ export function PetSettings({
 				</button>
 			</div>
 			<p id={hint} className="text-muted">
-				Bring him back with the Lil Durin button in the header.
+				Bring him back with the Lil Nurdin button in the header.
 			</p>
 		</section>
 	);

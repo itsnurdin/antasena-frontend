@@ -1,5 +1,5 @@
 /**
- * Lil Durin display preferences. Only these harmless UI choices are ever written to
+ * Lil Nurdin display preferences. Only these harmless UI choices are ever written to
  * `localStorage`; storage may be empty, malformed or blocked and every access is guarded.
  */
 export const PREFERENCES_KEY = "antasena:lil-nurdin:preferences:v1";

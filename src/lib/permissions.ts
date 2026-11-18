@@ -12,7 +12,7 @@ export const PERMISSIONS: Record<string, PermissionInfo> = {
 	"metadata:read": {
 		label: "Read metadata",
 		meaning:
-			"Read the catalog, ontology, glossary, table definitions, contracts and privacy declarations. Open across namespaces; ClickHouse metadata for Lil Durin also needs this in the dataset's own namespace.",
+			"Read the catalog, ontology, glossary, table definitions, contracts and privacy declarations. Open across namespaces; ClickHouse metadata for Lil Nurdin also needs this in the dataset's own namespace.",
 	},
 	"jobs:read": {
 		label: "Read jobs (per namespace)",
