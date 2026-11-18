@@ -22,6 +22,7 @@ function show() {
 	);
 }
 const summary = {
+	questions: { answered: 5, with_sources: 3, without_sources: 2, failed: 1 },
 	total: 3,
 	up: 1,
 	down: 2,
@@ -36,6 +37,11 @@ it("shows counts by reason and provider, and says what the window is", async () 
 	expect(await screen.findByText("1 helpful, 2 not helpful (3 ratings)")).toBeTruthy();
 	expect(screen.getByRole("heading", { name: "Lil Nurdin answer ratings" })).toBeTruthy();
 	expect(screen.getByRole("table", { name: "Ratings by provider" })).toBeTruthy();
+	expect(
+		screen.getByText(
+			/5 questions answered: 3 with reference sources, 2 answered by the model alone/,
+		),
+	).toBeTruthy();
 	expect(screen.getByText("It was wrong")).toBeTruthy();
 	expect(screen.getByText(/last 5000 assistant audit events/)).toBeTruthy();
 	expect(screen.getByText(/No questions, answers or names are stored/)).toBeTruthy();
