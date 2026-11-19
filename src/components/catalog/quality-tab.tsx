@@ -9,9 +9,6 @@ import type { DatasetMetadata } from "@/lib/metadata-types";
 
 type ContractInfo = NonNullable<DatasetMetadata["contract"]>;
 
-const NOT_MEASURED =
-	"No check results are shown: Antasena is not connected to the quality results store, so a declared rule here is a promise, not a measurement.";
-
 /**
  * Catalog > Quality. Shows the rules Morax DECLARES for this dataset (its data contract), through
  * the same read-only BFF endpoint as the Data contracts page. Never a result, never a pass.
@@ -25,9 +22,22 @@ export function QualityTab({ id, durin }: { id: string; durin?: ContractInfo | n
 	});
 	return (
 		<div className="space-y-4">
-			<p role="note" className="text-xs text-muted">
-				{NOT_MEASURED}
-			</p>
+			<section
+				aria-label="Observed quality and freshness"
+				className="space-y-1 rounded-md border border-line p-3"
+			>
+				<h3 className="font-semibold">Observed quality and freshness</h3>
+				<p className="text-sm text-muted">
+					No check results are shown. Antasena has no connected quality observation
+					source.
+				</p>
+				<dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-sm">
+					<dt>Last observed check</dt>
+					<dd>Unavailable</dd>
+					<dt>Measured freshness</dt>
+					<dd>Unavailable</dd>
+				</dl>
+			</section>
 			{query.isPending ? (
 				<output className="text-muted">Loading declared quality rules…</output>
 			) : query.isError ? (
@@ -71,6 +81,7 @@ export function QualityTab({ id, durin }: { id: string; durin?: ContractInfo | n
 					<p role="note" className="text-xs text-muted">
 						{query.data.results_note}
 					</p>
+					<DeclaredFreshness sla={query.data.sla} />
 					{query.data.checks.length ? (
 						<ChecksTable checks={query.data.checks} showTable={false} />
 					) : (
@@ -83,6 +94,35 @@ export function QualityTab({ id, durin }: { id: string; durin?: ContractInfo | n
 			)}
 			{durin ? <DurinContract contract={durin} /> : null}
 		</div>
+	);
+}
+
+function DeclaredFreshness({ sla }: { sla: Record<string, unknown> }) {
+	const hours = sla.freshness_max_hours;
+	const column = sla.freshness_column;
+	const complete =
+		typeof hours === "number" &&
+		Number.isSafeInteger(hours) &&
+		hours > 0 &&
+		typeof column === "string" &&
+		column.trim().length > 0;
+	return (
+		<section
+			aria-label="Declared freshness target"
+			className="rounded-md border border-line p-3"
+		>
+			<h4 className="font-semibold">Declared freshness target</h4>
+			{complete ? (
+				<dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-sm">
+					<dt>Maximum data age</dt>
+					<dd>{hours} h</dd>
+					<dt>Measurement column</dt>
+					<dd className="break-all font-mono">{column}</dd>
+				</dl>
+			) : (
+				<p className="text-sm text-muted">No complete freshness target is declared.</p>
+			)}
+		</section>
 	);
 }
 

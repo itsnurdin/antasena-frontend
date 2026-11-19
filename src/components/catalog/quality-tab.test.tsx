@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, catalogApi, metadataApi, specsApi } from "@/lib/api";
 import type { ContractDetail, DeclaredCheck } from "@/lib/spec-types";
@@ -44,7 +44,7 @@ const contract: ContractDetail = {
 	enforced_by: ["proactive_silver.incident_check"],
 	example: false,
 	source_path: check.source_path,
-	sla: { freshness_max_hours: 24 },
+	sla: { freshness_max_hours: 24, freshness_column: "ingested_at" },
 	guarantees: [],
 	consumers: [],
 	change_policy: null,
@@ -174,4 +174,29 @@ it("retries supplemental metadata without hiding the declared contract", async (
 	expect(screen.queryByText("Supplemental metadata unavailable")).toBeNull();
 	expect(screen.getByText("incident_id_not_null")).toBeTruthy();
 	expect(specsApi.contract).toHaveBeenCalledTimes(1);
+});
+
+it("shows declared freshness during enrichment failure and keeps observations unavailable", async () => {
+	vi.mocked(specsApi.contract).mockResolvedValue(contract);
+	vi.mocked(metadataApi.dataset).mockRejectedValue(new ApiError(504, "fixture timeout"));
+	open();
+	const declared = within(
+		await screen.findByRole("region", { name: "Declared freshness target" }),
+	);
+	expect(declared.getByText("24 h")).toBeTruthy();
+	expect(declared.getByText("ingested_at")).toBeTruthy();
+	const observed = within(screen.getByRole("region", { name: "Observed quality and freshness" }));
+	expect(observed.getAllByText("Unavailable")).toHaveLength(2);
+	expect(await screen.findByText("Supplemental metadata unavailable")).toBeTruthy();
+});
+
+it("does not turn a partial SLA or quality declaration into observed data", async () => {
+	vi.mocked(specsApi.contract).mockResolvedValue({
+		...contract,
+		sla: { freshness_max_hours: 24 },
+	});
+	open();
+	expect(await screen.findByText("No complete freshness target is declared.")).toBeTruthy();
+	expect(screen.queryByText("24 h")).toBeNull();
+	expect(screen.queryByText(/^PASS$/i)).toBeNull();
 });
