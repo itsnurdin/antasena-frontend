@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("./lineage-graph", () => ({ LineageGraph: () => <p>Lineage diagram</p> }));
 vi.mock("@/lib/api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/api")>()),
-	catalogApi: { table: vi.fn(), list: vi.fn(), lineage: vi.fn() },
+	catalogApi: { table: vi.fn(), inventory: vi.fn(), lineage: vi.fn() },
 	metadataApi: { dataset: vi.fn() },
 	specsApi: { contract: vi.fn() },
 }));
@@ -31,7 +31,11 @@ function view(component: React.ReactNode) {
 beforeEach(() => {
 	navigation.params = new URLSearchParams();
 	vi.mocked(catalogApi.table).mockResolvedValue(tableFixture);
-	vi.mocked(catalogApi.list).mockResolvedValue([tableFixture]);
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [tableFixture],
+		coverage: "complete",
+		source: "metadata_service",
+	});
 	vi.mocked(metadataApi.dataset).mockResolvedValue(datasetFixture);
 	vi.mocked(catalogApi.lineage).mockResolvedValue({
 		root: tableFixture.id,
@@ -99,6 +103,7 @@ it("keeps original catalog columns available when metadata fails", async () => {
 it("sends existing tier, PII, federation and search filters to the API", async () => {
 	view(<CatalogView />);
 	await screen.findByText(tableFixture.id);
+	expect(screen.getByText("Complete for this source snapshot.")).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: "gold" }));
 	fireEvent.click(screen.getByRole("button", { name: "has PII" }));
 	fireEvent.click(screen.getByRole("button", { name: "federated_" }));
@@ -106,19 +111,23 @@ it("sends existing tier, PII, federation and search filters to the API", async (
 		target: { value: "incident" },
 	});
 	await waitFor(() =>
-		expect(catalogApi.list).toHaveBeenLastCalledWith(
+		expect(catalogApi.inventory).toHaveBeenLastCalledWith(
 			expect.objectContaining({ tier: "gold", pii: true, federated: true, q: "incident" }),
 		),
 	);
 });
 it("shows empty and error catalog states", async () => {
-	vi.mocked(catalogApi.list).mockResolvedValue([]);
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [],
+		coverage: "complete",
+		source: "metadata_service",
+	});
 	const first = view(<CatalogView />);
 	expect(await screen.findByText("No table matches these filters.")).toBeTruthy();
 	first.unmount();
-	vi.mocked(catalogApi.list).mockRejectedValue(new Error("unreachable"));
+	vi.mocked(catalogApi.inventory).mockRejectedValue(new Error("unreachable"));
 	view(<CatalogView />);
-	expect(await screen.findByText(/Could not reach the Antasena API/)).toBeTruthy();
+	expect(await screen.findByText(/Catalog unavailable/)).toBeTruthy();
 });
 
 it("labels actual Facility dataset metadata draft and keeps its missing joins empty", async () => {
@@ -127,4 +136,37 @@ it("labels actual Facility dataset metadata draft and keeps its missing joins em
 	expect(await screen.findByText("Draft metadata · awaiting domain-owner approval")).toBeTruthy();
 	expect(screen.getByRole("button", { name: "Select entity PueWeekly" })).toBeTruthy();
 	expect(screen.queryByText("site_code = site_code")).toBeNull();
+});
+
+it.each([false, true])(
+	"labels partial inventory and never shows a total (has rows: %s)",
+	async (hasRows) => {
+		vi.mocked(catalogApi.inventory).mockResolvedValue({
+			items: hasRows ? [tableFixture] : [],
+			source: "metadata_service",
+			coverage: "partial",
+		});
+		view(<CatalogView />);
+		expect(await screen.findByText(/Partial catalog/)).toBeTruthy();
+		expect(screen.queryByText("No table matches these filters.")).toBeNull();
+		expect(screen.queryByText("0 table(s)")).toBeNull();
+		if (hasRows) expect(screen.getByText(tableFixture.id)).toBeTruthy();
+	},
+);
+
+it("withdraws stale rows on a timed-out refresh and recovers without a false zero", async () => {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	render(
+		<QueryClientProvider client={client}>
+			<CatalogView />
+		</QueryClientProvider>,
+	);
+	await screen.findByText(tableFixture.id);
+	vi.mocked(catalogApi.inventory).mockRejectedValueOnce(new ApiError(504, "fixture timeout"));
+	void client.invalidateQueries({ queryKey: ["catalog-inventory"] });
+	expect(await screen.findByText(/previous results were hidden/i)).toBeTruthy();
+	expect(screen.queryByText(tableFixture.id)).toBeNull();
+	expect(screen.queryByText("0 table(s)")).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Retry catalog" }));
+	expect(await screen.findByText(tableFixture.id)).toBeTruthy();
 });

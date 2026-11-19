@@ -3,13 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
+import { InventoryNotice } from "@/components/catalog/inventory-notice";
 import { catalogApi, jobsApi } from "@/lib/api";
 
 export function WorkspaceOverview() {
 	const [examples, setExamples] = useState(false);
 	const catalog = useQuery({
 		queryKey: ["overview-catalog", examples],
-		queryFn: () => catalogApi.list({ includeExample: examples }),
+		queryFn: () => catalogApi.inventory({ includeExample: examples }),
 		retry: false,
 	});
 	const jobs = useQuery({
@@ -17,7 +18,8 @@ export function WorkspaceOverview() {
 		queryFn: () => jobsApi.list({ includeExample: examples }),
 		retry: false,
 	});
-	const tables = catalog.data;
+	const inventory = catalog.isError ? undefined : catalog.data;
+	const tables = inventory?.items;
 	return (
 		<div className="space-y-5">
 			<h1 className="text-[28px]">Workspace overview</h1>
@@ -53,23 +55,41 @@ export function WorkspaceOverview() {
 							</button>
 						</div>
 					) : (
+						inventory &&
 						tables && (
-							<dl className="grid grid-cols-2 gap-2">
-								<dt>Datasets</dt>
-								<dd>{tables.length}</dd>
-								<dt>Databases</dt>
-								<dd>{new Set(tables.map((table) => table.database)).size}</dd>
-								<dt>Tables</dt>
-								<dd>{tables.filter((table) => table.kind === "table").length}</dd>
-								<dt>Views and materialized views</dt>
-								<dd>
-									{
-										tables.filter((table) =>
-											["view", "materialized_view"].includes(table.kind),
-										).length
-									}
-								</dd>
-							</dl>
+							<>
+								<InventoryNotice
+									inventory={inventory}
+									refreshing={catalog.isFetching}
+								/>
+								{inventory.coverage === "complete" ? (
+									<dl className="grid grid-cols-2 gap-2">
+										<dt>Datasets</dt>
+										<dd>{tables.length}</dd>
+										<dt>Databases</dt>
+										<dd>
+											{new Set(tables.map((table) => table.database)).size}
+										</dd>
+										<dt>Tables</dt>
+										<dd>
+											{
+												tables.filter((table) => table.kind === "table")
+													.length
+											}
+										</dd>
+										<dt>Views and materialized views</dt>
+										<dd>
+											{
+												tables.filter((table) =>
+													["view", "materialized_view"].includes(
+														table.kind,
+													),
+												).length
+											}
+										</dd>
+									</dl>
+								) : null}
+							</>
 						)
 					)}
 					<Link href="/catalog" className="text-accent underline">
