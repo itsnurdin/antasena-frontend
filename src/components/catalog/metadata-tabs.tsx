@@ -174,7 +174,25 @@ export function CatalogMetadataTab({
 	const query = useQuery({
 		queryKey: ["dataset-metadata", id],
 		queryFn: () => metadataApi.dataset(id),
+		enabled: tab !== "access",
 	});
+	if (tab === "access") {
+		return (
+			<section className="space-y-3">
+				<Unavailable
+					title="Access not configured"
+					message="Antasena cannot verify your effective access to this dataset. Grant scopes, expiry and revocation are unavailable."
+				/>
+				<p className="text-sm text-muted">
+					Request records track what was submitted. They do not grant access or confirm a
+					downstream permission.
+				</p>
+				<Link href="/access/request" className="text-sm text-accent underline">
+					Open dataset access requests
+				</Link>
+			</section>
+		);
+	}
 	if (tab === "quality") {
 		const enrichment = query.isError ? undefined : query.data;
 		return (
