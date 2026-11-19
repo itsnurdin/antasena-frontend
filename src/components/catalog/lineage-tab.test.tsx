@@ -1,0 +1,106 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { catalogApi } from "@/lib/api";
+import type { Lineage } from "@/lib/types";
+import { LineageTab } from "./lineage-tab";
+
+vi.mock("@/lib/api", () => ({ catalogApi: { lineage: vi.fn() } }));
+vi.mock("./lineage-graph", () => ({ LineageGraph: () => <p>Graph rendered</p> }));
+
+const preview: Lineage = {
+	root: "sample.root",
+	source: "morax_preview",
+	status: "partial",
+	nodes: [
+		{
+			id: "sample.root",
+			label: "root",
+			kind: "table",
+			depth: 0,
+			namespace: "fixture",
+			tier: "silver",
+		},
+		{
+			id: "sample.input",
+			label: "input",
+			kind: "table",
+			depth: -1,
+			namespace: "fixture",
+			tier: "bronze",
+		},
+		{
+			id: "sample.missing",
+			label: "missing",
+			kind: "external",
+			depth: 1,
+			namespace: null,
+			tier: null,
+		},
+	],
+	edges: [
+		{ source: "sample.input", target: "sample.root", via: "sample.job" },
+		{ source: "sample.root", target: "sample.missing", via: null },
+	],
+	note: "Fixture only",
+};
+
+function show() {
+	const client = new QueryClient();
+	const onOpen = vi.fn();
+	render(
+		<QueryClientProvider client={client}>
+			<LineageTab id={preview.root} onOpen={onOpen} />
+		</QueryClientProvider>,
+	);
+	return onOpen;
+}
+
+afterEach(() => {
+	cleanup();
+	vi.resetAllMocks();
+});
+
+it("labels a partial preview and navigates verified dataset and producer links", async () => {
+	vi.mocked(catalogApi.lineage).mockResolvedValue(preview);
+	const open = show();
+	expect(await screen.findByText("Morax declaration preview")).toBeTruthy();
+	expect(screen.getByText("Partial lineage within this depth.")).toBeTruthy();
+	fireEvent.click(screen.getByText("Browse upstream and downstream relationships"));
+	fireEvent.click(screen.getByRole("button", { name: "sample.input" }));
+	expect(open).toHaveBeenCalledWith("sample.input");
+	expect(screen.getByRole("link", { name: "sample.job" }).getAttribute("href")).toBe(
+		"/jobs/sample.job",
+	);
+	expect(screen.queryByRole("button", { name: "sample.missing" })).toBeNull();
+	fireEvent.change(screen.getByLabelText("Depth"), { target: { value: "2" } });
+	expect(catalogApi.lineage).toHaveBeenLastCalledWith("sample.root", 2);
+});
+
+it("distinguishes unavailable service lineage from an empty preview", async () => {
+	vi.mocked(catalogApi.lineage).mockResolvedValue({
+		...preview,
+		source: "metadata_service",
+		status: "unavailable",
+		edges: [],
+	});
+	show();
+	expect(await screen.findByText("Service lineage unavailable")).toBeTruthy();
+	expect(screen.queryByText("No relationships returned for this dataset and depth.")).toBeNull();
+});
+
+it("allows retry after a timeout and shows an empty result distinctly", async () => {
+	vi.mocked(catalogApi.lineage)
+		.mockRejectedValueOnce(new Error("fixture timeout"))
+		.mockResolvedValue({
+			...preview,
+			status: "available",
+			edges: [],
+		});
+	show();
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Retry lineage" }));
+	expect(
+		await screen.findByText("No relationships returned for this dataset and depth."),
+	).toBeTruthy();
+});
