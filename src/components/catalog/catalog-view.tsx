@@ -113,7 +113,15 @@ export function CatalogView() {
 		filters.kind,
 	);
 
-	const open = useCallback((id: string) => update({ table: id, tab: undefined }), [update]);
+	// The dataset the user just chose; its detail takes focus once it has loaded.
+	const [chosen, setChosen] = useState<string | null>(null);
+	const open = useCallback(
+		(id: string) => {
+			setChosen(id);
+			update({ table: id, tab: undefined });
+		},
+		[update],
+	);
 
 	return (
 		<>
@@ -324,6 +332,7 @@ export function CatalogView() {
 						id={selected}
 						onOpen={open}
 						initialTab={params.get("tab")}
+						focusOnLoad={chosen === selected}
 					/>
 				) : (
 					<section className="rounded-lg border border-dashed border-line p-8 text-center text-muted">
