@@ -3,15 +3,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { catalogApi } from "@/lib/api";
+import {
+	CATALOG_TIERS,
+	CLEAR_FILTERS,
+	catalogHref,
+	hasActiveFilters,
+	readCatalogFilters,
+} from "@/lib/catalog-url";
 import { formatCount } from "@/lib/format";
-import type { CatalogFilters } from "@/lib/types";
 import { Tag, TierTag, UndeclaredTag } from "./badges";
 import { InventoryNotice } from "./inventory-notice";
 import { TableDetail } from "./table-detail";
-
-const TIERS = ["bronze", "silver", "gold"];
 
 function Chip({
 	pressed,
@@ -38,13 +42,14 @@ function Chip({
 	);
 }
 
-function useDebounced<T>(value: T, ms: number): T {
-	const [debounced, setDebounced] = useState(value);
-	useEffect(() => {
-		const timer = setTimeout(() => setDebounced(value), ms);
-		return () => clearTimeout(timer);
-	}, [value, ms]);
-	return debounced;
+function uniqueSorted(values: string[], current: string | undefined): string[] {
+	const found = new Set(values.filter(Boolean));
+	if (current) found.add(current);
+	return [...found].sort();
+}
+
+function kindLabel(kind: string): string {
+	return kind.replaceAll("_", " ");
 }
 
 export function CatalogView() {
@@ -52,33 +57,63 @@ export function CatalogView() {
 	const params = useSearchParams();
 	const selected = params.get("table");
 
-	const [text, setText] = useState("");
-	const [tier, setTier] = useState<string | undefined>();
-	const [pii, setPii] = useState(false);
-	const [federated, setFederated] = useState(false);
-	const [examples, setExamples] = useState(true);
-	const q = useDebounced(text, 250);
+	// The URL is the only source of filter state, so a link or reload restores the same view.
+	const filters = readCatalogFilters(params);
+	const latest = useRef(params);
+	latest.current = params;
+	const update = useCallback(
+		(changes: Record<string, string | undefined>) =>
+			router.replace(catalogHref(latest.current, changes), { scroll: false }),
+		[router],
+	);
 
-	const filters: CatalogFilters = {
-		q: q || undefined,
-		tier,
-		pii: pii || undefined,
-		federated: federated || undefined,
-		includeExample: examples,
+	// Typing stays local and reaches the URL after a pause; back/forward updates the box.
+	const [text, setText] = useState(filters.q ?? "");
+	const written = useRef(filters.q ?? "");
+	const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const search = (value: string) => {
+		setText(value);
+		clearTimeout(timer.current);
+		timer.current = setTimeout(() => {
+			written.current = value.trim();
+			update({ q: value.trim() || undefined });
+		}, 250);
 	};
+	const urlQ = filters.q ?? "";
+	useEffect(() => {
+		if (urlQ !== written.current) {
+			written.current = urlQ;
+			clearTimeout(timer.current);
+			setText(urlQ);
+		}
+	}, [urlQ]);
+	useEffect(() => () => clearTimeout(timer.current), []);
+
 	const list = useQuery({
 		queryKey: ["catalog-inventory", filters],
 		queryFn: () => catalogApi.inventory(filters),
 		retry: false,
 	});
-
 	const inventory = list.isError ? undefined : list.data;
 
-	const open = useCallback(
-		(id: string) =>
-			router.replace(`/catalog?table=${encodeURIComponent(id)}`, { scroll: false }),
-		[router],
+	// Options come from the unfiltered inventory (same cache entry as the default view).
+	const facetFilters = { includeExample: filters.includeExample };
+	const facets = useQuery({
+		queryKey: ["catalog-inventory", facetFilters],
+		queryFn: () => catalogApi.inventory(facetFilters),
+		retry: false,
+	});
+	const facetItems = facets.isError ? [] : (facets.data?.items ?? []);
+	const namespaces = uniqueSorted(
+		facetItems.map((item) => item.namespace),
+		filters.namespace,
 	);
+	const kinds = uniqueSorted(
+		facetItems.map((item) => item.kind),
+		filters.kind,
+	);
+
+	const open = useCallback((id: string) => update({ table: id, tab: undefined }), [update]);
 
 	return (
 		<>
@@ -96,32 +131,102 @@ export function CatalogView() {
 							<Search size={15} className="text-muted" aria-hidden="true" />
 							<input
 								value={text}
-								onChange={(event) => setText(event.target.value)}
+								onChange={(event) => search(event.target.value)}
 								placeholder="Search table, column or description"
 								aria-label="Search the catalog"
 								className="min-w-0 flex-1 bg-transparent outline-none"
 							/>
 						</label>
+						<div className="flex flex-wrap items-center gap-2 text-[12px]">
+							<label className="flex items-center gap-1.5">
+								Namespace
+								<select
+									value={filters.namespace ?? ""}
+									onChange={(event) => update({ namespace: event.target.value })}
+									className="rounded-sm border border-line bg-surface px-1.5 py-0.5 font-mono"
+								>
+									<option value="">all namespaces</option>
+									{namespaces.map((name) => (
+										<option key={name} value={name}>
+											{name}
+										</option>
+									))}
+								</select>
+							</label>
+							<label className="flex items-center gap-1.5">
+								Kind
+								<select
+									value={filters.kind ?? ""}
+									onChange={(event) => update({ kind: event.target.value })}
+									className="rounded-sm border border-line bg-surface px-1.5 py-0.5 font-mono"
+								>
+									<option value="">all kinds</option>
+									{kinds.map((name) => (
+										<option key={name} value={name}>
+											{kindLabel(name)}
+										</option>
+									))}
+								</select>
+							</label>
+							{hasActiveFilters(filters) && (
+								<button
+									type="button"
+									className="text-accent underline"
+									onClick={() => update(CLEAR_FILTERS)}
+								>
+									Clear filters
+								</button>
+							)}
+						</div>
+						{facets.isError ? (
+							<p className="text-[11px] text-muted">
+								Namespace and kind options are unavailable. Current filters still
+								apply.
+							</p>
+						) : facets.data?.coverage === "partial" ? (
+							<p className="text-[11px] text-muted">
+								Namespace and kind options list the available results only.
+							</p>
+						) : null}
 						<div className="flex flex-wrap gap-1.5">
-							<Chip pressed={tier === undefined} onClick={() => setTier(undefined)}>
+							<Chip
+								pressed={filters.tier === undefined}
+								onClick={() => update({ tier: undefined })}
+							>
 								all tiers
 							</Chip>
-							{TIERS.map((name) => (
+							{CATALOG_TIERS.map((name) => (
 								<Chip
 									key={name}
-									pressed={tier === name}
-									onClick={() => setTier(name)}
+									pressed={filters.tier === name}
+									onClick={() => update({ tier: name })}
 								>
 									{name}
 								</Chip>
 							))}
-							<Chip pressed={pii} onClick={() => setPii(!pii)}>
+							<Chip
+								pressed={Boolean(filters.pii)}
+								onClick={() => update({ pii: filters.pii ? undefined : "true" })}
+							>
 								has PII
 							</Chip>
-							<Chip pressed={federated} onClick={() => setFederated(!federated)}>
+							<Chip
+								pressed={Boolean(filters.federated)}
+								onClick={() =>
+									update({ federated: filters.federated ? undefined : "true" })
+								}
+							>
 								federated_
 							</Chip>
-							<Chip pressed={examples} onClick={() => setExamples(!examples)}>
+							<Chip
+								pressed={filters.includeExample !== false}
+								onClick={() =>
+									update({
+										examples:
+											filters.includeExample === false ? undefined : "false",
+									})
+								}
+							>
 								examples
 							</Chip>
 						</div>
@@ -184,9 +289,7 @@ export function CatalogView() {
 												</button>
 												<div className="mt-1.5 flex flex-wrap gap-1">
 													<TierTag tier={item.tier} />
-													<Tag tone="info">
-														{item.kind.replace("_", " ")}
-													</Tag>
+													<Tag tone="info">{kindLabel(item.kind)}</Tag>
 													{item.federated && (
 														<Tag tone="info">federated</Tag>
 													)}
