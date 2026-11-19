@@ -308,3 +308,72 @@ describe("catalog filters in the URL", () => {
 		expect(await screen.findByText(/Namespace and kind options are unavailable/)).toBeTruthy();
 	});
 });
+
+describe("focus after choosing a dataset", () => {
+	it("moves focus to the loaded dataset heading after a selection", async () => {
+		view(<CatalogView />);
+		const choice = await screen.findByRole("button", { name: tableFixture.id });
+		choice.focus();
+		fireEvent.click(choice);
+		const heading = await screen.findByRole("heading", { level: 2, name: tableFixture.id });
+		await waitFor(() => expect(document.activeElement).toBe(heading));
+		expect(screen.getByRole("region", { name: tableFixture.id })).toBeTruthy();
+	});
+
+	it("leaves focus alone when a deep link or reload opens the dataset", async () => {
+		navigation.params = new URLSearchParams({ table: tableFixture.id });
+		view(<CatalogView />);
+		const heading = await screen.findByRole("heading", { level: 2, name: tableFixture.id });
+		await screen.findByRole("tab", { name: "Overview" });
+		expect(document.activeElement).not.toBe(heading);
+		expect(document.activeElement).toBe(document.body);
+	});
+
+	it("moves focus to the error when the chosen dataset cannot load", async () => {
+		vi.mocked(catalogApi.table).mockRejectedValue(new ApiError(503, "metadata offline"));
+		view(<CatalogView />);
+		fireEvent.click(await screen.findByRole("button", { name: tableFixture.id }));
+		const alert = await screen.findByRole("alert");
+		expect(alert.textContent).toContain(`Could not load ${tableFixture.id}`);
+		await waitFor(() => expect(document.activeElement).toBe(alert));
+	});
+
+	it("moves focus to the next dataset opened from the lineage relationships", async () => {
+		const upstream = { ...tableFixture, id: "proactive_bronze.incident_raw" };
+		vi.mocked(catalogApi.lineage).mockResolvedValue({
+			source: "morax_preview",
+			status: "available",
+			root: tableFixture.id,
+			nodes: [
+				{
+					id: tableFixture.id,
+					kind: "table",
+					label: "incident",
+					namespace: null,
+					tier: null,
+					depth: 0,
+				},
+				{
+					id: upstream.id,
+					kind: "table",
+					label: "incident_raw",
+					namespace: null,
+					tier: null,
+					depth: -1,
+				},
+			],
+			edges: [{ source: upstream.id, target: tableFixture.id, via: null }],
+			note: "Preview",
+		});
+		vi.mocked(catalogApi.table).mockImplementation(async (id) =>
+			id === upstream.id ? upstream : tableFixture,
+		);
+		view(<CatalogView />);
+		fireEvent.click(await screen.findByRole("button", { name: tableFixture.id }));
+		await screen.findByRole("heading", { level: 2, name: tableFixture.id });
+		fireEvent.click(screen.getByRole("tab", { name: "Lineage" }));
+		fireEvent.click(await screen.findByRole("button", { name: upstream.id }));
+		const next = await screen.findByRole("heading", { level: 2, name: upstream.id });
+		await waitFor(() => expect(document.activeElement).toBe(next));
+	});
+});
