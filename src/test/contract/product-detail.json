@@ -1,0 +1,12 @@
+{
+  "id": "fixture_product",
+  "name": "fixture_product",
+  "domain": "facility",
+  "description": null,
+  "owner": null,
+  "steward": null,
+  "tables": [
+    "facility_silver.federated_pue_weekly"
+  ],
+  "consumers": []
+}

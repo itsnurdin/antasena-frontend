@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "seq": 0,
+      "at": 0,
+      "actor": "alice",
+      "action": "record.note",
+      "namespace": "operations",
+      "resource": "x"
+    }
+  ],
+  "order": "desc",
+  "before": 0
+}

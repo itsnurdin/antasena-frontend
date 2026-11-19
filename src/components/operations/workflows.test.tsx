@@ -371,3 +371,99 @@ it("distinguishes an empty request list from a failed authorization check", asyn
 	await screen.findByText("Requests unavailable or unauthorized.");
 	expect(screen.queryByText("No requests visible to your current policy.")).toBeNull();
 });
+
+function request(id: string, title: string): WorkflowRequest {
+	return { ...item, id, body: { ...item.body, title } };
+}
+function event(seq: number) {
+	return {
+		seq,
+		at: 4102444800 + seq,
+		actor: "fixture-actor",
+		action: `op.${seq}`,
+		namespace: "fixture",
+		resource: "r",
+	};
+}
+
+it("loads older requests by offset, shows each record once and keeps them if a later page fails", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue(session);
+	vi.mocked(operationsApi.list).mockImplementation(async (offset = 0) =>
+		offset === 0
+			? {
+					items: [request("r3", "Third"), request("r2", "Second")],
+					total: 4,
+					execution: "disabled",
+				}
+			: offset === 2
+				? // A record created meanwhile shifted the offset: "Second" comes back once more.
+					{
+						items: [request("r2", "Second"), request("r1", "First")],
+						total: 5,
+						execution: "disabled",
+					}
+				: Promise.reject(new ApiError(503, "down")),
+	);
+	view(<ReviewsPage />);
+	expect(await screen.findByText("Showing 2 of 4 requests, newest first.")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Load older requests" }));
+	expect(await screen.findByRole("button", { name: /First/ })).toBeTruthy();
+	expect(screen.getAllByRole("button", { name: /Second/ })).toHaveLength(1);
+	expect(operationsApi.list).toHaveBeenLastCalledWith(2);
+	expect(screen.getByText("Showing 3 of 5 requests, newest first.")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Load older requests" }));
+	expect(await screen.findByText("Older requests could not be loaded.")).toBeTruthy();
+	expect(screen.getByRole("button", { name: /Third/ })).toBeTruthy();
+	expect(screen.queryByText("Requests unavailable or unauthorized.")).toBeNull();
+});
+
+it("offers no older requests once every visible record is loaded", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue(session);
+	vi.mocked(operationsApi.list).mockResolvedValue({
+		items: [request("r1", "Only")],
+		total: 1,
+		execution: "disabled",
+	});
+	view(<ReviewsPage />);
+	await screen.findByText("Showing 1 of 1 requests, newest first.");
+	expect(screen.queryByRole("button", { name: "Load older requests" })).toBeNull();
+});
+
+it("shows audit events newest first and loads older ones with the server's cursor", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue(session);
+	vi.mocked(operationsApi.audit).mockImplementation(async (before?: number) =>
+		before === undefined
+			? { items: [event(9), event(8)], order: "desc" as const, before: 8 }
+			: before === 8
+				? { items: [event(5)], order: "desc" as const, before: null }
+				: Promise.reject(new Error("unexpected cursor")),
+	);
+	view(<AuditPage />);
+	const list = await screen.findByRole("list", { name: "Audit events, newest first" });
+	await waitFor(() => expect(list.textContent).toContain("op.9"));
+	fireEvent.click(screen.getByRole("button", { name: "Load older events" }));
+	await waitFor(() => expect(list.textContent).toContain("op.5"));
+	expect(operationsApi.audit).toHaveBeenLastCalledWith(8);
+	const actions = [...list.querySelectorAll("li")].map(
+		(li) => li.textContent?.match(/op\.\d/)?.[0],
+	);
+	expect(actions).toEqual(["op.9", "op.8", "op.5"]);
+	expect(screen.queryByRole("button", { name: "Load older events" })).toBeNull();
+});
+
+it("keeps loaded audit events when an older page fails, and hides them when a refresh fails", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue(session);
+	vi.mocked(operationsApi.audit).mockImplementation(async (before?: number) =>
+		before === undefined
+			? { items: [event(9)], order: "desc" as const, before: 9 }
+			: Promise.reject(new ApiError(503, "down")),
+	);
+	const { client } = view(<AuditPage />);
+	fireEvent.click(await screen.findByRole("button", { name: "Load older events" }));
+	expect(await screen.findByText("Older events could not be loaded.")).toBeTruthy();
+	expect(screen.getByText(/op\.9/)).toBeTruthy();
+	vi.mocked(operationsApi.audit).mockRejectedValue(new ApiError(403, "forbidden"));
+	await client.invalidateQueries({ queryKey: ["audit"] });
+	expect(await screen.findByText("Audit records unavailable or unauthorized.")).toBeTruthy();
+	expect(screen.queryByText(/op\.9/)).toBeNull();
+});

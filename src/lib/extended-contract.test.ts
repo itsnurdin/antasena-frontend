@@ -4,13 +4,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, it } from "vitest";
 import audit from "@/test/contract/audit-list.json";
+import auditDesc from "@/test/contract/audit-list-desc.json";
 import invalid from "@/test/contract/error-422-job-invalid.json";
 import unknown from "@/test/contract/error-422-unknown-field.json";
 import schemas from "@/test/contract/job-schemas.json";
 import source from "@/test/contract/job-source.json";
 import validation from "@/test/contract/validate-job.json";
 import { formatDetail } from "./api";
-import type { AuditList, JobSchemas, JobSource, Validation } from "./operations-api";
+import type { AuditList, AuditPage, JobSchemas, JobSource, Validation } from "./operations-api";
 
 const keys = (value: object) => Object.keys(value).sort();
 const VALIDATION: Record<keyof Validation, true> = {
@@ -37,6 +38,7 @@ const SOURCE: Record<keyof JobSource, true> = {
 	intent: true,
 };
 const AUDIT: Record<keyof AuditList, true> = { items: true, next: true };
+const AUDIT_PAGE: Record<keyof AuditPage, true> = { items: true, order: true, before: true };
 
 it("pins all missing operational DTO keys to actual backend responses", () => {
 	expect(keys(validation)).toEqual(keys(VALIDATION));
@@ -46,6 +48,9 @@ it("pins all missing operational DTO keys to actual backend responses", () => {
 	expect(keys(audit.items[0])).toEqual(
 		["seq", "at", "actor", "action", "namespace", "resource"].sort(),
 	);
+	expect(keys(auditDesc)).toEqual(keys(AUDIT_PAGE));
+	expect(auditDesc.order).toBe("desc");
+	expect(keys(auditDesc.items[0])).toEqual(keys(audit.items[0]));
 });
 it("formats both real 422 detail forms without HTML rendering", () => {
 	expect(formatDetail(invalid.detail)).toContain(invalid.detail[0]);
@@ -60,6 +65,9 @@ it("verifies provenance hashes for every copied response", () => {
 		"job-source",
 		"job-record",
 		"audit-list",
+		"audit-list-desc",
+		"glossary",
+		"product-detail",
 		"error-422-job-invalid",
 		"error-422-unknown-field",
 	]) {

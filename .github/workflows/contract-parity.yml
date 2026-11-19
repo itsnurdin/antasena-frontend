@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: nurdins-dci/antasena-backend
-          ref: b8a310b69a93a9d0038a564c8653c87cf1bb56cb
+          ref: 2aaf522d90f517265ad24e1bd8c23c1de64090de
           token: ${{ secrets.ANTASENA_BACKEND_SOURCE_READ_TOKEN }}
           persist-credentials: false
           path: .backend-contract-source
