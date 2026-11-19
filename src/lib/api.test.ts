@@ -285,3 +285,17 @@ it("reads Morax declarations with GET only and encodes dotted ids", async () => 
 	]);
 	expect(calls.every(([, init]) => (init.method ?? "GET") === "GET")).toBe(true);
 });
+
+it("uses the inventory route with search filters and rejects unknown coverage", async () => {
+	const url = "/api/v1/catalog/inventory?q=pue&include_example=false";
+	const partial = { coverage: "partial", source: "metadata_service", items: [] };
+	const calls = stubRoutes({ [url]: () => json(partial) });
+	await expect(catalogApi.inventory({ q: "pue", includeExample: false })).resolves.toEqual(
+		partial,
+	);
+	expect(calls).toEqual([["GET", url]]);
+	stubRoutes({ [url]: () => json([]) });
+	await expect(catalogApi.inventory({ q: "pue", includeExample: false })).rejects.toThrow(
+		"Catalog source or coverage is unknown",
+	);
+});
