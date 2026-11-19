@@ -7,7 +7,7 @@ import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
 import { AskLilNurdin } from "./ask-lil-nurdin";
 import { DriftTag, Tag, TierTag, UndeclaredTag } from "./badges";
-import { LineageGraph } from "./lineage-graph";
+import { LineageTab } from "./lineage-tab";
 import { CatalogMetadataTab, OverviewTab } from "./metadata-tabs";
 
 const TABS = [
@@ -64,26 +64,6 @@ function ColumnsTab({ entry }: { entry: CatalogEntry }) {
 					))}
 				</tbody>
 			</table>
-		</div>
-	);
-}
-
-function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
-	const query = useQuery({ queryKey: ["lineage", id], queryFn: () => catalogApi.lineage(id) });
-	if (query.isPending) return <p className="text-muted">Loading lineage…</p>;
-	if (query.isError)
-		return <p className="text-bad">Could not load lineage: {query.error.message}</p>;
-	const { lineage } = { lineage: query.data };
-	return (
-		<div className="flex flex-col gap-2">
-			{lineage.edges.length === 0 ? (
-				<p className="text-muted">
-					No upstream or downstream edges are available from this metadata source.
-				</p>
-			) : (
-				<LineageGraph lineage={lineage} onOpen={onOpen} />
-			)}
-			<p className="text-[12px] text-muted">{lineage.note}</p>
 		</div>
 	);
 }

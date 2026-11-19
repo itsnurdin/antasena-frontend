@@ -88,6 +88,8 @@ export interface LineageEdge {
 }
 
 export interface Lineage {
+	source?: "morax_preview" | "metadata_service";
+	status?: "available" | "partial" | "unavailable";
 	root: string;
 	nodes: LineageNode[];
 	edges: LineageEdge[];
