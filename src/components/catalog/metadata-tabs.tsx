@@ -175,6 +175,38 @@ export function CatalogMetadataTab({
 		queryKey: ["dataset-metadata", id],
 		queryFn: () => metadataApi.dataset(id),
 	});
+	if (tab === "quality") {
+		const enrichment = query.isError ? undefined : query.data;
+		return (
+			<div className="space-y-4">
+				<QualityTab
+					id={id}
+					durin={
+						enrichment?.status === "available" || enrichment?.status === "partial"
+							? enrichment.contract
+							: null
+					}
+				/>
+				{query.isPending ? (
+					<output className="text-muted">Loading supplemental metadata…</output>
+				) : query.isError ||
+					(enrichment && !["available", "partial"].includes(enrichment.status)) ? (
+					<div className="rounded-md border border-line p-3">
+						<output className="block">Supplemental metadata unavailable</output>
+						<button
+							type="button"
+							className="underline"
+							onClick={() => void query.refetch()}
+						>
+							Retry supplemental metadata
+						</button>
+					</div>
+				) : enrichment?.status === "partial" ? (
+					<output>Supplemental metadata is incomplete</output>
+				) : null}
+			</div>
+		);
+	}
 	if (query.isPending) return <output className="text-muted">Loading metadata…</output>;
 	if (query.isError)
 		return (
@@ -225,7 +257,6 @@ export function CatalogMetadataTab({
 				</p>
 			</div>
 		);
-	if (tab === "quality") return <QualityTab id={id} durin={data.contract} />;
 	const capability = data[tab];
 	return (
 		<div className="space-y-4">

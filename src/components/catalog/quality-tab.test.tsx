@@ -121,3 +121,57 @@ it("shows an empty contract as 'no rules declared', never as all-passing", async
 	expect(screen.queryByRole("table", { name: "Declared checks" })).toBeNull();
 	expect(screen.queryByText(/\bpassed\b|all checks/i)).toBeNull();
 });
+
+it.each([503, 504])("keeps declared rules available when enrichment returns %s", async (status) => {
+	vi.mocked(metadataApi.dataset).mockRejectedValue(new ApiError(status, "fixture failure"));
+	vi.mocked(specsApi.contract).mockResolvedValue(contract);
+	open();
+	expect(await screen.findByText("incident_id_not_null")).toBeTruthy();
+	expect(await screen.findByText("Supplemental metadata unavailable")).toBeTruthy();
+	expect(screen.getByText(/No check results are shown/)).toBeTruthy();
+	expect(screen.queryByText("Contract as supplied by the metadata service")).toBeNull();
+});
+
+it("reports partial enrichment alongside the declared contract", async () => {
+	vi.mocked(metadataApi.dataset).mockResolvedValue({
+		...datasetFixture,
+		status: "partial",
+		contract: null,
+	});
+	vi.mocked(specsApi.contract).mockResolvedValue(contract);
+	open();
+	expect(await screen.findByText("incident_id_not_null")).toBeTruthy();
+	expect(await screen.findByText("Supplemental metadata is incomplete")).toBeTruthy();
+});
+
+it("shows declared rules while enrichment is still loading", async () => {
+	vi.mocked(metadataApi.dataset).mockReturnValue(new Promise(() => {}));
+	vi.mocked(specsApi.contract).mockResolvedValue(contract);
+	open();
+	expect(await screen.findByText("incident_id_not_null")).toBeTruthy();
+	expect(screen.getByText("Loading supplemental metadata…")).toBeTruthy();
+});
+
+it("retries supplemental metadata without hiding the declared contract", async () => {
+	vi.mocked(metadataApi.dataset)
+		.mockRejectedValueOnce(new ApiError(503, "offline"))
+		.mockResolvedValue({
+			...datasetFixture,
+			contract: {
+				version: "1.2.0",
+				status: "active",
+				sla: {},
+				quality: {},
+				guarantees: ["Declared fixture guarantee"],
+				consumers: [],
+			},
+		});
+	vi.mocked(specsApi.contract).mockResolvedValue(contract);
+	open();
+	expect(await screen.findByText("incident_id_not_null")).toBeTruthy();
+	fireEvent.click(await screen.findByRole("button", { name: "Retry supplemental metadata" }));
+	expect(await screen.findByText("Contract as supplied by the metadata service")).toBeTruthy();
+	expect(screen.queryByText("Supplemental metadata unavailable")).toBeNull();
+	expect(screen.getByText("incident_id_not_null")).toBeTruthy();
+	expect(specsApi.contract).toHaveBeenCalledTimes(1);
+});
