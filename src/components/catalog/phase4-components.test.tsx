@@ -24,7 +24,7 @@ vi.mock("./table-detail", () => ({
 }));
 vi.mock("@/lib/api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/api")>()),
-	catalogApi: { list: vi.fn() },
+	catalogApi: { inventory: vi.fn() },
 	metadataApi: { ontology: vi.fn() },
 }));
 const data = fixture as unknown as OntologyResponse;
@@ -44,9 +44,11 @@ afterEach(() => {
 });
 
 it("preserves table and tab URL state without inventing detail props", async () => {
-	vi.mocked(catalogApi.list).mockResolvedValue(
-		tables as Awaited<ReturnType<typeof catalogApi.list>>,
-	);
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: tables as Awaited<ReturnType<typeof catalogApi.inventory>>["items"],
+		coverage: "complete",
+		source: "metadata_service",
+	});
 	navigation.params = new URLSearchParams({ table: tables[0].id, tab: "ontology" });
 	view(<CatalogView />);
 	expect(await screen.findByText(`${tables[0].id} tab=ontology`)).toBeTruthy();

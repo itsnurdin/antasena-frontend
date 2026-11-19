@@ -12,6 +12,7 @@ import type {
 import type {
 	CatalogEntry,
 	CatalogFilters,
+	CatalogInventory,
 	CatalogSummary,
 	JobDetail,
 	JobFilters,
@@ -166,17 +167,35 @@ async function get<T>(path: string, params: Params = {}): Promise<T> {
 	const response = await apiRequest(`${path}${buildQuery(params)}`);
 	return (await response.json()) as T;
 }
+function catalogParams(filters: CatalogFilters): Params {
+	return {
+		q: filters.q,
+		namespace: filters.namespace,
+		tier: filters.tier,
+		kind: filters.kind,
+		pii: filters.pii,
+		federated: filters.federated,
+		include_example: filters.includeExample,
+	};
+}
+
 export const catalogApi = {
 	list: (filters: CatalogFilters) =>
-		get<CatalogSummary[]>("/api/v1/catalog/tables", {
-			q: filters.q,
-			namespace: filters.namespace,
-			tier: filters.tier,
-			kind: filters.kind,
-			pii: filters.pii,
-			federated: filters.federated,
-			include_example: filters.includeExample,
-		}),
+		get<CatalogSummary[]>("/api/v1/catalog/tables", catalogParams(filters)),
+	inventory: async (filters: CatalogFilters) => {
+		const data = await get<CatalogInventory>(
+			"/api/v1/catalog/inventory",
+			catalogParams(filters),
+		);
+		if (
+			!Array.isArray(data?.items) ||
+			!["complete", "partial"].includes(data.coverage) ||
+			!["metadata_service", "morax_preview", "morax_clickhouse_preview"].includes(data.source)
+		) {
+			throw new Error("Catalog source or coverage is unknown");
+		}
+		return data;
+	},
 	table: (id: string) => get<CatalogEntry>(`/api/v1/catalog/tables/${encodeURIComponent(id)}`),
 	lineage: (id: string, depth = 3) =>
 		get<Lineage>(`/api/v1/catalog/tables/${encodeURIComponent(id)}/lineage`, {
