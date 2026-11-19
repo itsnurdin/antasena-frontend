@@ -33,9 +33,16 @@ test("quality and privacy show declarations, never results", async ({ page }) =>
 	);
 });
 
-test("streams and settings stay disabled in the navigation", async ({ page }) => {
+// Streams stay disabled (Morax declares no stream spec). Settings is the read-only
+// Profile & session page, so it is an enabled link (nav-config.ts, governance-views.test.tsx).
+test("streams stay disabled and settings opens the profile page", async ({ page }) => {
 	await page.goto("/home");
-	await expect(page.getByRole("link", { name: "Streams" })).toHaveCount(0);
-	await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
+	for (const name of ["Streams", "Create stream"]) {
+		await expect(page.getByRole("link", { name })).toHaveCount(0);
+		await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+	}
 	await expect(page.getByRole("link", { name: "Data quality" }).first()).toBeVisible();
+	await page.getByRole("link", { name: "Settings" }).first().click();
+	await expect(page).toHaveURL(/\/settings$/);
+	await expect(page.getByRole("heading", { level: 1, name: "Profile & session" })).toBeVisible();
 });
