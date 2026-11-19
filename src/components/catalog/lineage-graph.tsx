@@ -10,6 +10,7 @@ import {
 	ReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import Link from "next/link";
 import { useMemo } from "react";
 import { layoutLineage } from "@/lib/lineage-layout";
 import type { Lineage, LineageNode } from "@/lib/types";
@@ -26,15 +27,24 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 			}`}
 		>
 			<Handle type="target" position={Position.Left} className="!bg-muted" />
-			<button
-				type="button"
-				disabled={external || root}
-				onClick={() => onOpen(node.id)}
-				className="block w-full truncate text-left font-mono text-[12px] font-semibold enabled:hover:underline"
-				title={node.id}
-			>
-				{node.label}
-			</button>
+			{node.kind === "job" ? (
+				<Link
+					className="block truncate text-accent underline"
+					href={`/jobs/${encodeURIComponent(node.id)}`}
+				>
+					{node.label}
+				</Link>
+			) : (
+				<button
+					type="button"
+					disabled={external || node.kind === "unknown" || root}
+					onClick={() => onOpen(node.id)}
+					className="block w-full truncate text-left font-mono text-[12px] font-semibold enabled:hover:underline"
+					title={node.id}
+				>
+					{node.label}
+				</button>
+			)}
 			<div className="font-mono text-[11px] text-muted">
 				{external
 					? "outside the catalog"
