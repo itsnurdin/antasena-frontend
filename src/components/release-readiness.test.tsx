@@ -217,15 +217,19 @@ it("renders lineage provenance and opens only an internal non-root dataset", () 
 	};
 	const onOpen = vi.fn();
 	render(<LineageGraph lineage={lineage} onOpen={onOpen} />);
+	// The root and an external reference cannot be opened, so they are text, not controls.
+	expect(screen.getAllByRole("button")).toHaveLength(1);
 	for (const name of ["Root", "External"]) {
-		const button = screen.getByRole<HTMLButtonElement>("button", { name });
-		expect(button.disabled).toBe(true);
-		fireEvent.click(button);
+		fireEvent.click(screen.getByText(name));
 	}
 	expect(onOpen).not.toHaveBeenCalled();
 	expect(screen.getByText("outside the catalog")).toBeTruthy();
 	expect(screen.getByText("materialized view · silver")).toBeTruthy();
 	expect(screen.getByText("declared job")).toBeTruthy();
-	fireEvent.click(screen.getByRole("button", { name: "Upstream" }));
+	fireEvent.click(
+		screen.getByRole("button", {
+			name: "Open upstream, upstream, 1 level, materialized view · silver",
+		}),
+	);
 	expect(onOpen).toHaveBeenCalledExactlyOnceWith("upstream");
 });
