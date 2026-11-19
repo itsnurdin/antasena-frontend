@@ -98,3 +98,18 @@ export const NAV_GROUPS: NavGroup[] = [
 		],
 	},
 ];
+
+/**
+ * The one navigation href that names the current page: the longest ready href equal to the
+ * pathname or a parent of it on a whole path segment. `/jobs/new` is "Create job", not also
+ * "Jobs"; `/catalogue` matches nothing rather than `/catalog`.
+ */
+export function currentHref(pathname: string, items: NavItem[]): string | undefined {
+	let best: string | undefined;
+	for (const { href, ready } of items) {
+		if (!ready) continue;
+		if (pathname !== href && !pathname.startsWith(`${href}/`)) continue;
+		if (!best || href.length > best.length) best = href;
+	}
+	return best;
+}

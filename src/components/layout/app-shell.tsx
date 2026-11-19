@@ -4,9 +4,11 @@ import { Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { LilNurdinCompanion } from "@/components/companion/lil-nurdin";
-import { NAV_GROUPS } from "./nav-config";
+import { currentHref, NAV_GROUPS } from "./nav-config";
+
+const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 
 function Logo() {
 	return (
@@ -53,8 +55,21 @@ function ThemeToggle() {
 
 export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = usePathname();
+	const current = currentHref(pathname, NAV_ITEMS);
+	// The narrow-screen strip scrolls sideways; keep the current page's link in view.
+	const mobileCurrent = useRef<HTMLAnchorElement>(null);
+	useEffect(() => {
+		if (current)
+			mobileCurrent.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
+	}, [current]);
 	return (
 		<div className="grid min-h-screen grid-cols-[248px_minmax(0,1fr)] max-[900px]:grid-cols-1">
+			<a
+				href="#main-content"
+				className="sr-only rounded-md bg-accent px-3 py-2 font-semibold text-accent-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
+			>
+				Skip to main content
+			</a>
 			<aside
 				aria-label="Main navigation"
 				className="sticky top-0 flex h-screen flex-col gap-2 overflow-y-auto border-r border-side-line bg-side-bg px-2.5 py-3 text-side-fg max-[900px]:hidden"
@@ -75,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 								{group.label}
 							</div>
 							{group.items.map((item) => {
-								const active = item.ready && pathname.startsWith(item.href);
+								const active = item.href === current;
 								const base =
 									"flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left";
 								const Icon = item.icon;
@@ -119,25 +134,33 @@ export function AppShell({ children }: { children: ReactNode }) {
 						aria-label="Mobile navigation"
 						className="flex max-w-[65vw] gap-3 overflow-x-auto text-[12px] min-[901px]:hidden"
 					>
-						{NAV_GROUPS.flatMap((group) => group.items)
-							.filter((item) => item.ready)
-							.map((item) => (
+						{NAV_ITEMS.filter((item) => item.ready).map((item) => {
+							const active = item.href === current;
+							return (
 								<Link
 									key={item.href}
+									ref={active ? mobileCurrent : undefined}
 									href={item.href}
-									aria-current={
-										pathname.startsWith(item.href) ? "page" : undefined
-									}
-									className="whitespace-nowrap text-accent"
+									aria-current={active ? "page" : undefined}
+									className={`whitespace-nowrap text-accent ${
+										active ? "font-bold underline underline-offset-4" : ""
+									}`}
 								>
 									{item.label}
 								</Link>
-							))}
+							);
+						})}
 					</nav>
 					<ThemeToggle />
 					<LilNurdinCompanion />
 				</header>
-				<main className="flex min-w-0 flex-col gap-4 px-5 py-5">{children}</main>
+				<main
+					id="main-content"
+					tabIndex={-1}
+					className="flex min-w-0 flex-col gap-4 px-5 py-5 outline-none"
+				>
+					{children}
+				</main>
 			</div>
 		</div>
 	);
