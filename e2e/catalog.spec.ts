@@ -14,9 +14,13 @@ test.beforeEach(async ({ page, baseURL }) => {
 		let json: unknown;
 		if (request.method() !== "GET") return route.fulfill({status: 403, json: {detail: "Fixture is GET-only"}});
 		if (url.pathname === "/api/v1/me") json = me;
-		else if (url.pathname === "/api/v1/catalog/tables") {
+		else if (url.pathname === "/api/v1/catalog/inventory") {
 			const q = url.searchParams.get("q")?.toLowerCase();
-			json = tables.filter(t => (!q || JSON.stringify(t).toLowerCase().includes(q)) && (!url.searchParams.get("tier") || t.tier === url.searchParams.get("tier")));
+			const tier = url.searchParams.get("tier");
+			const items = tables.filter(
+				(t) => (!q || JSON.stringify(t).toLowerCase().includes(q)) && (!tier || t.tier === tier),
+			);
+			json = { items, coverage: "complete", source: "metadata_service" };
 		} else if (url.pathname.endsWith("/lineage")) json = lineage;
 		else if (url.pathname.endsWith("/metadata")) json = metadata;
 		else if (url.pathname.startsWith("/api/v1/catalog/tables/")) json = table;

@@ -5,7 +5,7 @@ import { catalogApi, jobsApi } from "@/lib/api";
 import { tableFixture } from "@/test/metadata-fixtures";
 import { WorkspaceOverview } from "./workspace-overview";
 
-vi.mock("@/lib/api", () => ({ catalogApi: { list: vi.fn() }, jobsApi: { list: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ catalogApi: { inventory: vi.fn() }, jobsApi: { list: vi.fn() } }));
 const job = {
 	id: "db.job",
 	namespace: "operations",
@@ -26,10 +26,11 @@ function view() {
 	);
 }
 beforeEach(() => {
-	vi.mocked(catalogApi.list).mockResolvedValue([
-		tableFixture,
-		{ ...tableFixture, id: "db.view", kind: "view" },
-	]);
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [tableFixture, { ...tableFixture, id: "db.view", kind: "view" }],
+		coverage: "complete",
+		source: "morax_preview",
+	});
 	vi.mocked(jobsApi.list).mockResolvedValue([job]);
 });
 afterEach(() => {
@@ -38,7 +39,7 @@ afterEach(() => {
 });
 
 it("shows loading states instead of inventing zero counts", () => {
-	vi.mocked(catalogApi.list).mockReturnValue(new Promise(() => {}));
+	vi.mocked(catalogApi.inventory).mockReturnValue(new Promise(() => {}));
 	vi.mocked(jobsApi.list).mockReturnValue(new Promise(() => {}));
 	view();
 	expect(screen.getByText("Loading catalog summary…")).toBeTruthy();
@@ -52,14 +53,16 @@ it("summarizes returned definitions and explicitly requests examples only on opt
 	await catalog.findByText("Datasets");
 	expect(catalog.getByText("2")).toBeTruthy();
 	expect(await screen.findByText("Namespaces with jobs")).toBeTruthy();
-	expect(catalogApi.list).toHaveBeenCalledWith({ includeExample: false });
+	expect(catalogApi.inventory).toHaveBeenCalledWith({ includeExample: false });
 	fireEvent.click(screen.getByRole("checkbox", { name: "Include example definitions" }));
-	await waitFor(() => expect(catalogApi.list).toHaveBeenCalledWith({ includeExample: true }));
+	await waitFor(() =>
+		expect(catalogApi.inventory).toHaveBeenCalledWith({ includeExample: true }),
+	);
 	expect(jobsApi.list).toHaveBeenCalledWith({ includeExample: true });
 });
 
 it("keeps available jobs visible when catalog fails and recovers with retry", async () => {
-	vi.mocked(catalogApi.list).mockRejectedValueOnce(new Error("offline"));
+	vi.mocked(catalogApi.inventory).mockRejectedValueOnce(new Error("offline"));
 	view();
 	await screen.findByText("Catalog summary unavailable. No zero count is substituted.");
 	expect(await screen.findByText("Job definitions")).toBeTruthy();
@@ -77,7 +80,11 @@ it("keeps catalog available when jobs are unauthorized and supports recovery", a
 });
 
 it("displays real empty responses as zero definitions", async () => {
-	vi.mocked(catalogApi.list).mockResolvedValue([]);
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [],
+		coverage: "complete",
+		source: "morax_preview",
+	});
 	vi.mocked(jobsApi.list).mockResolvedValue([]);
 	view();
 	await screen.findByText("Datasets");
@@ -86,4 +93,15 @@ it("displays real empty responses as zero definitions", async () => {
 	expect(screen.getByRole("link", { name: "Explore datasets" }).getAttribute("href")).toBe(
 		"/catalog",
 	);
+});
+
+it("labels a partial snapshot without displaying comprehensive totals", async () => {
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [tableFixture],
+		coverage: "partial",
+		source: "metadata_service",
+	});
+	view();
+	expect(await screen.findByText(/Partial catalog/)).toBeTruthy();
+	expect(screen.queryByText("Datasets")).toBeNull();
 });

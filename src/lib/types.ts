@@ -52,6 +52,12 @@ export interface OpenMetadataTable {
 	owners: string[];
 }
 
+export interface CatalogInventory {
+	items: CatalogSummary[];
+	coverage: "complete" | "partial";
+	source: "metadata_service" | "morax_preview" | "morax_clickhouse_preview";
+}
+
 export interface CatalogEntry extends CatalogSummary {
 	openmetadata?: OpenMetadataTable | null;
 	engine: string | null;

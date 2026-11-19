@@ -8,6 +8,7 @@ import { catalogApi } from "@/lib/api";
 import { formatCount } from "@/lib/format";
 import type { CatalogFilters } from "@/lib/types";
 import { Tag, TierTag, UndeclaredTag } from "./badges";
+import { InventoryNotice } from "./inventory-notice";
 import { TableDetail } from "./table-detail";
 
 const TIERS = ["bronze", "silver", "gold"];
@@ -66,9 +67,12 @@ export function CatalogView() {
 		includeExample: examples,
 	};
 	const list = useQuery({
-		queryKey: ["catalog", filters],
-		queryFn: () => catalogApi.list(filters),
+		queryKey: ["catalog-inventory", filters],
+		queryFn: () => catalogApi.inventory(filters),
+		retry: false,
 	});
+
+	const inventory = list.isError ? undefined : list.data;
 
 	const open = useCallback(
 		(id: string) =>
@@ -81,8 +85,8 @@ export function CatalogView() {
 			<div>
 				<h1 className="text-[28px]">Data catalog</h1>
 				<p className="mt-2 max-w-[66ch] text-[15px] text-muted">
-					Every ClickHouse table, view and materialized view described in the morax specs,
-					with live row counts and column drift when ClickHouse is reachable.
+					Browse tables and views in the configured catalog. Coverage reflects the catalog
+					source.
 				</p>
 			</div>
 			<div className="grid min-w-0 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5 max-[1100px]:grid-cols-1">
@@ -123,13 +127,26 @@ export function CatalogView() {
 						</div>
 					</header>
 					{list.isPending ? <p className="p-4 text-muted">Loading…</p> : null}
-					{list.isError ? (
-						<p className="p-4 text-bad">
-							Could not reach the Antasena API: {list.error.message}. Is
-							antasena-backend running?
-						</p>
-					) : null}
-					{list.data ? (
+					{list.isError && (
+						<div role="alert" className="p-4 text-bad">
+							<p>
+								Catalog unavailable.
+								{list.data &&
+									" Previous results were hidden after the refresh failed."}
+							</p>
+							<button
+								type="button"
+								className="underline"
+								onClick={() => void list.refetch()}
+							>
+								Retry catalog
+							</button>
+						</div>
+					)}
+					{inventory && (
+						<InventoryNotice inventory={inventory} refreshing={list.isFetching} />
+					)}
+					{inventory ? (
 						<div className="overflow-x-auto">
 							<table className="metadata-table" aria-label="Catalog tables">
 								<thead>
@@ -140,14 +157,16 @@ export function CatalogView() {
 									</tr>
 								</thead>
 								<tbody>
-									{list.data.length === 0 && (
+									{inventory.items.length === 0 && (
 										<tr>
 											<td colSpan={3} className="text-muted">
-												No table matches these filters.
+												{inventory.coverage === "partial"
+													? "No matches in the available results. Other tables may be missing."
+													: "No table matches these filters."}
 											</td>
 										</tr>
 									)}
-									{list.data.map((item) => (
+									{inventory.items.map((item) => (
 										<tr
 											key={item.id}
 											className={item.id === selected ? "bg-accent-soft" : ""}
@@ -188,9 +207,11 @@ export function CatalogView() {
 							</table>
 						</div>
 					) : null}
-					{list.data ? (
+					{inventory &&
+					(inventory.coverage === "complete" || inventory.items.length > 0) ? (
 						<footer className="border-t border-line px-3 py-2 font-mono text-[11px] text-muted">
-							{list.data.length} table(s)
+							{inventory.items.length}{" "}
+							{inventory.coverage === "partial" ? "available match(es)" : "table(s)"}
 						</footer>
 					) : null}
 				</section>
