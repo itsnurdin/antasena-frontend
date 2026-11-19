@@ -27,9 +27,19 @@ Phase 4 additions: backend `9e0f082`, except the Phase 4.5 job schema noted belo
 
 Phase 4.5 replaced only `job-schemas.json` with the response fixture from backend `d3c8607`.
 
-The P-02 parity gate uses backend main at
-`b8a310b69a93a9d0038a564c8653c87cf1bb56cb`. All ten copied files match that revision.
-The older refs above record where the files originally came from.
+Newest-first audit paging adds `audit-list-desc.json` from backend `2aaf522` (2026-11-19). Moving the parity
+pin to that commit also requires the two fixtures the backend added after `b8a310b`; they are copied byte-exact
+for parity only (no frontend type reads them yet).
+
+| File | sha256 |
+| --- | --- |
+| `audit-list-desc.json` | `42e9658597ab8fbcd08b94d0b8e887f3a177dc428041f9f371c9a4a0ec68345e` |
+| `glossary.json` | `b48400702fd0005c61223ec3ba50097ac7ac705baa7d7fa5ed6e6c357f24dc97` |
+| `product-detail.json` | `bc6dd9aaa44ff58705daea1be5968ab3a9362fa15ed68f0f156082881af07516` |
+
+The P-02 parity gate uses backend
+`2aaf522d90f517265ad24e1bd8c23c1de64090de` (previously `b8a310b69a93a9d0038a564c8653c87cf1bb56cb`).
+All thirteen copied files match that revision. The older refs above record where the files originally came from.
 
 GitHub Actions requires an operator-provisioned `ANTASENA_BACKEND_SOURCE_READ_TOKEN`
 with Contents read access to the backend repository. The GitLab runner must provide

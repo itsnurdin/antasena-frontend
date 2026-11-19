@@ -1,0 +1,23 @@
+{
+  "review_status": "unverified",
+  "status": "available",
+  "source": "configured metadata service",
+  "message": null,
+  "diagnostics": [],
+  "terms": [
+    {
+      "id": "business.pue",
+      "name": "business.pue",
+      "definition": "",
+      "domain": "facility",
+      "owner": null,
+      "entity": "PueWeekly",
+      "entity_id": "facility.PueWeekly",
+      "unit": null,
+      "formula": null,
+      "synonyms": [],
+      "related": [],
+      "tables": []
+    }
+  ]
+}

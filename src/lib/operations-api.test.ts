@@ -229,3 +229,39 @@ it("fails closed when the browser has no secure random source at all", () => {
 	vi.stubGlobal("crypto", {});
 	expect(() => newIdempotencyKey()).toThrow(/random/i);
 });
+
+it("pages records by offset and audit events newest first by cursor", async () => {
+	const calls: string[] = [];
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async (url: string) => {
+			calls.push(url);
+			return url.includes("/audit")
+				? json({ items: [], order: "desc", before: null })
+				: json({ items: [], total: 0, execution: "disabled" });
+		}),
+	);
+	await operationsApi.list();
+	await operationsApi.list(50);
+	await operationsApi.audit();
+	await operationsApi.audit(41);
+	expect(calls).toEqual([
+		"/api/v1/workflows/requests?limit=50&offset=0",
+		"/api/v1/workflows/requests?limit=50&offset=50",
+		"/api/v1/workflows/audit?order=desc&limit=50",
+		"/api/v1/workflows/audit?order=desc&limit=50&before=41",
+	]);
+});
+
+it("refuses an audit page that is not newest first instead of showing old events as recent", async () => {
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async () => json({ items: [{ seq: 1 }], next: 1 })),
+	);
+	await expect(operationsApi.audit()).rejects.toThrow(/Newest-first audit paging/);
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async () => json({ items: [], order: "desc", before: "7" })),
+	);
+	await expect(operationsApi.audit()).rejects.toThrow(/Newest-first audit paging/);
+});

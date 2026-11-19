@@ -2,7 +2,7 @@
 set -eu
 
 : "${BACKEND_CHECKOUT:?Pinned Antasena backend checkout required}"
-backend_sha=b8a310b69a93a9d0038a564c8653c87cf1bb56cb
+backend_sha=2aaf522d90f517265ad24e1bd8c23c1de64090de
 local_dir="$(dirname "$0")/../src/test/contract"
 source_dir=tests/fixtures/contract
 tmp=$(mktemp -d)

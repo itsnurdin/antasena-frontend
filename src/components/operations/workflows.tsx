@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { catalogApi } from "@/lib/api";
 import {
@@ -492,9 +492,14 @@ export function DecisionNote({ kind }: { kind: Kind }) {
 export function ReviewsPage() {
 	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
 	const disabled = session.data?.workflows_enabled === false;
-	const list = useQuery({
+	const list = useInfiniteQuery({
 		queryKey: ["requests"],
-		queryFn: operationsApi.list,
+		queryFn: ({ pageParam }) => operationsApi.list(pageParam),
+		initialPageParam: 0,
+		getNextPageParam: (last, pages) => {
+			const loaded = pages.reduce((count, page) => count + page.items.length, 0);
+			return last.items.length > 0 && loaded < last.total ? loaded : undefined;
+		},
 		enabled: !disabled,
 	});
 	const [selected, setSelected] = useState("");
@@ -503,7 +508,21 @@ export function ReviewsPage() {
 		queryFn: () => operationsApi.detail(selected),
 		enabled: Boolean(selected),
 	});
-	const records = list.isError ? undefined : list.data;
+	// A failed refresh (e.g. authorization withdrawn) hides what was shown; only a failed
+	// "load older" keeps the pages already loaded. Offsets shift if a record is created
+	// between loads, so each record is shown once.
+	const listFailed = list.isError && !list.isFetchNextPageError;
+	const pages = listFailed ? undefined : list.data?.pages;
+	const records = pages
+		? {
+				items: [
+					...new Map(
+						pages.flatMap((page) => page.items).map((record) => [record.id, record]),
+					).values(),
+				],
+				total: pages[pages.length - 1].total,
+			}
+		: undefined;
 	const item =
 		!detail.isError && records?.items.some((record) => record.id === selected)
 			? detail.data
@@ -523,10 +542,12 @@ export function ReviewsPage() {
 				from this page.
 			</p>
 			{list.isPending && <output>Loading requests…</output>}
-			{list.isError && <p role="alert">Requests unavailable or unauthorized.</p>}
+			{listFailed && <p role="alert">Requests unavailable or unauthorized.</p>}
 			{records?.total === 0 && <p>No requests visible to your current policy.</p>}
-			{records && records.total > records.items.length && (
-				<p>Showing the most recent 100 requests.</p>
+			{records && records.total > 0 && (
+				<p>
+					Showing {records.items.length} of {records.total} requests, newest first.
+				</p>
 			)}
 			<ul className="space-y-2">
 				{records?.items.map((r) => (
@@ -541,6 +562,17 @@ export function ReviewsPage() {
 					</li>
 				))}
 			</ul>
+			{list.isFetchNextPageError && <p role="alert">Older requests could not be loaded.</p>}
+			{list.hasNextPage && (
+				<button
+					type="button"
+					className={buttonClass}
+					disabled={list.isFetchingNextPage}
+					onClick={() => void list.fetchNextPage()}
+				>
+					{list.isFetchingNextPage ? "Loading older requests…" : "Load older requests"}
+				</button>
+			)}
 			{detail.isError && <p role="alert">Request detail unavailable or unauthorized.</p>}
 			{item && (
 				<section
@@ -588,11 +620,16 @@ export function ReviewsPage() {
 export function AuditPage() {
 	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
 	const disabled = session.data?.workflows_enabled === false;
-	const query = useQuery({
+	const query = useInfiniteQuery({
 		queryKey: ["audit"],
-		queryFn: operationsApi.audit,
+		queryFn: ({ pageParam }) => operationsApi.audit(pageParam),
+		initialPageParam: undefined as number | undefined,
+		getNextPageParam: (last) => last.before ?? undefined,
 		enabled: !disabled,
 	});
+	// As for requests: a failed refresh hides events; a failed "load older" keeps them.
+	const auditFailed = query.isError && !query.isFetchNextPageError;
+	const events = auditFailed ? undefined : query.data?.pages.flatMap((page) => page.items);
 	if (disabled)
 		return (
 			<section className="space-y-3">
@@ -604,20 +641,31 @@ export function AuditPage() {
 		<section className="space-y-3">
 			<h1 className="text-2xl font-semibold">Audit log</h1>
 			<p>
-				Namespace-scoped operational events. Central retention and archive are separate
-				deployment requirements.
+				Namespace-scoped operational events, newest first. Central retention and archive are
+				separate deployment requirements.
 			</p>
-			{query.isError && <p role="alert">Audit records unavailable or unauthorized.</p>}
+			{auditFailed && <p role="alert">Audit records unavailable or unauthorized.</p>}
 			{query.isPending && <output>Loading audit records…</output>}
-			{query.data?.items.length === 0 && <p>No visible namespace events.</p>}
-			<ol>
-				{query.data?.items.map((e) => (
+			{events?.length === 0 && <p>No visible namespace events.</p>}
+			<ol aria-label="Audit events, newest first">
+				{events?.map((e) => (
 					<li className="break-words border-b border-line py-2 text-sm" key={e.seq}>
 						{new Date(e.at * 1000).toLocaleString()} · {e.actor} · {e.action} ·{" "}
 						{e.namespace} · {e.resource}
 					</li>
 				))}
 			</ol>
+			{query.isFetchNextPageError && <p role="alert">Older events could not be loaded.</p>}
+			{query.hasNextPage && (
+				<button
+					type="button"
+					className={buttonClass}
+					disabled={query.isFetchingNextPage}
+					onClick={() => void query.fetchNextPage()}
+				>
+					{query.isFetchingNextPage ? "Loading older events…" : "Load older events"}
+				</button>
+			)}
 		</section>
 	);
 }

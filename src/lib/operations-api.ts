@@ -140,6 +140,16 @@ export interface AuditList {
 	}[];
 	next?: number | null;
 }
+/** One newest-first page of `GET /workflows/audit?order=desc`; `before` is the older-page cursor. */
+export interface AuditPage {
+	items: AuditList["items"];
+	order: "desc";
+	before: number | null;
+}
+
+/** Page sizes for the paged lists (the backend accepts 1-100). */
+export const RECORD_PAGE_SIZE = 50;
+export const AUDIT_PAGE_SIZE = 50;
 
 async function read<T>(
 	path: string,
@@ -205,11 +215,32 @@ export const operationsApi = {
 	schemas: () => read<JobSchemas>("/api/v1/workflows/job-schemas"),
 	validateJob: (draft: Draft) =>
 		mutate<Validation>("/api/v1/workflows/validate-job", toDraftPayload(draft)),
-	list: () => read<RecordList>("/api/v1/workflows/requests?limit=100"),
+	/** Newest first; `offset` reaches older records (`total` says how many are visible). */
+	list: (offset = 0) =>
+		read<RecordList>(
+			`/api/v1/workflows/requests?limit=${RECORD_PAGE_SIZE}&offset=${Math.max(0, Math.trunc(offset))}`,
+		),
 	detail: (id: string) =>
 		read<WorkflowRequest>(`/api/v1/workflows/requests/${encodeURIComponent(id)}`),
 	/** Creates a new record. There is no edit: a corrected request is a new record. */
 	save: (draft: Draft) =>
 		mutate<WorkflowRequest>("/api/v1/workflows/requests", toDraftPayload(draft)),
-	audit: () => read<AuditList>("/api/v1/workflows/audit?limit=100"),
+	/**
+	 * Newest-first audit page below `before`. A backend without `order=desc` would answer oldest
+	 * first; that is refused here rather than shown as the latest activity.
+	 */
+	audit: async (before?: number) => {
+		const cursor = before === undefined ? "" : `&before=${Math.trunc(before)}`;
+		const page = await read<AuditPage>(
+			`/api/v1/workflows/audit?order=desc&limit=${AUDIT_PAGE_SIZE}${cursor}`,
+		);
+		if (
+			page?.order !== "desc" ||
+			!Array.isArray(page.items) ||
+			!(page.before === null || Number.isSafeInteger(page.before))
+		) {
+			throw new Error("Newest-first audit paging is not supported by this backend");
+		}
+		return page;
+	},
 };
