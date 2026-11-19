@@ -54,11 +54,11 @@ const contract: ContractDetail = {
 	results_note: "Declared rules only. A declared rule is not a passing test.",
 };
 
-function open() {
+function open(initialTab = "quality") {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
 	return render(
 		<QueryClientProvider client={client}>
-			<TableDetail id={tableFixture.id} onOpen={vi.fn()} initialTab="quality" />
+			<TableDetail id={tableFixture.id} onOpen={vi.fn()} initialTab={initialTab} />
 		</QueryClientProvider>,
 	);
 }
@@ -199,4 +199,15 @@ it("does not turn a partial SLA or quality declaration into observed data", asyn
 	expect(await screen.findByText("No complete freshness target is declared.")).toBeTruthy();
 	expect(screen.queryByText("24 h")).toBeNull();
 	expect(screen.queryByText(/^PASS$/i)).toBeNull();
+});
+
+it("shows access as unverified and links to the existing record workflow without requesting metadata", async () => {
+	open("access");
+	expect(await screen.findByText(/cannot verify your effective access/)).toBeTruthy();
+	expect(screen.getByText(/Request records track what was submitted/)).toBeTruthy();
+	expect(
+		screen.getByRole("link", { name: "Open dataset access requests" }).getAttribute("href"),
+	).toBe("/access/request");
+	expect(metadataApi.dataset).not.toHaveBeenCalled();
+	expect(screen.queryByText(/^Access granted$/i)).toBeNull();
 });
