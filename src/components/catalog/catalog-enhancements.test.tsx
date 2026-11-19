@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, catalogApi, metadataApi, specsApi } from "@/lib/api";
 import type { DatasetMetadata } from "@/lib/metadata-types";
 import facilityMetadata from "@/test/facility-metadata.json";
@@ -8,15 +8,34 @@ import { datasetFixture, tableFixture } from "@/test/metadata-fixtures";
 import { CatalogView } from "./catalog-view";
 import { TableDetail } from "./table-detail";
 
-const navigation = vi.hoisted(() => ({
-	replace: vi.fn(),
-	push: vi.fn(),
-	params: new URLSearchParams(),
-}));
-vi.mock("next/navigation", () => ({
-	useRouter: () => navigation,
-	useSearchParams: () => navigation.params,
-}));
+// router.replace changes the URL that useSearchParams reports, as in Next.js.
+const navigation = vi.hoisted(() => {
+	const listeners = new Set<() => void>();
+	const state = {
+		params: new URLSearchParams(),
+		listeners,
+		replace: vi.fn((href: string) => {
+			state.params = new URLSearchParams(href.split("?")[1] ?? "");
+			for (const listener of listeners) listener();
+		}),
+		push: vi.fn(),
+	};
+	return state;
+});
+vi.mock("next/navigation", async () => {
+	const { useSyncExternalStore } = await import("react");
+	return {
+		useRouter: () => navigation,
+		useSearchParams: () =>
+			useSyncExternalStore(
+				(listener) => {
+					navigation.listeners.add(listener);
+					return () => navigation.listeners.delete(listener);
+				},
+				() => navigation.params,
+			),
+	};
+});
 vi.mock("./lineage-graph", () => ({ LineageGraph: () => <p>Lineage diagram</p> }));
 vi.mock("@/lib/api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/api")>()),
@@ -169,4 +188,123 @@ it("withdraws stale rows on a timed-out refresh and recovers without a false zer
 	expect(screen.queryByText("0 table(s)")).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Retry catalog" }));
 	expect(await screen.findByText(tableFixture.id)).toBeTruthy();
+});
+
+describe("catalog filters in the URL", () => {
+	const view2 = {
+		...tableFixture,
+		id: "finance_gold.ledger",
+		namespace: "finance",
+		kind: "view",
+	};
+	beforeEach(() => {
+		vi.mocked(catalogApi.inventory).mockResolvedValue({
+			items: [tableFixture, view2],
+			coverage: "complete",
+			source: "metadata_service",
+		});
+	});
+
+	it("restores namespace, kind and the other filters from a link", async () => {
+		navigation.params = new URLSearchParams(
+			"namespace=finance&kind=view&tier=gold&pii=true&q=ledger&examples=false",
+		);
+		view(<CatalogView />);
+		await waitFor(() =>
+			expect(catalogApi.inventory).toHaveBeenCalledWith({
+				q: "ledger",
+				namespace: "finance",
+				kind: "view",
+				tier: "gold",
+				pii: true,
+				federated: undefined,
+				includeExample: false,
+			}),
+		);
+		expect((screen.getByLabelText("Namespace") as HTMLSelectElement).value).toBe("finance");
+		expect((screen.getByLabelText("Kind") as HTMLSelectElement).value).toBe("view");
+		expect((screen.getByLabelText("Search the catalog") as HTMLInputElement).value).toBe(
+			"ledger",
+		);
+		expect(screen.getByRole("button", { name: "gold" }).getAttribute("aria-pressed")).toBe(
+			"true",
+		);
+		expect(screen.getByRole("button", { name: "examples" }).getAttribute("aria-pressed")).toBe(
+			"false",
+		);
+	});
+
+	it("offers namespace and kind options from the unfiltered inventory and writes the choice", async () => {
+		view(<CatalogView />);
+		const namespace = (await screen.findByLabelText("Namespace")) as HTMLSelectElement;
+		await screen.findByRole("option", { name: "finance" });
+		expect([...namespace.options].map((option) => option.value)).toEqual([
+			"",
+			"finance",
+			"operations",
+		]);
+		fireEvent.change(namespace, { target: { value: "finance" } });
+		fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "view" } });
+		expect(navigation.replace).toHaveBeenLastCalledWith(
+			"/catalog?namespace=finance&kind=view",
+			{ scroll: false },
+		);
+		await waitFor(() =>
+			expect(catalogApi.inventory).toHaveBeenLastCalledWith(
+				expect.objectContaining({ namespace: "finance", kind: "view" }),
+			),
+		);
+		fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "" } });
+		expect(navigation.params.get("namespace")).toBeNull();
+		expect(navigation.params.get("kind")).toBe("view");
+	});
+
+	it("keeps a linked value selectable when it is not in the available options", async () => {
+		navigation.params = new URLSearchParams("namespace=archived");
+		view(<CatalogView />);
+		await screen.findByRole("option", { name: "archived" });
+		expect((screen.getByLabelText("Namespace") as HTMLSelectElement).value).toBe("archived");
+	});
+
+	it("keeps filters when a table is opened and clears them without closing it", async () => {
+		navigation.params = new URLSearchParams("namespace=operations&tier=silver");
+		view(<CatalogView />);
+		fireEvent.click(await screen.findByRole("button", { name: tableFixture.id }));
+		expect(navigation.params.toString()).toBe(
+			`namespace=operations&tier=silver&table=${encodeURIComponent(tableFixture.id)}`,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+		expect(navigation.params.toString()).toBe(`table=${encodeURIComponent(tableFixture.id)}`);
+		expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+	});
+
+	it("writes search text to the URL after a pause and follows back/forward", async () => {
+		view(<CatalogView />);
+		const box = (await screen.findByLabelText("Search the catalog")) as HTMLInputElement;
+		fireEvent.change(box, { target: { value: "ledger " } });
+		expect(navigation.params.get("q")).toBeNull();
+		await waitFor(() => expect(navigation.params.get("q")).toBe("ledger"));
+		expect(box.value).toBe("ledger ");
+		act(() => {
+			navigation.params = new URLSearchParams("q=incident");
+			for (const listener of navigation.listeners) listener();
+		});
+		expect(box.value).toBe("incident");
+	});
+
+	it("says when filter options are incomplete or unavailable", async () => {
+		vi.mocked(catalogApi.inventory).mockResolvedValue({
+			items: [tableFixture],
+			coverage: "partial",
+			source: "metadata_service",
+		});
+		const first = view(<CatalogView />);
+		expect(
+			await screen.findByText("Namespace and kind options list the available results only."),
+		).toBeTruthy();
+		first.unmount();
+		vi.mocked(catalogApi.inventory).mockRejectedValue(new Error("unreachable"));
+		view(<CatalogView />);
+		expect(await screen.findByText(/Namespace and kind options are unavailable/)).toBeTruthy();
+	});
 });
