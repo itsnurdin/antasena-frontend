@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
@@ -216,10 +216,13 @@ export function TableDetail({
 	id,
 	onOpen,
 	initialTab,
+	focusOnLoad = false,
 }: {
 	id: string;
 	onOpen: (id: string) => void;
 	initialTab?: string | null;
+	/** Move focus to the loaded dataset (or its error) once. Set only for a user selection. */
+	focusOnLoad?: boolean;
 }) {
 	const tabsId = useId();
 	const [tab, setTab] = useState<TabId>(
@@ -227,19 +230,49 @@ export function TableDetail({
 	);
 	const query = useQuery({ queryKey: ["table", id], queryFn: () => catalogApi.table(id) });
 
-	if (query.isPending) return <p className="p-4 text-muted">Loading…</p>;
+	// After a selection, keyboard and screen-reader users land on the result, which may be
+	// below the list on a narrow screen. Deep links and reloads leave focus alone.
+	const target = useRef<HTMLElement>(null);
+	const focused = useRef(false);
+	const settled = !query.isPending;
+	useEffect(() => {
+		if (!focusOnLoad || !settled || focused.current) return;
+		focused.current = true;
+		target.current?.focus();
+	}, [focusOnLoad, settled]);
+
+	if (query.isPending) return <output className="block p-4 text-muted">Loading {id}…</output>;
 	if (query.isError) {
 		return (
-			<p className="p-4 text-bad">
+			<p
+				ref={(node) => {
+					target.current = node;
+				}}
+				role="alert"
+				tabIndex={-1}
+				className="p-4 text-bad"
+			>
 				Could not load {id}: {query.error.message}
 			</p>
 		);
 	}
 	const entry = query.data;
 	return (
-		<section className="flex min-w-0 flex-col rounded-lg border border-line bg-surface">
+		<section
+			aria-labelledby={`${tabsId}-title`}
+			className="flex min-w-0 flex-col rounded-lg border border-line bg-surface"
+		>
 			<header className="flex flex-col gap-1 border-b border-line px-4 py-3">
-				<h2 className="break-all font-mono text-[15px]">{entry.id}</h2>
+				<h2
+					ref={(node) => {
+						target.current = node;
+					}}
+					id={`${tabsId}-title`}
+					tabIndex={-1}
+					className="break-all font-mono text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
+				>
+					{entry.id}
+				</h2>
 				<p className="text-muted">{entry.description || "No description in the spec."}</p>
 				<AskLilNurdin id={entry.id} />
 				<div className="flex flex-wrap gap-1.5 pt-1">
