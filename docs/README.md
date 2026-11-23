@@ -32,7 +32,7 @@ The hub session may write docs in this repo (decision A6). It never edits applic
 
 Run on kube-master-1 in `node:22-bookworm` with bun 1.3.14, not on a laptop.
 
-- install (frozen lockfile), `biome lint`, `biome check` (58 files), `tsc --noEmit`, `vitest run` (17 files, 128 tests), `next build` all pass, also with `NEXT_PUBLIC_API_URL` empty (no `localhost:18000` in the bundle).
+- install (frozen lockfile), `biome lint`, `biome check` (58 files), `tsc --noEmit`, `vitest run` (17 files, 128 tests on 2026-11-04; 51 files, 359 tests on 2026-11-23), `next build` all pass, also with `NEXT_PUBLIC_API_URL` empty (no `localhost:18000` in the bundle).
 - Standalone server: `/healthz` returns 200 `{"status":"ok"}`; `/ontology` carries CSP, nosniff, frame DENY, referrer policy and permissions policy.
 - Routes built: `/`, `/catalog`, `/ontology`, `/glossary`, `/products`, `/jobs`, `/jobs/[jobId]`, `/jobs/new`, `/changes`, `/metadata/change`, `/access/request`, `/access/roles`, `/access/audit`, `/healthz`.
 - Not run: `docker build`, a read-only-root run, Trivy, a browser/e2e test, anything against a live backend. Fonts still need internet at build (BL-FE-4).

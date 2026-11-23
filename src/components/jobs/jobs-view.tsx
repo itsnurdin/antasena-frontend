@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, BriefcaseBusiness, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { jobsApi } from "@/lib/api";
 
 export function JobsView() {
@@ -90,10 +91,12 @@ export function JobsView() {
 						Unable to load jobs
 					</div>
 					<p className="mt-2 text-sm text-muted">
-						{error instanceof Error ? error.message : "Unknown API error"}
+						{accessDeniedMessage(error, "Morax jobs") ??
+							(error instanceof Error ? error.message : "Unknown API error")}
 					</p>
 					<button
 						type="button"
+						hidden={!isRetryable(error)}
 						onClick={() => void refetch()}
 						className="mt-3 rounded-md border border-line px-3 py-2 text-sm text-ink"
 					>

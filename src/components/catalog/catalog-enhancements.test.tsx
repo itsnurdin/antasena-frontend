@@ -377,3 +377,12 @@ describe("focus after choosing a dataset", () => {
 		await waitFor(() => expect(document.activeElement).toBe(next));
 	});
 });
+
+it("says 'no access' on a 403 and offers no retry", async () => {
+	vi.mocked(catalogApi.inventory).mockRejectedValue(new ApiError(403, "forbidden"));
+	view(<CatalogView />);
+	expect(
+		await screen.findByText(/Your current permissions do not allow access to the catalog/),
+	).toBeTruthy();
+	expect(screen.queryByText("Retry catalog")).toBeNull();
+});

@@ -36,3 +36,12 @@ P-02 work adds meaningful job, shell and lineage coverage and the read-only cata
 ## Branch consolidation — 2026-11-17
 
 See [branch disposition and verification](branch-consolidation-2026-11-17.md). Active uncommitted work is excluded. No deployment or production gate changed.
+
+## Access states and doc refresh — 2026-11-23
+
+Catalog and jobs pages now say "no access" on a 403 and "session expired" on a 401 instead of a generic
+error, and hide Retry for both (`src/lib/access-error.ts`, same wording as the metadata pages). Docs brought
+in line with the code: R-FE-5/6/8/19 descriptions, the open-blocker list (BL-FE-4 closed 2026-11-18, BL-FE-8
+digests and labels done), BL-FE-6, test counts. Also recorded here: the 2026-11-18 local fonts and coverage work
+(BL-FE-4, BL-FE-7) and the newest-first audit paging (`f65702b`, backend `2aaf522`). Laptop: biome, tsc, vitest
+359 tests (358 passed, 1 skipped), coverage thresholds met; contract parity with backend `2aaf522` passed. No VM run, no push.

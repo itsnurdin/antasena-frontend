@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
 import {
 	CATALOG_TIERS,
@@ -243,17 +244,20 @@ export function CatalogView() {
 					{list.isError && (
 						<div role="alert" className="p-4 text-bad">
 							<p>
-								Catalog unavailable.
+								{accessDeniedMessage(list.error, "the catalog") ??
+									"Catalog unavailable."}
 								{list.data &&
 									" Previous results were hidden after the refresh failed."}
 							</p>
-							<button
-								type="button"
-								className="underline"
-								onClick={() => void list.refetch()}
-							>
-								Retry catalog
-							</button>
+							{isRetryable(list.error) && (
+								<button
+									type="button"
+									className="underline"
+									onClick={() => void list.refetch()}
+								>
+									Retry catalog
+								</button>
+							)}
 						</div>
 					)}
 					{inventory && (

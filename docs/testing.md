@@ -29,7 +29,7 @@ bun run typecheck
 bun run test
 ```
 
-The tests are vitest with happy-dom (128 tests in 17 files on 2026-11-04). Run them on the CI/VM runner, not on a laptop, when the operator asks for that.
+The tests are vitest with happy-dom (128 tests in 17 files on 2026-11-04; 359 tests in 51 files on 2026-11-23, 1 skipped without `ANTASENA_BACKEND_CONTRACT_DIR`). Run them on the CI/VM runner, not on a laptop, when the operator asks for that.
 
 ## 4. Start Frontend
 

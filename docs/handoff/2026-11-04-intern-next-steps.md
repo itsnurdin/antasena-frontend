@@ -1,5 +1,9 @@
 # Handoff to the intern: next steps after the merge of PR #5
 
+> **Status 2026-11-23:** items 3 (local fonts) and 4 (coverage) are done (2026-11-18); item 7 (contract
+> fixtures) is done, 13 fixtures pinned and parity-checked; in item 6, `experimental.cpus` is read from the
+> environment (`next.config.ts`) and the hard-coded colours are gone. Current state: `../DEPLOYMENT-BACKLOG.md`.
+
 Date: 2026-11-04. Written by the hub session under the operator GO of 2026-11-04.
 
 ## What happened
