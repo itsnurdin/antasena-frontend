@@ -35,3 +35,13 @@ node 22): re-check on the pinned versions.
 
 ## Verification (closing)
 `NEXT_PUBLIC_API_URL= bun run build; echo rc=$?` on bun 1.3.14 / node 22 -> `rc=0`, with the commit SHA recorded here.
+
+## Resolution of the build half (2026-11-24)
+- Fix: `next` 16.4.1 -> 16.4.6 (published 2026-11-09, latest 16.4.x), lockfile written by `oven/bun:1.3.14`, commit `21405f3`.
+- Re-run on the pinned toolchain: `docker build --build-arg NEXT_PUBLIC_API_URL= .` (bun 1.3.14 deps stage,
+  `node:22.23.5-slim` build + runtime; lint, types, tests + coverage and `next build` run inside the image build) -> rc 0.
+- Image checks on the same build: trivy 0.57.1 `--severity HIGH,CRITICAL --ignore-unfixed` -> `Total: 0`; `--read-only --tmpfs /tmp`
+  as `uid=10001(app)`: `/healthz /catalog /tables /glossary /login` 200, 5 security headers, `next` 16.4.6 in the image, npm absent,
+  0 error lines in the log.
+- Not done here: `container-review.yml` on GitHub for `21405f3` (R-FE-12 tick), and the runner note (step 4) waits for the
+  first GitLab run. The file stays in `active/` for the related 401/403 and `auth_mode` gaps above.

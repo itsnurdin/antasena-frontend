@@ -18,7 +18,7 @@ what the UI code itself must fix.
 
 | File | To | Status |
 |---|---|---|
-| [BL-FE-8-next-build-advisory-gate.md](BL-FE-8-next-build-advisory-gate.md) | frontend owner | open, 2026-11-24 (production build stops on the Next.js 16.4.1 advisory check; 401/403 gaps on 3 views) |
+| [BL-FE-8-next-build-advisory-gate.md](BL-FE-8-next-build-advisory-gate.md) | frontend owner | build half RESOLVED 2026-11-24 (`next` 16.4.6, `21405f3`, image build rc 0); open: 401/403 gaps on 3 views, `auth_mode` fail-closed |
 | [operator-gitlab-ui-pipeline-cross-repo-brief.md](operator-gitlab-ui-pipeline-cross-repo-brief.md) | Nurdiansyah (GitLab, runner, Harbor) | open, SENT 2026-11-24 (BL-FE-8 rest; repo side done in `b5ae150`) |
 
 State of the candidates from `../../DEPLOYMENT-BACKLOG.md` on 2026-11-23:
