@@ -8,9 +8,9 @@
   },
   {
     "repository": "library/node",
-    "tag": "22.20-slim",
-    "digest": "sha256:b21fe589dfbe5cc39365d0544b9be3f1f33f55f3c86c87a76ff65a02f8f5848e",
+    "tag": "22.23.5-slim",
+    "digest": "sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee",
     "source": "registry-1.docker.io",
-    "date": "2026-11-05"
+    "date": "2026-11-24"
   }
 ]

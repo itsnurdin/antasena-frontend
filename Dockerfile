@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG BUN_IMAGE=oven/bun:1.3.14@sha256:e10577f0db68676a7024391c6e5cb4b879ebd17188ab750cf10024a6d700e5c4
-ARG NODE_IMAGE=node:22.20-slim@sha256:b21fe589dfbe5cc39365d0544b9be3f1f33f55f3c86c87a76ff65a02f8f5848e
+ARG NODE_IMAGE=node:22.23.5-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee
 
 # ---- deps: install from the lockfile only ----
 FROM ${BUN_IMAGE} AS deps
@@ -46,8 +46,12 @@ ENV NODE_ENV=production \
     PORT=3000
 WORKDIR /app
 
+# The runtime only runs `node server.js`. The base image's bundled npm, npx and corepack are never used here and
+# carried 41 of the 45 HIGH/CRITICAL Node findings of trivy on 2026-11-24 (tar, brace-expansion, minimatch, glob, ...).
 RUN groupadd --system --gid 10001 app \
- && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+ && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 # Standalone layout: server.js at the root, traced node_modules next to it.
 # .next/static and public are NOT part of the trace and must be copied beside it.
