@@ -1,7 +1,7 @@
 # Brief: GitLab pipeline and Harbor push for the Antasena UI (BL-FE-8)
 
 ID: BL-FE-8 (rest). Severity: blocks the first release (recovery-plan item 5, delivery gate 2 Dec "pipelines passing").
-Detected: 2026-11-24. Status: **OPEN, not yet sent.**
+Detected: 2026-11-24. Status: **OPEN, SENT 2026-11-24** to Nurdiansyah. Repo-side fixes already in `b5ae150`; waiting for asks 4, 6, 9 (and 1-3, 5, 7, 8 confirmed).
 From: `antasena-frontend` (Elaine Hsu, release owner). To: **Nurdiansyah** (infrastructure: GitLab, runner, Harbor, PARENT egress).
 Blocks: `new-antasena-deployment` P-02 (R-FE-18 Harbor digest, R-FE-19 OCI label, R-FE-20 one image), then P-06 (deploy).
 

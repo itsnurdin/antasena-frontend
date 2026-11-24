@@ -18,7 +18,7 @@ what the UI code itself must fix.
 
 | File | To | Status |
 |---|---|---|
-| [operator-gitlab-ui-pipeline-cross-repo-brief.md](operator-gitlab-ui-pipeline-cross-repo-brief.md) | Nurdiansyah (GitLab, runner, Harbor) | open 2026-11-24, not yet sent (BL-FE-8 rest) |
+| [operator-gitlab-ui-pipeline-cross-repo-brief.md](operator-gitlab-ui-pipeline-cross-repo-brief.md) | Nurdiansyah (GitLab, runner, Harbor) | open, SENT 2026-11-24 (BL-FE-8 rest; repo side done in `b5ae150`) |
 
 State of the candidates from `../../DEPLOYMENT-BACKLOG.md` on 2026-11-23:
 
