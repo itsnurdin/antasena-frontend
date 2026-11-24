@@ -16,7 +16,11 @@ what the UI code itself must fix.
 
 ## Open list
 
-No blocker file exists yet. State of the candidates from `../../DEPLOYMENT-BACKLOG.md` on 2026-11-23:
+| File | To | Status |
+|---|---|---|
+| [operator-gitlab-ui-pipeline-cross-repo-brief.md](operator-gitlab-ui-pipeline-cross-repo-brief.md) | Nurdiansyah (GitLab, runner, Harbor) | open 2026-11-24, not yet sent (BL-FE-8 rest) |
+
+State of the candidates from `../../DEPLOYMENT-BACKLOG.md` on 2026-11-23:
 
 | Backlog item | One line | Blocks phase |
 |---|---|---|
