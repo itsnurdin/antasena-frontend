@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { API_URL, ApiError, setUnauthorizedHandler } from "@/lib/api";
 import { loginUrl } from "@/lib/auth-routes";
+import { currentHostname, isLocalHostname } from "@/lib/local-host";
 import { operationsApi } from "@/lib/operations-api";
 
 /** Internal return path of the page the user is on, for the login link. */
@@ -59,6 +60,17 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 				<button type="button" onClick={() => session.refetch()} className="ml-4 underline">
 					Retry
 				</button>
+			</section>
+		);
+	// Fail closed: a BFF with authentication off is shown only on the local machine (BL-FE-8).
+	if (data.auth_mode === "disabled" && !isLocalHostname(currentHostname()))
+		return (
+			<section className="m-8 space-y-3" aria-label="Authentication">
+				<h1 className="text-xl font-semibold">Antasena is not available</h1>
+				<p role="alert">
+					Sign-in is switched off on this server, so no data is shown. Contact the
+					platform administrator.
+				</p>
 			</section>
 		);
 	return (

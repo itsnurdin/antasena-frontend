@@ -9,6 +9,11 @@ import { SessionBoundary } from "./session-boundary";
 vi.mock("@/lib/operations-api", () => ({
 	operationsApi: { session: vi.fn(), logout: vi.fn() },
 }));
+const host = vi.hoisted(() => ({ name: "localhost" }));
+vi.mock("@/lib/local-host", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/lib/local-host")>()),
+	currentHostname: () => host.name,
+}));
 
 const session: Session = {
 	person_id: "fixture-person",
@@ -53,6 +58,7 @@ afterEach(() => {
 	vi.resetAllMocks();
 	vi.unstubAllGlobals();
 	setUnauthorizedHandler(null);
+	host.name = "localhost";
 });
 
 it("requires sign-in for an initial 401 without rendering protected children", async () => {
@@ -188,4 +194,22 @@ it("retains draft state when membership changes produce 403", async () => {
 	expect((screen.getByLabelText("Draft text") as HTMLInputElement).value).toBe(
 		"keep denied draft",
 	);
+});
+
+it("refuses to render anything when auth is disabled on a non-local host", async () => {
+	host.name = "antasena.cluster.local";
+	vi.mocked(operationsApi.session).mockResolvedValue({ ...session, auth_mode: "disabled" });
+	view(<Draft />);
+	expect(await screen.findByRole("alert")).toHaveProperty(
+		"textContent",
+		expect.stringContaining("Sign-in is switched off on this server"),
+	);
+	expect(screen.queryByLabelText("Draft text")).toBeNull();
+	expect(screen.queryByText("Isolated development preview")).toBeNull();
+});
+it("renders an oidc session on a non-local host as usual", async () => {
+	host.name = "antasena.cluster.local";
+	view(<Draft />);
+	expect(await screen.findByLabelText("Draft text")).toBeTruthy();
+	expect(screen.getByText("Authenticated session")).toBeTruthy();
 });

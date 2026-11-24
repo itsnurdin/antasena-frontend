@@ -53,5 +53,19 @@ node 22): re-check on the pinned versions.
 - Tests: two cases (401, 403) each in `table-detail.test.tsx`, `lineage-tab.test.tsx`, `ontology-view.test.tsx`.
 - Re-run: `bun run check` 149 files clean, `bun run typecheck` rc 0, `bun run test:coverage` 364 passed / 1 skipped
   (was 358), lines 92.93 %.
-- Still open: `auth_mode: "disabled"` fail-closed (needs a decision: the same production image serves the local stack and
-  e2e, where the BFF runs with auth disabled; the BFF itself refuses `disabled` outside local/test).
+- `auth_mode: "disabled"` fail-closed: resolved below.
+
+## Resolution of the `auth_mode` gap (2026-11-24)
+- Decision (Elaine Hsu, 2026-11-24): block unless the page host is local. One image still serves every environment, so the
+  check is at runtime: `src/lib/local-host.ts` `isLocalHostname` (localhost, `*.localhost`, 127.0.0.0/8, ::1).
+  `SessionBoundary` renders "Antasena is not available ... Sign-in is switched off on this server" and NO children when the
+  session says `auth_mode: "disabled"` on any other host; local stack and e2e on localhost keep the dev-preview banner.
+- Tests: `local-host.test.ts` (13 cases, including `localhost.example.com` and `127.0.0.1.example.com` refused) and two
+  `session-boundary.test.tsx` cases (disabled on `antasena.cluster.local` = blocked, oidc there = normal).
+- Re-run: check 151 files clean, typecheck rc 0, test:coverage 379 passed / 1 skipped, lines 92.89 %; image build rc 0,
+  read-only container `/healthz /catalog /login` 200.
+
+## Left in this file
+- Run `container-review.yml` on GitHub for the current `main` and tick R-FE-12 on that SHA.
+- Close superseded PRs #3 and #5 on GitHub; hold #15 until after 2 Dec (not done from here: no GitHub API use).
+- Runner note (Fix step 4): record what the Next.js advisory check does on the GitLab runner at the first run.
