@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { metadataApi } from "@/lib/api";
+import { ApiError, metadataApi } from "@/lib/api";
 import type { GlossaryResponse, OntologyResponse } from "@/lib/metadata-types";
 import facilityMetadata from "@/test/facility-metadata.json";
 import { ontologyFixture } from "@/test/metadata-fixtures";
@@ -13,7 +13,17 @@ vi.mock("next/navigation", () => ({
 	useRouter: () => ({ replace: navigation.replace }),
 	useSearchParams: () => navigation.params,
 }));
-vi.mock("@/lib/api", () => ({ metadataApi: { ontology: vi.fn(), glossary: vi.fn() } }));
+vi.mock("@/lib/api", () => ({
+	metadataApi: { ontology: vi.fn(), glossary: vi.fn() },
+	ApiError: class ApiError extends Error {
+		constructor(
+			readonly status: number,
+			message: string,
+		) {
+			super(message);
+		}
+	},
+}));
 function view() {
 	const c = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
 	return render(
@@ -224,4 +234,16 @@ it("distinguishes unavailable glossary evidence from an empty verified result", 
 	expect(
 		await within(panel).findByText("No verified glossary terms link to this entity."),
 	).toBeTruthy();
+});
+
+it.each([
+	[403, "Your current permissions do not allow access to the ontology."],
+	[401, "Your session has expired. Sign in again to continue."],
+])("shows an access message without a retry on HTTP %i", async (status, text) => {
+	vi.mocked(metadataApi.ontology).mockRejectedValue(new ApiError(status, "raw detail"));
+	view();
+	const alert = await screen.findByRole("alert");
+	expect(alert.textContent).toContain(text);
+	expect(alert.textContent).not.toContain("raw detail");
+	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Tag } from "@/components/catalog/badges";
 import { MetadataNotice } from "@/components/metadata/metadata-notice";
 import { DatasetLink, Relationships } from "@/components/metadata/relationships";
+import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { metadataApi } from "@/lib/api";
 import { entityHref, glossaryHref, productHref } from "@/lib/metadata-types";
 import { EntityGraph } from "./entity-graph";
@@ -67,10 +68,19 @@ export function OntologyView() {
 		return (
 			<div role="alert">
 				<h1>Ontology</h1>
-				<p className="text-bad mt-3">Could not load ontology: {query.error.message}</p>
-				<button type="button" onClick={() => query.refetch()} className="mt-2 underline">
-					Retry
-				</button>
+				<p className="text-bad mt-3">
+					{accessDeniedMessage(query.error, "the ontology") ??
+						`Could not load ontology: ${query.error.message}`}
+				</p>
+				{isRetryable(query.error) && (
+					<button
+						type="button"
+						onClick={() => query.refetch()}
+						className="mt-2 underline"
+					>
+						Retry
+					</button>
+				)}
 			</div>
 		);
 	const data = query.data;

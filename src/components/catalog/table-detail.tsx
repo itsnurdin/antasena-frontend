@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
+import { accessDeniedMessage } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
@@ -252,7 +253,8 @@ export function TableDetail({
 				tabIndex={-1}
 				className="p-4 text-bad"
 			>
-				Could not load {id}: {query.error.message}
+				{accessDeniedMessage(query.error, id) ??
+					`Could not load ${id}: ${query.error.message}`}
 			</p>
 		);
 	}

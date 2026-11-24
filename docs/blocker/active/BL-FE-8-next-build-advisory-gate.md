@@ -45,3 +45,13 @@ node 22): re-check on the pinned versions.
   0 error lines in the log.
 - Not done here: `container-review.yml` on GitHub for `21405f3` (R-FE-12 tick), and the runner note (step 4) waits for the
   first GitLab run. The file stays in `active/` for the related 401/403 and `auth_mode` gaps above.
+
+## Resolution of the 401/403 gap (2026-11-24)
+- Table detail, lineage and ontology now use `accessDeniedMessage` / `isRetryable` (`src/lib/access-error.ts`), the same
+  wording as catalog and jobs: 403 = "Your current permissions do not allow access to ...", 401 = "Your session has expired.
+  Sign in again to continue.", no retry button on either (raw server detail is not shown).
+- Tests: two cases (401, 403) each in `table-detail.test.tsx`, `lineage-tab.test.tsx`, `ontology-view.test.tsx`.
+- Re-run: `bun run check` 149 files clean, `bun run typecheck` rc 0, `bun run test:coverage` 364 passed / 1 skipped
+  (was 358), lines 92.93 %.
+- Still open: `auth_mode: "disabled"` fail-closed (needs a decision: the same production image serves the local stack and
+  e2e, where the BFF runs with auth disabled; the BFF itself refuses `disabled` outside local/test).

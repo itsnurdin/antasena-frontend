@@ -1,11 +1,21 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { catalogApi } from "@/lib/api";
+import { ApiError, catalogApi } from "@/lib/api";
 import type { Lineage } from "@/lib/types";
 import { LineageTab } from "./lineage-tab";
 
-vi.mock("@/lib/api", () => ({ catalogApi: { lineage: vi.fn() } }));
+vi.mock("@/lib/api", () => ({
+	catalogApi: { lineage: vi.fn() },
+	ApiError: class ApiError extends Error {
+		constructor(
+			readonly status: number,
+			message: string,
+		) {
+			super(message);
+		}
+	},
+}));
 vi.mock("./lineage-graph", () => ({ LineageGraph: () => <p>Graph rendered</p> }));
 
 const preview: Lineage = {
@@ -103,4 +113,15 @@ it("allows retry after a timeout and shows an empty result distinctly", async ()
 	expect(
 		await screen.findByText("No relationships returned for this dataset and depth."),
 	).toBeTruthy();
+});
+
+it.each([
+	[403, "Your current permissions do not allow access to this lineage."],
+	[401, "Your session has expired. Sign in again to continue."],
+])("shows an access message without a retry on HTTP %i", async (status, text) => {
+	vi.mocked(catalogApi.lineage).mockRejectedValue(new ApiError(status, "raw detail"));
+	show();
+	const alert = await screen.findByRole("alert");
+	expect(alert.textContent).toBe(text);
+	expect(screen.queryByRole("button", { name: "Retry lineage" })).toBeNull();
 });

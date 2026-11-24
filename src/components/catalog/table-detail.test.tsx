@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { catalogApi, metadataApi } from "@/lib/api";
+import { ApiError, catalogApi, metadataApi } from "@/lib/api";
 import type { DatasetMetadata } from "@/lib/metadata-types";
 import type { CatalogEntry } from "@/lib/types";
 import metadataFixture from "../../../e2e/fixtures/metadata.json";
@@ -231,4 +231,19 @@ it("links a dataset product and displays its declared contract terms", async () 
 	expect(await screen.findByRole("heading", { name: "Declared SLA" })).toBeTruthy();
 	expect(screen.getByText("One row per site")).toBeTruthy();
 	expect(screen.getByText(/Execution results are unavailable/)).toBeTruthy();
+});
+
+it.each([
+	[403, "Your current permissions do not allow access to facility_silver.water_usage."],
+	[401, "Your session has expired. Sign in again to continue."],
+])("shows an access message instead of the raw error on HTTP %i", async (status, text) => {
+	vi.mocked(catalogApi.table).mockRejectedValue(new ApiError(status, "raw detail"));
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	render(
+		<QueryClientProvider client={queryClient}>
+			<TableDetail id="facility_silver.water_usage" onOpen={vi.fn()} />
+		</QueryClientProvider>,
+	);
+	const alert = await screen.findByRole("alert");
+	expect(alert.textContent).toBe(text);
 });
