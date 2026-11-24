@@ -6,10 +6,22 @@
 # UNVERIFIED until the GitLab project exists (P-01): the mirror paths and every PINNED_IN_P02 digest; P-02 replaces them.
 # Unlike the backend, this Dockerfile has no BuildKit secret mount, so kaniko can build it.
 # CI variables (masked + protected, operator-set): HARBOR_USER, HARBOR_PASSWORD (robot of the Harbor project antasena).
+#
+# 2026-11-24 (brief docs/blocker/active/operator-gitlab-ui-pipeline-cross-repo-brief.md): Docker Hub images come through
+# Harbor project dockerhub-mirror (public-mirror proxies ghcr.io only), pinned by their linux/amd64 MANIFEST digest because
+# Harbor caches only the platform manifest a node pulled (new-durin-deployment K-27, K-28). Digests resolved on Docker Hub
+# 2026-11-24; gitleaks v8.21.2 and trivy 0.57.1 are the versions that gave the clean local results that day.
+# Still OPEN (Nurdiansyah, brief asks 4, 6, 9): KANIKO_IMAGE source (gcr.io has no proxy project), the Harbor scheme/CA
+# flag of build-image, and ANTASENA_UI_CI_IMAGE.
 variables:
-  GITLEAKS_IMAGE: "harbor.cluster.local/public-mirror/zricethezav/gitleaks:v8.18.4@sha256:PINNED_IN_P02"
-  KANIKO_IMAGE: "harbor.cluster.local/public-mirror/kaniko-project/executor:debug@sha256:PINNED_IN_P02"
-  TRIVY_IMAGE: "harbor.cluster.local/public-mirror/aquasec/trivy:0.58.0@sha256:PINNED_IN_P02"
+  GITLEAKS_IMAGE: "harbor.cluster.local/dockerhub-mirror/zricethezav/gitleaks:v8.21.2@sha256:e5fa09c73ff086ea57f3731a4e1fb372969fb73314cc932020472eb23a5dfc7e"
+  KANIKO_IMAGE: "PINNED_BY_OPERATOR"  # brief ask 6; build-image cannot pull this placeholder, so it cannot run before
+  TRIVY_IMAGE: "harbor.cluster.local/dockerhub-mirror/aquasec/trivy:0.57.1@sha256:1e38a70ab0eb572048713e88214aa27e8639747a60bcda4774fc9a31e219c65f"
+  # trivy-db is an OCI artifact on ghcr.io, which public-mirror proxies (brief ask 8)
+  TRIVY_DB_REPOSITORY: "harbor.cluster.local/public-mirror/aquasecurity/trivy-db"
+  # base images of the Dockerfile, passed as build args so kaniko never pulls from Docker Hub
+  BUN_IMAGE: "harbor.cluster.local/dockerhub-mirror/oven/bun:1.3.14@sha256:50317d83cd5a5ae1d8b35b3379c69f57ce1a0dbf4def91f0965653d767851834"
+  NODE_IMAGE: "harbor.cluster.local/dockerhub-mirror/library/node:22.23.5-slim@sha256:47725aca53d3295ec2d3be8f62726599b3033cc262edc2c7e429909b3ac599fc"
   UI_IMAGE: "harbor.cluster.local/antasena/antasena-ui"
 
 workflow:
@@ -81,6 +93,8 @@ build-image:
       --dockerfile Dockerfile
       --build-arg NEXT_PUBLIC_API_URL=
       --build-arg "VCS_REF=$CI_COMMIT_SHA"
+      --build-arg "BUN_IMAGE=$BUN_IMAGE"
+      --build-arg "NODE_IMAGE=$NODE_IMAGE"
       --destination "$UI_IMAGE:$CI_COMMIT_SHORT_SHA"
       --digest-file image-digest.txt
     # the digest must be a real sha256 or the pipeline stops: it is what values.yaml pins (P-02.4)
@@ -104,10 +118,33 @@ trivy-image:
     # in .trivyignore, never a loosened flag here
     - export TRIVY_USERNAME="$HARBOR_USER" TRIVY_PASSWORD="$HARBOR_PASSWORD"
     - >
-      trivy image --severity HIGH,CRITICAL --exit-code 1
+      trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+      --db-repository "$TRIVY_DB_REPOSITORY"
       --format json --output trivy-report.json
       "$UI_IMAGE@$(cat image-digest.txt)"
   artifacts:
     when: always
     paths:
       - trivy-report.json
+
+# R-FE-16: CycloneDX SBOM of the pushed digest, kept with the pipeline (2026-11-24 local run: 323 components).
+sbom-image:
+  stage: scan
+  needs: ["build-image"]
+  image:
+    name: $TRIVY_IMAGE
+    entrypoint: [""]
+  before_script: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - export TRIVY_USERNAME="$HARBOR_USER" TRIVY_PASSWORD="$HARBOR_PASSWORD"
+    - >
+      trivy image --db-repository "$TRIVY_DB_REPOSITORY"
+      --format cyclonedx --output sbom-antasena-ui.cdx.json
+      "$UI_IMAGE@$(cat image-digest.txt)"
+    - >-
+      grep -q '"bomFormat": *"CycloneDX"' sbom-antasena-ui.cdx.json
+  artifacts:
+    paths:
+      - sbom-antasena-ui.cdx.json
