@@ -70,3 +70,7 @@ it("applies the headers to every route through next.config", async () => {
 	expect(rules[0].source).toBe("/:path*");
 	expect(asMap(rules[0].headers)).toHaveProperty("Content-Security-Policy");
 });
+
+it("keeps the unused image optimizer off: it would write to the read-only root", () => {
+	expect(nextConfig.images?.unoptimized).toBe(true);
+});

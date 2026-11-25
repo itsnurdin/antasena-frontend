@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   },
   // Self-contained server bundle (.next/standalone) so the Docker image needs no node_modules.
   output: "standalone",
+  // Nothing uses next/image. With the optimizer on, anyone can call /_next/image, and each call tries to
+  // write /app/.next/cache, which fails on the read-only root of the pod. Off = 404 for that route.
+  images: { unoptimized: true },
   // Local development only: forward /api to the backend so the browser stays on one origin.
   async rewrites() {
     if (process.env.ANTASENA_LOCAL_API_PROXY) {
