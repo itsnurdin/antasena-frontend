@@ -73,4 +73,5 @@ it("applies the headers to every route through next.config", async () => {
 
 it("keeps the unused image optimizer off: it would write to the read-only root", () => {
 	expect(nextConfig.images?.unoptimized).toBe(true);
+	expect(nextConfig.images?.maximumDiskCacheSize).toBe(0);
 });
