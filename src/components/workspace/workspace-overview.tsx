@@ -143,7 +143,6 @@ export function WorkspaceOverview() {
 			<div className="grid gap-5 lg:grid-cols-3">
 				<Card
 					label="Catalog summary"
-					featured
 					className="lg:col-span-2"
 					title="Catalog"
 					footer={<CardLink href="/catalog">Explore datasets</CardLink>}
