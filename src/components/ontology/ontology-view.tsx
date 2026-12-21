@@ -76,7 +76,7 @@ export function OntologyView() {
 					<button
 						type="button"
 						onClick={() => query.refetch()}
-						className="mt-2 underline"
+						className="mt-2 min-h-11 rounded-md border border-line px-4 text-accent hover:border-accent"
 					>
 						Retry
 					</button>
@@ -153,7 +153,7 @@ export function OntologyView() {
 									{ scroll: false },
 								)
 							}
-							className="rounded-md border border-line bg-surface px-3 py-1.5"
+							className="min-h-11 rounded-md border border-line bg-surface px-3"
 						>
 							{!current && <option value={domain}>Unknown domain</option>}
 							{data.domains.map((d) => (
