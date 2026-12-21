@@ -141,7 +141,7 @@ h3 {
 
 /* Shared compact catalog/ontology surfaces, matching the supplied Antasena reference. */
 .eyebrow { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.metadata-panel { min-width: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.metadata-panel { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .metadata-panel > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
 .metadata-panel h2 { font-size: 15px; }
 .metadata-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }

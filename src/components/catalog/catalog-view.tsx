@@ -128,18 +128,21 @@ export function CatalogView() {
 
 	return (
 		<>
-			<div>
-				<h1 className="text-[28px]">Data catalog</h1>
-				<p className="mt-2 max-w-[66ch] text-[15px] text-muted">
+			<header className="space-y-2 rounded-xl border border-hl/40 bg-hero p-6 text-hero-ink shadow-sm">
+				<p className="font-mono text-[11.5px] uppercase tracking-[0.1em] opacity-80">
+					Catalog
+				</p>
+				<h1 className="text-[28px] text-hero-ink">Data catalog</h1>
+				<p className="max-w-[66ch] text-[15px] opacity-90">
 					Browse tables and views in the configured catalog. Coverage reflects the catalog
 					source.
 				</p>
-			</div>
+			</header>
 			{facets.data?.coverage === "complete" && facetItems.length > 0 && (
 				<CatalogSummary items={facetItems} />
 			)}
 			<div className="grid min-w-0 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5 max-[1100px]:grid-cols-1">
-				<section className="flex min-w-0 flex-col rounded-lg border border-line bg-surface">
+				<section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
 					<header className="flex flex-col gap-2.5 border-b border-line p-3">
 						<label className="flex items-center gap-2 rounded-md border border-line bg-bg px-2.5 py-1.5">
 							<Search size={15} className="text-muted" aria-hidden="true" />
@@ -151,7 +154,7 @@ export function CatalogView() {
 								className="min-w-0 flex-1 bg-transparent outline-none"
 							/>
 						</label>
-						<div className="flex flex-wrap items-center gap-2 text-[12px]">
+						<div className="flex flex-wrap items-center gap-2 text-xs">
 							<label className="flex items-center gap-1.5">
 								Namespace
 								<select
@@ -193,12 +196,12 @@ export function CatalogView() {
 							)}
 						</div>
 						{facets.isError ? (
-							<p className="text-[11px] text-muted">
+							<p className="text-xs text-muted">
 								Namespace and kind options are unavailable. Current filters still
 								apply.
 							</p>
 						) : facets.data?.coverage === "partial" ? (
-							<p className="text-[11px] text-muted">
+							<p className="text-xs text-muted">
 								Namespace and kind options list the available results only.
 							</p>
 						) : null}
@@ -309,7 +312,7 @@ export function CatalogView() {
 													aria-current={
 														item.id === selected ? "true" : undefined
 													}
-													className="text-left font-mono text-[12px] font-semibold text-accent hover:underline"
+													className="text-left font-mono text-xs font-semibold text-accent hover:underline"
 												>
 													{item.id}
 												</button>
@@ -324,10 +327,10 @@ export function CatalogView() {
 													{item.example && <Tag>example</Tag>}
 												</div>
 											</td>
-											<td className="text-[11px] text-muted">
+											<td className="text-xs text-muted">
 												{item.owner || "Not declared"}
 											</td>
-											<td className="whitespace-nowrap font-mono text-[11px] text-muted">
+											<td className="whitespace-nowrap font-mono text-xs text-muted">
 												{formatCount(item.rows)}
 											</td>
 										</tr>
@@ -338,7 +341,7 @@ export function CatalogView() {
 					) : null}
 					{inventory &&
 					(inventory.coverage === "complete" || inventory.items.length > 0) ? (
-						<footer className="border-t border-line px-3 py-2 font-mono text-[11px] text-muted">
+						<footer className="border-t border-line px-3 py-2 font-mono text-xs text-muted">
 							{inventory.items.length}{" "}
 							{inventory.coverage === "partial" ? "available match(es)" : "table(s)"}
 						</footer>
@@ -353,7 +356,7 @@ export function CatalogView() {
 						focusOnLoad={chosen === selected}
 					/>
 				) : (
-					<section className="rounded-lg border border-dashed border-line p-8 text-center text-muted">
+					<section className="rounded-xl border border-dashed border-line bg-surface2 p-10 text-center text-muted">
 						Select a table to inspect its overview, schema, ontology and governance.
 					</section>
 				)}
