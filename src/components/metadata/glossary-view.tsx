@@ -56,7 +56,9 @@ export function GlossaryView() {
 				<section className="metadata-panel">
 					<header>
 						<h2>Business terms</h2>
-						<span className="text-muted">{terms.length}</span>
+						<span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
+							{terms.length}
+						</span>
 					</header>
 					<div className="p-3 border-b border-line">
 						<input
@@ -64,7 +66,7 @@ export function GlossaryView() {
 							onChange={(e) => setSearch(e.target.value)}
 							aria-label="Search glossary"
 							placeholder="Search definitions or synonyms"
-							className="w-full rounded-md border border-line bg-bg px-3 py-2"
+							className="min-h-11 w-full rounded-md border border-line bg-bg px-3 py-2"
 						/>
 					</div>
 					<ul className="divide-y divide-line">
@@ -76,13 +78,14 @@ export function GlossaryView() {
 									className={`block px-3 py-3 hover:bg-surface2 ${selected?.id === t.id ? "bg-accent-soft" : ""}`}
 								>
 									<b>{t.name}</b>
-									<p className="font-mono text-[11px] text-muted">{t.id}</p>
+									<p className="font-mono text-xs text-muted">{t.id}</p>
 								</Link>
 							</li>
 						))}
 						{!terms.length && (
 							<li className="p-4 text-muted">
-								No business terms match. Only terms declared in Morax are shown.
+								No business terms match. Only terms declared in the data specs are
+								shown.
 							</li>
 						)}
 					</ul>
@@ -94,8 +97,8 @@ export function GlossaryView() {
 					<div className="p-4">
 						{selected ? (
 							<>
-								<p>{selected.definition}</p>
-								<dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 my-4 text-[12px]">
+								<p className="text-[15px] leading-relaxed">{selected.definition}</p>
+								<dl className="my-4 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-lg border border-line bg-surface2 p-4 text-[13px]">
 									<dt className="text-muted">Owner</dt>
 									<dd>{selected.owner ?? "Not declared"}</dd>
 									<dt className="text-muted">Domain</dt>
@@ -173,7 +176,7 @@ export function GlossaryView() {
 					</div>
 				</section>
 			</div>
-			<p className="text-[11px] text-muted">
+			<p className="text-xs text-muted">
 				Read-only. Proposals and stewardship approval workflows are not configured in this
 				MVP.
 			</p>
