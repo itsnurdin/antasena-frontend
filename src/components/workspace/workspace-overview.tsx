@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { InventoryNotice } from "@/components/catalog/inventory-notice";
+import { StatSkeleton } from "@/components/ui/skeleton";
 import { catalogApi, jobsApi } from "@/lib/api";
 
 /** One count inside a card. The number is always the returned value, never a substitute. */
@@ -100,6 +101,12 @@ export function WorkspaceOverview() {
 					Include example definitions
 				</label>
 			</header>
+			{inventory?.coverage === "complete" && tables && (
+				<p className="text-2xl font-semibold tracking-tight">
+					{tables.length} datasets across{" "}
+					{new Set(tables.map((table) => table.database)).size} databases
+				</p>
+			)}
 			<div className="grid gap-5 md:grid-cols-2">
 				<SummaryCard
 					label="Catalog summary"
@@ -116,7 +123,8 @@ export function WorkspaceOverview() {
 					<h2 className="text-xl">Catalog</h2>
 					{catalog.isPending ? (
 						<output className="block text-sm text-muted">
-							Loading catalog summary…
+							<span className="sr-only">Loading catalog summary…</span>
+							<StatSkeleton />
 						</output>
 					) : catalog.isError ? (
 						<div role="alert" className="space-y-3">
@@ -184,7 +192,10 @@ export function WorkspaceOverview() {
 				>
 					<h2 className="text-xl">Jobs</h2>
 					{jobs.isPending ? (
-						<output className="block text-sm text-muted">Loading job summary…</output>
+						<output className="block">
+							<span className="sr-only">Loading job summary…</span>
+							<StatSkeleton count={2} />
+						</output>
 					) : jobs.isError ? (
 						<div role="alert" className="space-y-3">
 							<p>Job summary unavailable or unauthorized.</p>
