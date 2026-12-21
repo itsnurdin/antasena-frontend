@@ -39,7 +39,7 @@ export function PermissionsView({ session }: { session: Session }) {
 			<section>
 				<h2 className="mb-2 text-lg font-semibold">Permissions</h2>
 				{permissions.length ? (
-					<div className="overflow-x-auto rounded-md border border-line bg-surface">
+					<div className="overflow-x-auto rounded-lg border border-line bg-surface">
 						<table aria-label="Your permissions" className="w-full text-left text-sm">
 							<thead className="border-b border-line text-accent">
 								<tr>
@@ -117,7 +117,7 @@ export function ProfilePage() {
 				<SessionUnavailable onRetry={() => void session.refetch()} />
 			) : (
 				<>
-					<dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-md border border-line p-4 text-sm sm:grid-cols-[180px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words">
+					<dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-line p-4 text-sm sm:grid-cols-[180px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words">
 						<dt className="text-muted">Name</dt>
 						<dd>{session.data.display_name || "Not provided"}</dd>
 						<dt className="text-muted">E-mail</dt>

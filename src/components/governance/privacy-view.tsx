@@ -90,7 +90,7 @@ export function PrivacyView() {
 					{rows.length === 0 ? (
 						<Empty title="No resources">No resource matches this classification.</Empty>
 					) : (
-						<div className="overflow-x-auto rounded-md border border-line bg-surface">
+						<div className="overflow-x-auto rounded-lg border border-line bg-surface">
 							<table
 								aria-label="PII declarations"
 								className="w-full text-left text-sm"

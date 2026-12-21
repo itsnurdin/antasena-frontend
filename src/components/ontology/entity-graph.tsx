@@ -34,7 +34,7 @@ export function EntityGraph({
 			aria-label="Scrollable ontology diagram"
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: This scroll region must support keyboard scrolling.
 			tabIndex={0}
-			className="overflow-x-auto rounded-md border border-line bg-surface2 focus-visible:outline-2"
+			className="overflow-x-auto rounded-lg border border-line bg-surface2 focus-visible:outline-2"
 		>
 			<svg
 				aria-label="Entity relationship graph"

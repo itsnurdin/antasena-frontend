@@ -136,7 +136,7 @@ export function OntologyView() {
 			</PageHero>
 			<MetadataNotice data={data} />
 			{!data.domains.length ? (
-				<section className="rounded-md border border-dashed border-line p-8 text-muted">
+				<section className="rounded-lg border border-dashed border-line p-8 text-muted">
 					No ontology domains are declared. Add reviewed ontology specifications in Morax
 					to populate this view.
 				</section>

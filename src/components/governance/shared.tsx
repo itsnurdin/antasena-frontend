@@ -41,7 +41,7 @@ export function LoadError({
 	onRetry: () => void;
 }) {
 	return (
-		<div role="alert" className="rounded-md border border-line bg-surface p-4">
+		<div role="alert" className="rounded-lg border border-line bg-surface p-4">
 			<div className="flex items-center gap-2 text-sm font-semibold text-ink">
 				<AlertCircle size={18} />
 				{title}
@@ -60,7 +60,7 @@ export function LoadError({
 
 export function Empty({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<div className="rounded-md border border-line bg-surface p-8 text-center">
+		<div className="rounded-lg border border-line bg-surface p-8 text-center">
 			<p className="font-medium text-ink">{title}</p>
 			<p className="mt-1 text-sm text-muted">{children}</p>
 		</div>
@@ -69,7 +69,7 @@ export function Empty({ title, children }: { title: string; children: ReactNode 
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="rounded-md border border-line bg-surface p-5">
+		<section className="rounded-lg border border-line bg-surface p-5">
 			<h2 className="mb-4 text-lg font-semibold text-ink">{title}</h2>
 			{children}
 		</section>

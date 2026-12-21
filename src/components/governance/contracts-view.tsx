@@ -32,7 +32,7 @@ export function ContractsView() {
 					Morax has no contract.yaml under resources/.
 				</Empty>
 			) : (
-				<div className="overflow-x-auto rounded-md border border-line bg-surface">
+				<div className="overflow-x-auto rounded-lg border border-line bg-surface">
 					<table aria-label="Data contracts" className="w-full text-left text-sm">
 						<thead className="border-b border-line text-accent">
 							<tr>

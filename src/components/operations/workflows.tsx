@@ -442,13 +442,13 @@ export function DraftEditor({
 							<li key={error}>{error}</li>
 						))}
 					</ul>
-					<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
+					<pre className="max-h-96 overflow-auto rounded-md border border-line p-3 text-xs">
 						{preview.yaml}
 					</pre>
 					{preview.diff && (
 						<details>
 							<summary>Proposed file changes</summary>
-							<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
+							<pre className="max-h-96 overflow-auto rounded-md border border-line p-3 text-xs">
 								{preview.diff}
 							</pre>
 						</details>
@@ -476,9 +476,15 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 							: "Record a metadata change proposal"
 				}
 			/>
-			{session.isError && <p role="alert">Session unavailable. Sign in again.</p>}
-			<DecisionNote kind={kind} />
-			{session.data && <DraftEditor kind={kind} session={session.data} />}
+			<div className="max-w-4xl space-y-4">
+				{session.isError && <p role="alert">Session unavailable. Sign in again.</p>}
+				<DecisionNote kind={kind} />
+				{session.data && (
+					<div className="rounded-lg border border-line bg-surface p-5">
+						<DraftEditor kind={kind} session={session.data} />
+					</div>
+				)}
+			</div>
 		</div>
 	);
 }
@@ -581,7 +587,7 @@ export function ReviewsPage() {
 			{detail.isError && <p role="alert">Request detail unavailable or unauthorized.</p>}
 			{item && (
 				<section
-					className="space-y-3 rounded-md border border-line p-4"
+					className="space-y-3 rounded-lg border border-line p-4"
 					aria-label="Request record"
 				>
 					<h2 className="text-lg font-semibold">{item.body.title}</h2>
@@ -611,7 +617,7 @@ export function ReviewsPage() {
 					{item.kind === "job" && (
 						<details open>
 							<summary>Proposed YAML and asset changes</summary>
-							<pre className="max-h-96 overflow-auto border border-line p-3 text-xs">
+							<pre className="max-h-96 overflow-auto rounded-md border border-line p-3 text-xs">
 								{item.body.validation?.diff ??
 									JSON.stringify(item.body.assets, null, 2)}
 							</pre>

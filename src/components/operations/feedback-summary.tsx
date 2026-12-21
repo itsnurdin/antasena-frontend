@@ -45,7 +45,7 @@ export function FeedbackSummary() {
 					<p className="text-sm">
 						{`${query.data.up} helpful, ${query.data.down} not helpful (${query.data.total} ratings)`}
 					</p>
-					<div className="overflow-x-auto rounded-md border border-line bg-surface">
+					<div className="overflow-x-auto rounded-lg border border-line bg-surface">
 						<table
 							aria-label="Ratings by provider"
 							className="w-full text-left text-sm"

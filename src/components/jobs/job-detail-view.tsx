@@ -46,7 +46,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 			{isPending ? (
 				<output className="text-sm text-muted">Loading job details...</output>
 			) : isError ? (
-				<div role="alert" className="rounded-md border border-line bg-surface p-5">
+				<div role="alert" className="rounded-lg border border-line bg-surface p-5">
 					<div className="flex items-center gap-2 font-medium text-ink">
 						<AlertCircle size={18} />
 						Unable to load job details
@@ -76,7 +76,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 						</p>
 					</div>
 
-					<section className="rounded-md border border-line bg-surface p-5">
+					<section className="rounded-lg border border-line bg-surface p-5">
 						<h2 className="mb-4 text-lg font-semibold text-ink">Job information</h2>
 						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
 							<DetailField label="Owner" value={job.owner} />
@@ -93,7 +93,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 
 					<JobRuns jobId={job.id} />
 
-					<section className="rounded-md border border-line bg-surface p-5">
+					<section className="rounded-lg border border-line bg-surface p-5">
 						<h2 className="mb-4 text-lg font-semibold text-ink">Dependencies</h2>
 						{job.dependencies.length ? (
 							<ul className="space-y-2">
@@ -110,7 +110,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 						)}
 					</section>
 
-					<section className="rounded-md border border-line bg-surface p-5">
+					<section className="rounded-lg border border-line bg-surface p-5">
 						<h2 className="mb-4 text-lg font-semibold text-ink">Execution window</h2>
 						{Object.keys(job.window).length ? (
 							<dl className="grid gap-3 sm:grid-cols-2">
@@ -130,7 +130,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 						)}
 					</section>
 
-					<section className="rounded-md border border-line bg-surface p-5">
+					<section className="rounded-lg border border-line bg-surface p-5">
 						<h2 className="mb-4 text-lg font-semibold text-ink">Hooks</h2>
 						{job.hooks.length ? (
 							<ul className="list-inside list-disc text-sm text-ink">

@@ -52,7 +52,7 @@ export function MetadataNotice({ data }: { data: MetadataStatus }) {
 
 export function Unavailable({ title, message }: { title: string; message: string }) {
 	return (
-		<div className="rounded-md border border-dashed border-line bg-surface2 p-5">
+		<div className="rounded-lg border border-dashed border-line bg-surface2 p-5">
 			<p className="font-semibold">{title}</p>
 			<output className="block mt-1 max-w-[65ch] text-muted">{message}</output>
 		</div>

@@ -118,7 +118,7 @@ export function LineageGraph({
 	// hints are off, so the only tab stops are datasets a user can actually open.
 	return (
 		<figure className="flex flex-col gap-1">
-			<div className="h-[380px] rounded-md border border-line bg-surface2">
+			<div className="h-[380px] rounded-lg border border-line bg-surface2">
 				<ReactFlow
 					nodes={nodes}
 					edges={edges}
