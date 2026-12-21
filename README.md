@@ -77,7 +77,8 @@ The default is EMPTY: the browser calls the same origin (`/api/v1/...`). That is
 
 ## Ontology and enhanced catalog
 
-Workspace navigation includes `/home`, `/overview` and `/guidelines`. Overview reads the
+Workspace navigation includes `/home` and `/guidelines`. Home (which absorbed the old
+`/overview`, now a redirect) reads the
 existing catalog and job APIs, excludes examples by default and preserves each source's
 loading, empty, failure and retry states independently. Counts describe definitions visible
 to the session; they are not quality scores, execution status or access grants.

@@ -37,10 +37,7 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
 	{
 		label: "WORKSPACE",
-		items: [
-			{ label: "Home", href: "/home", icon: Home, ready: true },
-			{ label: "Overview", href: "/overview", icon: LayoutGrid, ready: true },
-		],
+		items: [{ label: "Home", href: "/home", icon: Home, ready: true }],
 	},
 	{
 		label: "CATALOG",

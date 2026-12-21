@@ -1,79 +1,47 @@
-import {
-	ArrowRight,
-	BookOpen,
-	Database,
-	LayoutDashboard,
-	type LucideIcon,
-	Workflow,
-} from "lucide-react";
+import { ArrowRight, BookOpen, FolderTree, type LucideIcon, Network } from "lucide-react";
 import Link from "next/link";
+import { WorkspaceOverview } from "@/components/workspace/workspace-overview";
 
-const DESTINATIONS: {
-	href: string;
-	title: string;
-	description: string;
-	icon: LucideIcon;
-	wide: boolean;
-}[] = [
+const SHORTCUTS: { href: string; title: string; description: string; icon: LucideIcon }[] = [
 	{
-		href: "/catalog",
-		title: "Explore the catalog",
-		description: "Search datasets and inspect columns, lineage and declared governance.",
-		icon: Database,
-		wide: true,
+		href: "/ontology",
+		title: "Browse the ontology",
+		description: "Business entities, canonical keys and declared relationships.",
+		icon: Network,
 	},
 	{
-		href: "/jobs",
-		title: "Inspect jobs",
-		description: "Read Morax job definitions and available Airflow history.",
-		icon: Workflow,
-		wide: false,
-	},
-	{
-		href: "/overview",
-		title: "Workspace overview",
-		description: "See counts from the catalog and job definitions available to your session.",
-		icon: LayoutDashboard,
-		wide: false,
+		href: "/products",
+		title: "Domains & products",
+		description: "Who owns each domain and which datasets form a data product.",
+		icon: FolderTree,
 	},
 	{
 		href: "/guidelines",
 		title: "Read the guidelines",
 		description: "Understand local preview, missing metadata and request boundaries.",
 		icon: BookOpen,
-		wide: true,
 	},
 ];
 
 export default function HomePage() {
 	return (
 		<div className="space-y-6">
-			<header className="space-y-2 rounded-xl border border-hl/40 bg-hero p-8 text-hero-ink shadow-sm">
-				<p className="font-mono text-[11.5px] uppercase tracking-[0.1em] opacity-80">
-					Home
-				</p>
-				<h1 className="text-[32px] text-hero-ink">Welcome to Antasena</h1>
-				<p className="max-w-prose text-[15px] opacity-90">
-					Find datasets, understand their definitions and inspect job execution history.
-				</p>
-			</header>
-			<div className="grid gap-5 lg:grid-cols-3">
-				{DESTINATIONS.map(({ href, title, description, icon: Icon, wide }) => (
+			<WorkspaceOverview />
+			<section aria-label="Shortcuts" className="grid gap-5 md:grid-cols-3">
+				{SHORTCUTS.map(({ href, title, description, icon: Icon }) => (
 					<Link
 						key={href}
 						href={href}
-						className={`group flex min-h-40 flex-col justify-between gap-6 rounded-xl border border-line bg-surface p-6 shadow-sm transition motion-safe:hover:-translate-y-0.5 hover:border-accent ${
-							wide ? "lg:col-span-2" : ""
-						}`}
+						className="group flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-sm transition motion-safe:hover:-translate-y-0.5 hover:border-accent"
 					>
-						<span className="grid size-11 place-items-center rounded-lg bg-accent-soft text-accent">
-							<Icon size={22} aria-hidden="true" />
+						<span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent">
+							<Icon size={20} aria-hidden="true" />
 						</span>
-						<span className="space-y-1.5">
-							<h2 className="text-xl text-accent">{title}</h2>
+						<span className="space-y-1">
+							<h2 className="text-lg text-accent">{title}</h2>
 							<p className="text-sm text-muted">{description}</p>
 						</span>
-						<span className="inline-flex items-center gap-1.5 text-sm font-medium text-accent">
+						<span className="mt-auto inline-flex items-center gap-1.5 text-sm font-medium text-accent">
 							Open
 							<ArrowRight
 								size={16}
@@ -83,7 +51,7 @@ export default function HomePage() {
 						</span>
 					</Link>
 				))}
-			</div>
+			</section>
 		</div>
 	);
 }

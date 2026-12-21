@@ -116,9 +116,9 @@ export function WorkspaceOverview() {
 			<header className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-hl/40 bg-hero p-6 text-hero-ink shadow-sm">
 				<div className="max-w-prose space-y-2">
 					<p className="font-mono text-[11.5px] uppercase tracking-[0.1em] opacity-80">
-						Workspace
+						Home
 					</p>
-					<h1 className="text-[28px] text-hero-ink">Workspace overview</h1>
+					<h1 className="text-[28px] text-hero-ink">Welcome to Antasena</h1>
 					{inventory?.coverage === "complete" && tables ? (
 						<p className="text-2xl font-semibold tracking-tight">
 							{tables.length} datasets across{" "}
@@ -126,8 +126,9 @@ export function WorkspaceOverview() {
 						</p>
 					) : null}
 					<p className="opacity-90">
-						Definitions visible to your session. Counts describe the returned inventory,
-						not pipeline health, data quality or access grants.
+						Find datasets, understand their definitions and inspect job execution
+						history. Definitions visible to your session. Counts describe the returned
+						inventory, not pipeline health, data quality or access grants.
 					</p>
 				</div>
 				<label className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full border border-accent-ink/30 bg-surface px-4 text-sm text-ink shadow-sm hover:border-accent">
