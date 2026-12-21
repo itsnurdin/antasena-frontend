@@ -249,8 +249,8 @@ export function CatalogView() {
 						<output className="block p-4">
 							<span className="sr-only">Loading catalog…</span>
 							<div className="space-y-3">
-								{Array.from({ length: 5 }, (_, index) => (
-									<Skeleton key={index} className="h-10 w-full" />
+								{["r1", "r2", "r3", "r4", "r5"].map((id) => (
+									<Skeleton key={id} className="h-10 w-full" />
 								))}
 							</div>
 						</output>

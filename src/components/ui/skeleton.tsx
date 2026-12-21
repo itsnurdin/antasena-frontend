@@ -8,13 +8,15 @@ export function Skeleton({ className = "" }: { className?: string }) {
 	);
 }
 
+const TILE_KEYS = ["one", "two", "three", "four"];
+
 /** Four stat-tile placeholders, the shape of the overview and catalog summary cards. */
 export function StatSkeleton({ count = 4 }: { count?: number }) {
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-			{Array.from({ length: count }, (_, index) => (
+			{TILE_KEYS.slice(0, count).map((key) => (
 				<div
-					key={index}
+					key={key}
 					className="flex items-center gap-3 rounded-lg border border-line p-3"
 				>
 					<Skeleton className="size-10 shrink-0" />
