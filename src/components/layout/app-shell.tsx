@@ -77,7 +77,7 @@ function PendingItem({ item, collapsed }: { item: NavItem; collapsed: boolean })
 		<span
 			aria-disabled="true"
 			title="Designed in the mockup, not built yet"
-			className={`flex cursor-not-allowed items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-side-mute ${collapsed ? "justify-center" : ""}`}
+			className={`flex cursor-not-allowed items-center gap-2.5 rounded-md px-2.5 py-1.5 text-side-mute ${collapsed ? "justify-center" : ""}`}
 		>
 			<Icon size={16} aria-hidden="true" />
 			<span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
@@ -184,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 												href={item.href}
 												title={collapsed ? item.label : undefined}
 												aria-current={active ? "page" : undefined}
-												className={`flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left font-medium hover:bg-side-hover ${
+												className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left font-medium hover:bg-side-hover ${
 													collapsed ? "justify-center" : ""
 												} ${active ? "bg-side-act font-bold text-side-act-fg" : ""}`}
 											>
@@ -202,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 					)}
 				</nav>
 				{!collapsed && (
-					<details className="mt-auto rounded-sm px-2.5 py-1 text-side-mute">
+					<details className="mt-auto rounded-md px-2.5 py-1 text-side-mute">
 						<summary className="cursor-pointer py-1 font-mono text-[11px] uppercase tracking-[0.1em]">
 							Not built yet ({PENDING_ITEMS.length})
 						</summary>

@@ -38,7 +38,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 			<label className="flex items-center gap-2 text-sm">
 				Depth
 				<select
-					className="rounded border border-line bg-surface p-1"
+					className="rounded-md border border-line bg-surface p-1"
 					value={depth}
 					onChange={(event) => setDepth(Number(event.target.value))}
 				>
@@ -51,7 +51,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 			</label>
 			{query.isPending && <output className="text-muted">Loading lineage…</output>}
 			{query.isError && (
-				<div role="alert" className="rounded border border-line p-3">
+				<div role="alert" className="rounded-md border border-line p-3">
 					<p>
 						{accessDeniedMessage(query.error, "this lineage") ??
 							"Lineage could not be loaded."}
@@ -80,7 +80,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 					) : lineage.edges.length ? (
 						<>
 							<LineageGraph lineage={lineage} onOpen={onOpen} />
-							<details className="rounded border border-line p-2">
+							<details className="rounded-md border border-line p-2">
 								<summary>Browse upstream and downstream relationships</summary>
 								<div className="overflow-x-auto">
 									<table

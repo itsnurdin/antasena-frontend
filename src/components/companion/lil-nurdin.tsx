@@ -364,7 +364,7 @@ export function LilNurdinCompanion() {
 							aria-label="Lil Nurdin settings"
 							aria-expanded={settingsOpen}
 							aria-controls={settingsOpen ? settingsId : undefined}
-							className="rounded px-1"
+							className="rounded-sm px-1"
 							onClick={() => {
 								if (!settingsOpen) setOpen(false);
 								setSettingsOpen((old) => !old);
@@ -375,7 +375,7 @@ export function LilNurdinCompanion() {
 						<button
 							type="button"
 							aria-label="Hide Lil Nurdin companion"
-							className="rounded px-1 underline"
+							className="rounded-sm px-1 underline"
 							onClick={hide}
 						>
 							Hide

@@ -21,7 +21,7 @@ import { catalogApi, jobsApi } from "@/lib/api";
 /** One count inside a card. The number is always the returned value, never a substitute. */
 function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
 	return (
-		<div className="group flex items-center gap-3 rounded-lg border border-line bg-surface2 p-3 transition motion-safe:hover:-translate-y-0.5 hover:border-accent hover:shadow-sm">
+		<div className="group flex items-center gap-3 rounded-md border border-line bg-surface2 p-3 transition motion-safe:hover:-translate-y-0.5 hover:border-accent hover:shadow-sm">
 			<span className="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-accent">
 				<Icon size={18} aria-hidden="true" />
 			</span>

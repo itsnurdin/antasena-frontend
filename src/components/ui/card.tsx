@@ -22,7 +22,7 @@ export function Card({
 	return (
 		<section
 			aria-label={label}
-			className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-sm transition hover:border-accent/60 ${className}`}
+			className={`flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm transition hover:border-accent/60 ${className}`}
 		>
 			{featured && (
 				<div aria-hidden="true" className="h-1 bg-linear-to-r from-accent to-hl" />

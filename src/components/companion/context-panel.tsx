@@ -35,7 +35,7 @@ export function AnswerText({ answer, sources }: { answer: string; sources?: Assi
 					return (
 						<span
 							key={key}
-							className="rounded bg-bad-soft px-0.5 text-xs"
+							className="rounded-sm bg-bad-soft px-0.5 text-xs"
 							title="This number does not match a source that was sent"
 						>
 							{part.text} (unverified)
@@ -118,7 +118,7 @@ export function SharedContext({
 	if (!sources?.length && !brief) return null;
 	const cited = new Set(citedNumbers(answer, sources));
 	return (
-		<details className="mt-2 rounded border border-line p-2 text-xs">
+		<details className="mt-2 rounded-md border border-line p-2 text-xs">
 			<summary className="cursor-pointer font-medium">
 				What was shared ({sources?.length ?? 0} sources
 				{cited.size ? `, ${cited.size} cited` : ""})

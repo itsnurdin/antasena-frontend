@@ -15,8 +15,9 @@ import {
 
 /** The backend answers 404 for every workflow route while the operator has them switched off. */
 const DISABLED_MESSAGE = "Workflow records are disabled by the operator.";
-const inputClass = "w-full rounded border border-line bg-surface p-2 text-sm text-ink";
-const buttonClass = "rounded border border-line bg-surface px-3 py-2 text-sm disabled:opacity-40";
+const inputClass = "w-full rounded-md border border-line bg-surface p-2 text-sm text-ink";
+const buttonClass =
+	"rounded-md border border-line bg-surface px-3 py-2 text-sm disabled:opacity-40";
 /** Application policy from /me: the permission is held and the namespace is one of the person's. */
 function can(session: Session, action: string, namespace: string) {
 	return (
@@ -134,7 +135,7 @@ export function DraftEditor({
 	}
 	return (
 		<section className="space-y-4" aria-label={`${kind} draft`}>
-			<p className="rounded border border-line p-3 text-sm">
+			<p className="rounded-md border border-line p-3 text-sm">
 				Records only. Saving a record never creates jobs, changes metadata, or grants
 				access. Do not enter credentials or sensitive data.
 			</p>
@@ -485,7 +486,7 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 /** Where the real decision for a record happens. Antasena only keeps the record (IP-2). */
 export function DecisionNote({ kind }: { kind: Kind }) {
 	return (
-		<p className="rounded border border-line p-3 text-sm">
+		<p className="rounded-md border border-line p-3 text-sm">
 			{kind === "access"
 				? "This is a record only. Access is decided in the rbac repository, not here, and nothing is granted by this page."
 				: "This is a record only. The real approval is the merge request in morax: a maintainer reviews and merges it there. Nothing is changed by this page."}
@@ -580,7 +581,7 @@ export function ReviewsPage() {
 			{detail.isError && <p role="alert">Request detail unavailable or unauthorized.</p>}
 			{item && (
 				<section
-					className="space-y-3 rounded border border-line p-4"
+					className="space-y-3 rounded-md border border-line p-4"
 					aria-label="Request record"
 				>
 					<h2 className="text-lg font-semibold">{item.body.title}</h2>

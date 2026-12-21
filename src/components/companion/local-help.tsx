@@ -57,7 +57,7 @@ function PageHelp() {
 			<h3 className="font-semibold">On this page</h3>
 			<p>{context}</p>
 			{table && (
-				<div className="space-y-2 rounded border border-line p-3">
+				<div className="space-y-2 rounded-md border border-line p-3">
 					<p className="break-all">Selected dataset: {table}</p>
 					<Link
 						className="block text-accent underline"
@@ -145,7 +145,7 @@ export function LocalHelpPanel({
 					type="button"
 					onClick={close}
 					aria-label="Close Lil Nurdin chat"
-					className="rounded border border-line px-2 py-1 text-xs"
+					className="rounded-md border border-line px-2 py-1 text-xs"
 				>
 					Close
 				</button>
@@ -163,7 +163,7 @@ export function LocalHelpPanel({
 					{TOPICS.map(([title, answer]) => (
 						<details
 							key={title}
-							className="rounded border border-line p-3"
+							className="rounded-md border border-line p-3"
 							onToggle={(event) => {
 								if (event.currentTarget.open) setMood("curious");
 							}}
@@ -203,7 +203,7 @@ export function LocalHelpPanel({
 				<button
 					type="button"
 					onClick={openAi}
-					className="rounded border border-line px-3 py-2"
+					className="rounded-md border border-line px-3 py-2"
 				>
 					AI chat
 				</button>

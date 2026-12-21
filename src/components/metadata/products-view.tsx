@@ -99,7 +99,7 @@ export function ProductsView() {
 									<article
 										key={p.id}
 										id={productAnchor(p.id)}
-										className="rounded-lg border border-line bg-surface2 p-4 shadow-sm target:border-accent"
+										className="rounded-md border border-line bg-surface2 p-4 shadow-sm target:border-accent"
 									>
 										<h3>{p.name}</h3>
 										<p className="text-xs text-muted">

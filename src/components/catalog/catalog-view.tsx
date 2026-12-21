@@ -34,7 +34,7 @@ function Chip({
 			type="button"
 			aria-pressed={pressed}
 			onClick={onClick}
-			className={`inline-flex min-h-11 items-center rounded-sm border px-3 font-mono text-[13px] ${
+			className={`inline-flex min-h-11 items-center rounded-full border px-3 font-mono text-[13px] ${
 				pressed
 					? "border-accent bg-accent font-bold text-accent-ink"
 					: "border-line bg-surface"
@@ -142,7 +142,7 @@ export function CatalogView() {
 				<CatalogSummary items={facetItems} />
 			)}
 			<div className="grid min-w-0 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5 max-[1100px]:grid-cols-1">
-				<section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+				<section className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm">
 					<header className="flex flex-col gap-2.5 border-b border-line p-3">
 						<label className="flex items-center gap-2 rounded-md border border-line bg-bg px-2.5 py-1.5">
 							<Search size={15} className="text-muted" aria-hidden="true" />
@@ -160,7 +160,7 @@ export function CatalogView() {
 								<select
 									value={filters.namespace ?? ""}
 									onChange={(event) => update({ namespace: event.target.value })}
-									className="min-h-9 rounded-sm border border-line bg-surface px-2 font-mono"
+									className="min-h-9 rounded-md border border-line bg-surface px-2 font-mono"
 								>
 									<option value="">all namespaces</option>
 									{namespaces.map((name) => (
@@ -175,7 +175,7 @@ export function CatalogView() {
 								<select
 									value={filters.kind ?? ""}
 									onChange={(event) => update({ kind: event.target.value })}
-									className="min-h-9 rounded-sm border border-line bg-surface px-2 font-mono"
+									className="min-h-9 rounded-md border border-line bg-surface px-2 font-mono"
 								>
 									<option value="">all kinds</option>
 									{kinds.map((name) => (
@@ -356,7 +356,7 @@ export function CatalogView() {
 						focusOnLoad={chosen === selected}
 					/>
 				) : (
-					<section className="rounded-xl border border-dashed border-line bg-surface2 p-10 text-center text-muted">
+					<section className="rounded-lg border border-dashed border-line bg-surface2 p-10 text-center text-muted">
 						Select a table to inspect its overview, schema, ontology and governance.
 					</section>
 				)}

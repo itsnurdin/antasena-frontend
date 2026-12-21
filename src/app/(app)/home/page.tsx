@@ -32,9 +32,9 @@ export default function HomePage() {
 					<Link
 						key={href}
 						href={href}
-						className="group flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-sm transition motion-safe:hover:-translate-y-0.5 hover:border-accent"
+						className="group flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-sm transition motion-safe:hover:-translate-y-0.5 hover:border-accent"
 					>
-						<span className="grid size-10 place-items-center rounded-lg bg-accent-soft text-accent">
+						<span className="grid size-10 place-items-center rounded-md bg-accent-soft text-accent">
 							<Icon size={20} aria-hidden="true" />
 						</span>
 						<span className="space-y-1">

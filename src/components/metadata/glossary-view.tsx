@@ -95,7 +95,7 @@ export function GlossaryView() {
 						{selected ? (
 							<>
 								<p className="text-[15px] leading-relaxed">{selected.definition}</p>
-								<dl className="my-4 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-lg border border-line bg-surface2 p-4 text-[13px]">
+								<dl className="my-4 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-md border border-line bg-surface2 p-4 text-[13px]">
 									<dt className="text-muted">Owner</dt>
 									<dd>{selected.owner ?? "Not declared"}</dd>
 									<dt className="text-muted">Domain</dt>

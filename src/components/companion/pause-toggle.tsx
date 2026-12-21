@@ -15,7 +15,7 @@ export function PauseToggle({
 	if (motionReduced) {
 		return (
 			<span
-				className="rounded border border-line px-2 py-1 text-xs text-muted"
+				className="rounded-md border border-line px-2 py-1 text-xs text-muted"
 				title="Reduced motion is on, so Lil Nurdin stays still. Change it in the pet settings."
 			>
 				Motion reduced
@@ -29,7 +29,7 @@ export function PauseToggle({
 			aria-label={
 				paused ? "Resume all Lil Nurdin animations" : "Pause all Lil Nurdin animations"
 			}
-			className="rounded border border-line px-2 py-1 text-xs"
+			className="rounded-md border border-line px-2 py-1 text-xs"
 		>
 			{paused ? "Play" : "Pause"}
 		</button>

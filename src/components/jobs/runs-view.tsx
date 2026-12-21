@@ -26,7 +26,7 @@ export function RunsView() {
 				type="button"
 				disabled={runs.isFetching}
 				onClick={() => runs.refetch()}
-				className="rounded border border-line px-3 py-2 disabled:opacity-40"
+				className="rounded-md border border-line px-3 py-2 disabled:opacity-40"
 			>
 				Refresh history
 			</button>
@@ -99,7 +99,7 @@ export function RunsView() {
 			<nav aria-label="Run history pages" className="flex items-center gap-3">
 				<button
 					type="button"
-					className="rounded border border-line px-3 py-2 disabled:opacity-40"
+					className="rounded-md border border-line px-3 py-2 disabled:opacity-40"
 					disabled={offset === 0 || runs.isFetching}
 					onClick={() => setOffset(Math.max(0, offset - 20))}
 				>
@@ -108,7 +108,7 @@ export function RunsView() {
 				<span>History window {offset / 20 + 1}</span>
 				<button
 					type="button"
-					className="rounded border border-line px-3 py-2 disabled:opacity-40"
+					className="rounded-md border border-line px-3 py-2 disabled:opacity-40"
 					disabled={runs.isFetching || runs.isError || data?.next_offset == null}
 					onClick={() => {
 						if (data?.next_offset != null) setOffset(data.next_offset);

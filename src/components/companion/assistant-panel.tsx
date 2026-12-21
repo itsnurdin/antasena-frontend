@@ -333,7 +333,7 @@ export function AssistantPanel({
 				<button
 					type="button"
 					onClick={close}
-					className="rounded border border-line px-2 py-1 text-xs"
+					className="rounded-md border border-line px-2 py-1 text-xs"
 					aria-label="Close Lil Nurdin chat"
 				>
 					Close
@@ -345,7 +345,7 @@ export function AssistantPanel({
 					<button
 						type="button"
 						onClick={localHelp}
-						className="rounded border border-line px-3 py-1 text-xs"
+						className="rounded-md border border-line px-3 py-1 text-xs"
 					>
 						Local help
 					</button>
@@ -565,7 +565,7 @@ export function AssistantPanel({
 						</label>
 						{attachDataset && (
 							<>
-								<div className="rounded bg-surface p-2">
+								<div className="rounded-md bg-surface p-2">
 									<p>
 										<strong>Shared:</strong> the dataset’s declared Morax
 										metadata (description, owner, columns, contract, declared
@@ -613,7 +613,7 @@ export function AssistantPanel({
 											id={datasetField}
 											value={datasetId}
 											disabled={pending}
-											className="block w-full rounded border border-line bg-surface p-2 text-base sm:text-xs"
+											className="block w-full rounded-md border border-line bg-surface p-2 text-base sm:text-xs"
 											onChange={(event) => {
 												setDatasetId(event.target.value);
 												setLines([]);

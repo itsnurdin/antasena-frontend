@@ -125,7 +125,7 @@ export function PetSettings({
 				<button
 					type="button"
 					onClick={resetPosition}
-					className="rounded border border-line px-2 py-1"
+					className="rounded-md border border-line px-2 py-1"
 				>
 					Reset position
 				</button>
@@ -133,7 +133,7 @@ export function PetSettings({
 					type="button"
 					onClick={hide}
 					aria-describedby={hint}
-					className="rounded border border-line px-2 py-1"
+					className="rounded-md border border-line px-2 py-1"
 				>
 					Hide pet
 				</button>

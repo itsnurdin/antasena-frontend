@@ -65,6 +65,11 @@
 }
 
 @theme inline {
+  /* Corner scale by role: tag 6, control and nested tile 8, card and panel 12, hero and floating 16. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface2: var(--surface2);

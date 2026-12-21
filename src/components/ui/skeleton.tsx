@@ -17,7 +17,7 @@ export function StatSkeleton({ count = 4 }: { count?: number }) {
 			{TILE_KEYS.slice(0, count).map((key) => (
 				<div
 					key={key}
-					className="flex items-center gap-3 rounded-lg border border-line p-3"
+					className="flex items-center gap-3 rounded-md border border-line p-3"
 				>
 					<Skeleton className="size-10 shrink-0" />
 					<div className="flex-1 space-y-2">
