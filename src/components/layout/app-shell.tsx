@@ -1,20 +1,36 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
+import { ChevronLeft, ChevronRight, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LilNurdinCompanion } from "@/components/companion/lil-nurdin";
 import { currentHref, NAV_GROUPS, type NavItem } from "./nav-config";
 
 const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 /** Pages designed but not built yet. They stay listed (see CLAUDE.md: Streams stays disabled) but folded away. */
 const PENDING_ITEMS = NAV_ITEMS.filter((item) => !item.ready);
+const SIDEBAR_KEY = "antasena:sidebar";
+
+function readCollapsed(): boolean {
+	try {
+		return localStorage.getItem(SIDEBAR_KEY) === "collapsed";
+	} catch {
+		return false;
+	}
+}
 
 function Logo() {
 	return (
-		<svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+		<svg
+			width="30"
+			height="30"
+			viewBox="0 0 32 32"
+			fill="none"
+			aria-hidden="true"
+			className="shrink-0"
+		>
 			<rect width="32" height="32" rx="3" fill="#CAAA5B" />
 			<path
 				d="M6 25.5L16 6l10 19.5"
@@ -55,16 +71,16 @@ function ThemeToggle() {
 	);
 }
 
-function PendingItem({ item }: { item: NavItem }) {
+function PendingItem({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
 	const Icon = item.icon;
 	return (
 		<span
 			aria-disabled="true"
 			title="Designed in the mockup, not built yet"
-			className="flex cursor-not-allowed items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-side-mute"
+			className={`flex cursor-not-allowed items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-side-mute ${collapsed ? "justify-center" : ""}`}
 		>
-			<Icon size={16} />
-			<span className="truncate">{item.label}</span>
+			<Icon size={16} aria-hidden="true" />
+			<span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
 		</span>
 	);
 }
@@ -72,6 +88,22 @@ function PendingItem({ item }: { item: NavItem }) {
 export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = usePathname();
 	const current = currentHref(pathname, NAV_ITEMS);
+	// Expanded on first render (server and client agree), then the saved choice is applied.
+	const [collapsed, setCollapsed] = useState(false);
+	useEffect(() => {
+		setCollapsed(readCollapsed());
+	}, []);
+	const toggleSidebar = () => {
+		setCollapsed((old) => {
+			const next = !old;
+			try {
+				localStorage.setItem(SIDEBAR_KEY, next ? "collapsed" : "expanded");
+			} catch {
+				/* Blocked storage only forgets the choice. */
+			}
+			return next;
+		});
+	};
 	// The narrow-screen links wrap onto their own row; keep the current page's link in view anyway.
 	const mobileCurrent = useRef<HTMLAnchorElement>(null);
 	useEffect(() => {
@@ -79,7 +111,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 			mobileCurrent.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
 	}, [current]);
 	return (
-		<div className="grid min-h-screen grid-cols-[248px_minmax(0,1fr)] max-[900px]:grid-cols-1">
+		<div
+			className={`grid min-h-screen max-[900px]:grid-cols-1 ${
+				collapsed ? "grid-cols-[72px_minmax(0,1fr)]" : "grid-cols-[248px_minmax(0,1fr)]"
+			}`}
+		>
 			<a
 				href="#main-content"
 				className="sr-only rounded-md bg-accent px-3 py-2 font-semibold text-accent-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
@@ -88,23 +124,54 @@ export function AppShell({ children }: { children: ReactNode }) {
 			</a>
 			<aside
 				aria-label="Main navigation"
-				className="sticky top-0 flex h-screen flex-col gap-2 overflow-y-auto border-r border-side-line bg-side-bg px-2.5 py-3 text-side-fg max-[900px]:hidden"
+				data-collapsed={collapsed ? "true" : "false"}
+				className="sticky top-0 flex h-screen flex-col gap-2 overflow-y-auto overflow-x-hidden border-r border-side-line bg-side-bg px-2.5 py-3 text-side-fg max-[900px]:hidden"
 			>
-				<Link href="/catalog" className="flex items-center gap-2.5 px-1 pb-3">
-					<Logo />
-					<span className="flex flex-col leading-tight">
-						<b className="font-mono text-sm tracking-[0.14em]">ANTASENA</b>
-						<small className="text-xs text-side-mute">
-							DCI Indonesia · Data Platform
-						</small>
-					</span>
-				</Link>
-				<nav className="flex flex-col gap-3">
+				<div
+					className={`flex items-center gap-1 ${collapsed ? "flex-col" : "justify-between"}`}
+				>
+					<Link
+						href="/catalog"
+						className={`flex min-w-0 items-center gap-2.5 px-1 pb-3 ${collapsed ? "justify-center" : ""}`}
+					>
+						<Logo />
+						<span className={collapsed ? "sr-only" : "flex flex-col leading-tight"}>
+							<b className="font-mono text-sm tracking-[0.14em]">ANTASENA</b>
+							<small className="text-xs text-side-mute">
+								DCI Indonesia · Data Platform
+							</small>
+						</span>
+					</Link>
+					<button
+						type="button"
+						onClick={toggleSidebar}
+						aria-expanded={!collapsed}
+						aria-controls="main-navigation-list"
+						aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+						title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+						className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-side-line text-side-fg hover:bg-side-hover"
+					>
+						{collapsed ? (
+							<ChevronRight size={16} aria-hidden="true" />
+						) : (
+							<ChevronLeft size={16} aria-hidden="true" />
+						)}
+					</button>
+				</div>
+				<nav id="main-navigation-list" className="flex flex-col gap-3">
 					{NAV_GROUPS.filter((group) => group.items.some((item) => item.ready)).map(
 						(group) => (
 							<div key={group.label} className="flex flex-col gap-0.5">
-								<div className="px-2.5 pb-0.5 font-mono text-[11px] uppercase tracking-[0.1em] text-side-mute">
-									{group.label}
+								<div
+									className={
+										collapsed
+											? "mx-2 border-t border-side-line pt-1 text-center"
+											: "px-2.5 pb-0.5 font-mono text-[11px] uppercase tracking-[0.1em] text-side-mute"
+									}
+								>
+									<span className={collapsed ? "sr-only" : undefined}>
+										{group.label}
+									</span>
 								</div>
 								{group.items
 									.filter((item) => item.ready)
@@ -115,15 +182,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 											<Link
 												key={item.href}
 												href={item.href}
+												title={collapsed ? item.label : undefined}
 												aria-current={active ? "page" : undefined}
 												className={`flex items-center gap-2.5 rounded-sm px-2.5 py-1.5 text-left font-medium hover:bg-side-hover ${
-													active
-														? "bg-side-act font-bold text-side-act-fg"
-														: ""
-												}`}
+													collapsed ? "justify-center" : ""
+												} ${active ? "bg-side-act font-bold text-side-act-fg" : ""}`}
 											>
-												<Icon size={16} />
-												<span className="truncate">{item.label}</span>
+												<Icon size={16} aria-hidden="true" />
+												<span
+													className={collapsed ? "sr-only" : "truncate"}
+												>
+													{item.label}
+												</span>
 											</Link>
 										);
 									})}
@@ -131,16 +201,26 @@ export function AppShell({ children }: { children: ReactNode }) {
 						),
 					)}
 				</nav>
-				<details className="mt-auto rounded-sm px-2.5 py-1 text-side-mute">
-					<summary className="cursor-pointer py-1 font-mono text-[11px] uppercase tracking-[0.1em]">
-						Not built yet ({PENDING_ITEMS.length})
-					</summary>
-					<div className="flex flex-col gap-0.5 pt-1">
+				{!collapsed && (
+					<details className="mt-auto rounded-sm px-2.5 py-1 text-side-mute">
+						<summary className="cursor-pointer py-1 font-mono text-[11px] uppercase tracking-[0.1em]">
+							Not built yet ({PENDING_ITEMS.length})
+						</summary>
+						<div className="flex flex-col gap-0.5 pt-1">
+							{PENDING_ITEMS.map((item) => (
+								<PendingItem key={item.href} item={item} collapsed={false} />
+							))}
+						</div>
+					</details>
+				)}
+				{collapsed && (
+					<div className="sr-only">
+						<h2>Not built yet</h2>
 						{PENDING_ITEMS.map((item) => (
-							<PendingItem key={item.href} item={item} />
+							<PendingItem key={item.href} item={item} collapsed />
 						))}
 					</div>
-				</details>
+				)}
 			</aside>
 			<div className="flex min-w-0 flex-col">
 				<header className="sticky top-0 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-b border-line bg-bg px-5 py-2">
