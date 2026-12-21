@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { PageHero } from "@/components/ui/page-hero";
 import { metadataApi } from "@/lib/api";
 import { entityHref, glossaryHref } from "@/lib/metadata-types";
 import { MetadataNotice, MetadataRequestError } from "./metadata-notice";
@@ -44,13 +45,9 @@ export function GlossaryView() {
 		(params.get("term") ? undefined : terms[0]);
 	return (
 		<>
-			<header>
-				<p className="eyebrow">CATALOG / BUSINESS VOCABULARY</p>
-				<h1 className="text-[28px]">Glossary</h1>
-				<p className="mt-2 text-muted">
-					Git-owned business definitions, units and their declared dataset references.
-				</p>
-			</header>
+			<PageHero eyebrow="CATALOG / BUSINESS VOCABULARY" title="Glossary">
+				<p>Git-owned business definitions, units and their declared dataset references.</p>
+			</PageHero>
 			<MetadataNotice data={data} />
 			<div className="grid min-w-0 grid-cols-[minmax(220px,1fr)_minmax(0,2fr)] items-start gap-4 max-[900px]:grid-cols-1">
 				<section className="metadata-panel">

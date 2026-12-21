@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
+import { PageHero } from "@/components/ui/page-hero";
 import { ApiError, runsApi } from "@/lib/api";
 
 export function RunsView() {
@@ -15,11 +16,12 @@ export function RunsView() {
 	const data = runs.data;
 	return (
 		<div className="space-y-5">
-			<h1 className="text-[28px]">Runs</h1>
-			<p className="max-w-prose text-muted">
-				Airflow execution history for known Morax jobs you can read, ordered by the time
-				each run was eligible to start. This view never triggers a job.
-			</p>
+			<PageHero eyebrow="BATCH" title="Runs">
+				<p>
+					Airflow execution history for known Morax jobs you can read, ordered by the time
+					each run was eligible to start. This view never triggers a job.
+				</p>
+			</PageHero>
 			<button
 				type="button"
 				disabled={runs.isFetching}

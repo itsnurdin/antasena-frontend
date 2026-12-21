@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect } from "react";
+import { PageHero } from "@/components/ui/page-hero";
 import { metadataApi } from "@/lib/api";
 import { productAnchor } from "@/lib/metadata-types";
 import { MetadataNotice, MetadataRequestError, Unavailable } from "./metadata-notice";
@@ -45,18 +46,17 @@ export function ProductsView() {
 		);
 	return (
 		<>
-			<header className="flex flex-wrap justify-between gap-2">
-				<div>
-					<p className="eyebrow">CATALOG / OWNERSHIP</p>
-					<h1 className="text-[28px]">Domains & data products</h1>
-					<p className="mt-2 text-muted">
-						Domain ownership and dataset collections declared for named consumers.
-					</p>
-				</div>
-				<span className="inline-flex self-start rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
-					{data.products.length} {data.products.length === 1 ? "product" : "products"}
-				</span>
-			</header>
+			<PageHero
+				eyebrow="CATALOG / OWNERSHIP"
+				title="Domains & data products"
+				aside={
+					<span className="inline-flex rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+						{data.products.length} {data.products.length === 1 ? "product" : "products"}
+					</span>
+				}
+			>
+				<p>Domain ownership and dataset collections declared for named consumers.</p>
+			</PageHero>
 			<MetadataNotice data={data} />
 			{!data.domains.length && (
 				<Unavailable

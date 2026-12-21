@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { PageHero } from "@/components/ui/page-hero";
 import { catalogApi } from "@/lib/api";
 import {
 	type Draft,
@@ -464,13 +465,16 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
 	return (
 		<div className="space-y-4">
-			<h1 className="text-2xl font-semibold">
-				{kind === "job"
-					? "Record a job request"
-					: kind === "access"
-						? "Record a dataset access request"
-						: "Record a metadata change proposal"}
-			</h1>
+			<PageHero
+				eyebrow={kind === "job" ? "BATCH" : kind === "access" ? "ACCESS" : "GOVERNANCE"}
+				title={
+					kind === "job"
+						? "Record a job request"
+						: kind === "access"
+							? "Record a dataset access request"
+							: "Record a metadata change proposal"
+				}
+			/>
 			{session.isError && <p role="alert">Session unavailable. Sign in again.</p>}
 			<DecisionNote kind={kind} />
 			{session.data && <DraftEditor kind={kind} session={session.data} />}
@@ -530,13 +534,13 @@ export function ReviewsPage() {
 	if (disabled)
 		return (
 			<div className="space-y-4">
-				<h1 className="text-2xl font-semibold">Change requests (records)</h1>
+				<PageHero eyebrow="GOVERNANCE" title="Change requests (records)" />
 				<p role="alert">{DISABLED_MESSAGE}</p>
 			</div>
 		);
 	return (
 		<div className="space-y-4">
-			<h1 className="text-2xl font-semibold">Change requests (records)</h1>
+			<PageHero eyebrow="GOVERNANCE" title="Change requests (records)" />
 			<p>
 				Requests are kept here as records. Nothing is approved, rejected, applied or granted
 				from this page.
@@ -633,13 +637,13 @@ export function AuditPage() {
 	if (disabled)
 		return (
 			<section className="space-y-3">
-				<h1 className="text-2xl font-semibold">Audit log</h1>
+				<PageHero eyebrow="ACCESS" title="Audit log" />
 				<p role="alert">{DISABLED_MESSAGE}</p>
 			</section>
 		);
 	return (
 		<section className="space-y-3">
-			<h1 className="text-2xl font-semibold">Audit log</h1>
+			<PageHero eyebrow="ACCESS" title="Audit log" />
 			<p>
 				Namespace-scoped operational events, newest first. Central retention and archive are
 				separate deployment requirements.

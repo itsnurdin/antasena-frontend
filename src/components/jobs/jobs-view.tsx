@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, BriefcaseBusiness, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { PageHero } from "@/components/ui/page-hero";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { jobsApi } from "@/lib/api";
 
@@ -35,13 +36,12 @@ export function JobsView() {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div>
-				<h1 className="text-2xl font-semibold text-accent">Jobs</h1>
-				<p className="mt-1 text-sm text-muted">
+			<PageHero eyebrow="BATCH" title="Jobs">
+				<p>
 					Job definitions from Morax. Open a job to inspect available Airflow execution
 					history.
 				</p>
-			</div>
+			</PageHero>
 
 			<div className="flex flex-wrap items-center gap-3">
 				<div className="flex min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 py-2">

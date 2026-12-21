@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { PageHero } from "@/components/ui/page-hero";
 import { operationsApi, type Session } from "@/lib/operations-api";
 import { describePermission } from "@/lib/permissions";
 import { FeedbackSummary } from "./feedback-summary";
@@ -109,7 +110,7 @@ export function ProfilePage() {
 	const session = useSession();
 	return (
 		<section className="space-y-5">
-			<h1 className="text-2xl font-semibold">Profile & session</h1>
+			<PageHero eyebrow="SETTINGS" title="Profile & session" />
 			{session.isPending ? (
 				<output className="text-muted">Loading session…</output>
 			) : session.isError ? (
@@ -155,7 +156,7 @@ export function PolicyPage() {
 	const session = useSession();
 	return (
 		<section className="space-y-3">
-			<h1 className="text-2xl font-semibold">My roles & permissions</h1>
+			<PageHero eyebrow="ACCESS" title="My roles & permissions" />
 			{session.isPending ? (
 				<output className="text-muted">Loading policy…</output>
 			) : session.isError ? (

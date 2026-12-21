@@ -1,15 +1,15 @@
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PageHero } from "@/components/ui/page-hero";
 import { ApiError } from "@/lib/api";
 import type { JsonValue } from "@/lib/spec-types";
 
 export function PageHeader({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<div>
-			<h1 className="text-2xl font-semibold text-accent">{title}</h1>
-			<p className="mt-1 max-w-3xl text-sm text-muted">{children}</p>
-		</div>
+		<PageHero eyebrow="GOVERNANCE" title={title}>
+			<p>{children}</p>
+		</PageHero>
 	);
 }
 
