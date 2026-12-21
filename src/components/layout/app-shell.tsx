@@ -110,6 +110,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 		if (current)
 			mobileCurrent.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
 	}, [current]);
+	const toggleButton = (
+		<button
+			type="button"
+			onClick={toggleSidebar}
+			aria-expanded={!collapsed}
+			aria-controls="main-navigation-list"
+			aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+			title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+			className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-side-line text-side-fg hover:bg-side-hover"
+		>
+			{collapsed ? (
+				<ChevronRight size={18} aria-hidden="true" />
+			) : (
+				<ChevronLeft size={18} aria-hidden="true" />
+			)}
+		</button>
+	);
 	return (
 		<div
 			className={`grid min-h-screen max-[900px]:grid-cols-1 ${
@@ -128,7 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				className="sticky top-0 flex h-screen flex-col gap-2 overflow-y-auto overflow-x-hidden border-r border-side-line bg-side-bg px-2.5 py-3 text-side-fg max-[900px]:hidden"
 			>
 				<div
-					className={`flex items-center gap-1 ${collapsed ? "flex-col" : "justify-between"}`}
+					className={`flex items-center gap-1 ${collapsed ? "justify-center" : "justify-between"}`}
 				>
 					<Link
 						href="/catalog"
@@ -142,30 +159,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 							</small>
 						</span>
 					</Link>
-					<button
-						type="button"
-						onClick={toggleSidebar}
-						aria-expanded={!collapsed}
-						aria-controls="main-navigation-list"
-						aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-						title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-						className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-side-line text-side-fg hover:bg-side-hover"
-					>
-						{collapsed ? (
-							<ChevronRight size={16} aria-hidden="true" />
-						) : (
-							<ChevronLeft size={16} aria-hidden="true" />
-						)}
-					</button>
+					{!collapsed && toggleButton}
 				</div>
-				<nav id="main-navigation-list" className="flex flex-col gap-3">
+				<nav
+					id="main-navigation-list"
+					className={`flex flex-col ${collapsed ? "gap-2" : "gap-3"}`}
+				>
 					{NAV_GROUPS.filter((group) => group.items.some((item) => item.ready)).map(
 						(group) => (
 							<div key={group.label} className="flex flex-col gap-0.5">
 								<div
 									className={
 										collapsed
-											? "mx-2 border-t border-side-line pt-1 text-center"
+											? "mx-3 border-t border-side-line"
 											: "px-2.5 pb-0.5 font-mono text-[11px] uppercase tracking-[0.1em] text-side-mute"
 									}
 								>
@@ -184,11 +190,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 												href={item.href}
 												title={collapsed ? item.label : undefined}
 												aria-current={active ? "page" : undefined}
-												className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left font-medium hover:bg-side-hover ${
-													collapsed ? "justify-center" : ""
+												className={`flex items-center rounded-md text-left font-medium hover:bg-side-hover ${
+													collapsed
+														? "mx-auto size-11 justify-center"
+														: "gap-2.5 px-2.5 py-1.5"
 												} ${active ? "bg-side-act font-bold text-side-act-fg" : ""}`}
 											>
-												<Icon size={16} aria-hidden="true" />
+												<Icon
+													size={collapsed ? 20 : 16}
+													aria-hidden="true"
+												/>
 												<span
 													className={collapsed ? "sr-only" : "truncate"}
 												>
@@ -212,6 +223,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 							))}
 						</div>
 					</details>
+				)}
+				{collapsed && (
+					<div className="mt-auto flex justify-center pt-2">{toggleButton}</div>
 				)}
 				{collapsed && (
 					<div className="sr-only">
