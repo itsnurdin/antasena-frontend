@@ -39,7 +39,7 @@ export function EntityGraph({
 			<svg
 				aria-label="Entity relationship graph"
 				viewBox={`0 0 790 ${height}`}
-				className="min-w-[680px] w-full"
+				className="mx-auto min-w-[680px] max-w-[790px] w-full"
 			>
 				<title>Declared ontology entities and validated relationships</title>
 				<defs>
@@ -96,11 +96,11 @@ export function EntityGraph({
 								aria-label={`Select entity ${e.name}`}
 								className={`flex h-[100px] w-full flex-col gap-1 rounded-md border px-3 py-2.5 text-left hover:border-hl ${selected === e.id ? "border-hl bg-accent-soft" : "border-line bg-surface"}`}
 							>
-								<span className="text-[10px] font-mono uppercase tracking-widest text-muted">
+								<span className="text-xs font-mono uppercase tracking-widest text-muted">
 									{e.domain} · {e.kind ?? "kind not declared"}
 								</span>
 								<b className="text-[15px]">{e.name}</b>
-								<span className="w-full font-mono text-[11px] leading-tight text-muted">
+								<span className="w-full font-mono text-xs leading-tight text-muted">
 									{e.canonical_table
 										? `key: ${e.key.join(", ") || "unresolved"}`
 										: "Canonical table not declared"}
@@ -110,7 +110,7 @@ export function EntityGraph({
 					);
 				})}
 			</svg>
-			<p className="border-t border-line px-3 py-2 text-[11px] text-muted">
+			<p className="border-t border-line px-3 py-2 text-xs text-muted">
 				Only declared, validated relationships are drawn. Unresolved relationships remain
 				listed below. Keys and cardinality describe intent, not measured data guarantees.
 			</p>
