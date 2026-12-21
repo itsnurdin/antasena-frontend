@@ -20,7 +20,7 @@ export function EntityGraph({
 	const positions = new Map(
 		entities.map((e, i) => [e.id, { x: 24 + (i % 2) * 430, y: 24 + Math.floor(i / 2) * 142 }]),
 	);
-	const height = Math.max(210, Math.ceil(entities.length / 2) * 142 + 20);
+	const height = Math.max(160, Math.ceil(entities.length / 2) * 142 + 20);
 	const resolved = relationships.filter(
 		(r) =>
 			r.state === "declared" &&

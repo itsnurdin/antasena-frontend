@@ -197,7 +197,7 @@ export function OntologyView() {
 									/>
 								</div>
 							</section>
-							<div className="grid min-w-0 grid-cols-2 gap-4 max-[1100px]:grid-cols-1">
+							<div className="grid min-w-0 grid-cols-2 items-start gap-4 max-[1100px]:grid-cols-1">
 								<section className="metadata-panel">
 									<header>
 										<h2>Entities</h2>
