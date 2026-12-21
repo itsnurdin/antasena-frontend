@@ -53,8 +53,8 @@ export function ProductsView() {
 						Domain ownership and dataset collections declared for named consumers.
 					</p>
 				</div>
-				<span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
-					{data.products.length} products
+				<span className="inline-flex self-start rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+					{data.products.length} {data.products.length === 1 ? "product" : "products"}
 				</span>
 			</header>
 			<MetadataNotice data={data} />
@@ -66,7 +66,9 @@ export function ProductsView() {
 			)}
 			{data.domains.length > 0 && (
 				<p className="text-2xl font-semibold tracking-tight">
-					{data.domains.length} domains · {data.products.length} data products
+					{data.domains.length} {data.domains.length === 1 ? "domain" : "domains"} ·{" "}
+					{data.products.length}{" "}
+					{data.products.length === 1 ? "data product" : "data products"}
 				</p>
 			)}
 			<div className="grid min-w-0 gap-4 lg:grid-cols-2">
