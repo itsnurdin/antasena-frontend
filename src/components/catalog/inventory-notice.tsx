@@ -2,7 +2,7 @@ import type { CatalogInventory } from "@/lib/types";
 
 const sourceLabels: Record<CatalogInventory["source"], string> = {
 	metadata_service: "Configured metadata service",
-	morax_preview: "Morax declaration preview",
+	morax_preview: "Preview of declared definitions",
 	morax_clickhouse_preview: "Morax and ClickHouse preview",
 };
 

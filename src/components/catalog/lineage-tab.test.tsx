@@ -74,7 +74,7 @@ afterEach(() => {
 it("labels a partial preview and navigates verified dataset and producer links", async () => {
 	vi.mocked(catalogApi.lineage).mockResolvedValue(preview);
 	const open = show();
-	expect(await screen.findByText("Morax declaration preview")).toBeTruthy();
+	expect(await screen.findByText("Preview of declared definitions")).toBeTruthy();
 	expect(screen.getByText("Partial lineage within this depth.")).toBeTruthy();
 	fireEvent.click(screen.getByText("Browse upstream and downstream relationships"));
 	fireEvent.click(screen.getByRole("button", { name: "sample.input" }));

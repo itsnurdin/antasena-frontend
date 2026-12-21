@@ -88,7 +88,7 @@ it("labels the isolated preview identity and shows no expiry for it", async () =
 		namespaces: [],
 	});
 	show(<ProfilePage />);
-	expect(await screen.findByText("Isolated development preview (no sign-in)")).toBeTruthy();
+	expect(await screen.findByText("Preview · no sign-in")).toBeTruthy();
 	expect(screen.getByText("No expiry (preview identity)")).toBeTruthy();
 	expect(screen.getByText("No permissions are granted to this identity.")).toBeTruthy();
 	expect(screen.getByText("No namespaces are granted to this identity.")).toBeTruthy();

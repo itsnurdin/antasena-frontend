@@ -47,6 +47,11 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 		return (
 			<section className="m-8 space-y-3" aria-label="Authentication">
 				<h1 className="text-xl font-semibold">Sign in to Antasena</h1>
+				<p className="max-w-prose text-muted">
+					Antasena is the self-service data platform: find datasets and their definitions,
+					and check job history. Sign in with your organization account to see what your
+					role allows.
+				</p>
 				<p role="alert">
 					{unauthorized
 						? "Your session is missing or expired. Sign in with the configured identity provider."
@@ -54,7 +59,10 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 							? "Your account does not have access. Contact the platform administrator."
 							: "Identity service unavailable. No local identity is substituted."}
 				</p>
-				<a className="text-accent underline" href={loginUrl(API_URL, currentPath())}>
+				<a
+					className="inline-flex min-h-11 items-center text-accent underline"
+					href={loginUrl(API_URL, currentPath())}
+				>
 					Sign in with organizational SSO
 				</a>
 				<button type="button" onClick={() => session.refetch()} className="ml-4 underline">
@@ -78,7 +86,7 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 			<div className="flex flex-wrap items-center justify-end gap-3 border-b border-line px-5 py-1 text-xs">
 				<span>
 					{data.auth_mode === "disabled"
-						? "Isolated development preview"
+						? "Preview · no sign-in"
 						: "Authenticated session"}
 				</span>
 				<span className="max-w-64 truncate" title={data.email || data.person_id}>

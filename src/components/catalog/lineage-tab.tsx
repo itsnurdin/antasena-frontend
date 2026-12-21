@@ -70,7 +70,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 			{lineage && (
 				<>
 					{canFollowJobs && (
-						<p className="text-sm font-semibold">Morax declaration preview</p>
+						<p className="text-sm font-semibold">Preview of declared definitions</p>
 					)}
 					{lineage.status === "partial" && (
 						<output>Partial lineage within this depth.</output>

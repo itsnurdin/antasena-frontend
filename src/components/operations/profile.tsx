@@ -126,7 +126,7 @@ export function ProfilePage() {
 						<dt className="text-muted">Sign-in</dt>
 						<dd>
 							{session.data.auth_mode === "disabled"
-								? "Isolated development preview (no sign-in)"
+								? "Preview · no sign-in"
 								: "Organizational sign-in (OIDC)"}
 						</dd>
 						<dt className="text-muted">Access token ends</dt>

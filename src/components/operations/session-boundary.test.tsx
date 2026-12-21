@@ -156,7 +156,7 @@ it("shows the person id when there is no display name, and no sign-out in disabl
 	});
 	view(<Draft />);
 	expect(await screen.findByText("fixture-person")).toBeTruthy();
-	expect(screen.getByText("Isolated development preview")).toBeTruthy();
+	expect(screen.getByText("Preview · no sign-in")).toBeTruthy();
 	expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
 });
 it("does not crash on a session with absent fields", async () => {
@@ -205,7 +205,7 @@ it("refuses to render anything when auth is disabled on a non-local host", async
 		expect.stringContaining("Sign-in is switched off on this server"),
 	);
 	expect(screen.queryByLabelText("Draft text")).toBeNull();
-	expect(screen.queryByText("Isolated development preview")).toBeNull();
+	expect(screen.queryByText("Preview · no sign-in")).toBeNull();
 });
 it("renders an oidc session on a non-local host as usual", async () => {
 	host.name = "antasena.cluster.local";
