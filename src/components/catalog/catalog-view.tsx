@@ -15,6 +15,7 @@ import {
 } from "@/lib/catalog-url";
 import { formatCount } from "@/lib/format";
 import { Tag, TierTag, UndeclaredTag } from "./badges";
+import { CatalogSummary } from "./catalog-summary";
 import { InventoryNotice } from "./inventory-notice";
 import { TableDetail } from "./table-detail";
 
@@ -32,7 +33,7 @@ function Chip({
 			type="button"
 			aria-pressed={pressed}
 			onClick={onClick}
-			className={`rounded-sm border px-2 py-0.5 font-mono text-[12px] ${
+			className={`inline-flex min-h-9 items-center rounded-sm border px-2.5 font-mono text-[12px] ${
 				pressed
 					? "border-accent bg-accent font-bold text-accent-ink"
 					: "border-line bg-surface"
@@ -133,6 +134,9 @@ export function CatalogView() {
 					source.
 				</p>
 			</div>
+			{facets.data?.coverage === "complete" && facetItems.length > 0 && (
+				<CatalogSummary items={facetItems} />
+			)}
 			<div className="grid min-w-0 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5 max-[1100px]:grid-cols-1">
 				<section className="flex min-w-0 flex-col rounded-lg border border-line bg-surface">
 					<header className="flex flex-col gap-2.5 border-b border-line p-3">
@@ -152,7 +156,7 @@ export function CatalogView() {
 								<select
 									value={filters.namespace ?? ""}
 									onChange={(event) => update({ namespace: event.target.value })}
-									className="rounded-sm border border-line bg-surface px-1.5 py-0.5 font-mono"
+									className="min-h-9 rounded-sm border border-line bg-surface px-2 font-mono"
 								>
 									<option value="">all namespaces</option>
 									{namespaces.map((name) => (
@@ -167,7 +171,7 @@ export function CatalogView() {
 								<select
 									value={filters.kind ?? ""}
 									onChange={(event) => update({ kind: event.target.value })}
-									className="rounded-sm border border-line bg-surface px-1.5 py-0.5 font-mono"
+									className="min-h-9 rounded-sm border border-line bg-surface px-2 font-mono"
 								>
 									<option value="">all kinds</option>
 									{kinds.map((name) => (
@@ -240,7 +244,9 @@ export function CatalogView() {
 							</Chip>
 						</div>
 					</header>
-					{list.isPending ? <p className="p-4 text-muted">Loading…</p> : null}
+					{list.isPending ? (
+						<output className="block p-4 text-muted">Loading catalog…</output>
+					) : null}
 					{list.isError && (
 						<div role="alert" className="p-4 text-bad">
 							<p>
