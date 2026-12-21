@@ -53,7 +53,9 @@ export function ProductsView() {
 						Domain ownership and dataset collections declared for named consumers.
 					</p>
 				</div>
-				<span className="eyebrow">{data.products.length} products</span>
+				<span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+					{data.products.length} products
+				</span>
 			</header>
 			<MetadataNotice data={data} />
 			{!data.domains.length && (
@@ -62,19 +64,24 @@ export function ProductsView() {
 					message="Domain ownership and data products will appear when reviewed metadata is available."
 				/>
 			)}
+			{data.domains.length > 0 && (
+				<p className="text-2xl font-semibold tracking-tight">
+					{data.domains.length} domains · {data.products.length} data products
+				</p>
+			)}
 			<div className="grid min-w-0 gap-4 lg:grid-cols-2">
 				{data.domains.map((d) => (
 					<section key={d.id} className="metadata-panel min-w-0 break-words">
 						<header>
 							<div>
 								<h2>{d.id}</h2>
-								<p className="mt-1 text-[11px] text-muted">
+								<p className="mt-1 text-xs text-muted">
 									Owner: {d.owner ?? "not declared"} · Steward:{" "}
 									{d.steward ?? "not declared"}
 								</p>
 							</div>
 							<Link
-								className="text-accent underline"
+								className="inline-flex min-h-11 items-center text-accent underline"
 								href={`/ontology?domain=${encodeURIComponent(d.id)}`}
 							>
 								Ontology
@@ -90,10 +97,10 @@ export function ProductsView() {
 									<article
 										key={p.id}
 										id={productAnchor(p.id)}
-										className="rounded-md border border-line p-3 target:border-accent"
+										className="rounded-lg border border-line bg-surface2 p-4 shadow-sm target:border-accent"
 									>
 										<h3>{p.name}</h3>
-										<p className="text-[11px] text-muted">
+										<p className="text-xs text-muted">
 											Owner: {p.owner ?? "not declared"} · Steward:{" "}
 											{p.steward ?? "not declared"}
 										</p>
@@ -111,7 +118,7 @@ export function ProductsView() {
 												</p>
 											)}
 										</div>
-										<p className="text-[11px] text-muted">
+										<p className="text-xs text-muted">
 											External consumers:{" "}
 											{p.consumers.join(", ") || "none declared"}
 										</p>
@@ -126,7 +133,7 @@ export function ProductsView() {
 					</section>
 				))}
 			</div>
-			<p className="text-[11px] text-muted">
+			<p className="text-xs text-muted">
 				Definitions are read-only. No operational freshness, popularity or access grants are
 				inferred.
 			</p>
