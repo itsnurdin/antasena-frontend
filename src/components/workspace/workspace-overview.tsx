@@ -60,9 +60,9 @@ function GroupBars({ heading, rows }: { heading: string; rows: ReturnType<typeof
 						<span className="text-xs tabular-nums text-muted">
 							{row.count} {row.unit}
 						</span>
-						<span className="col-span-2 block h-2.5 overflow-hidden rounded-full bg-surface2">
+						<span className="col-span-2 block h-1.5 overflow-hidden rounded-full bg-surface2">
 							<span
-								className="hatch-bar block h-full rounded-full"
+								className="block h-full rounded-full bg-accent/75"
 								style={{ width: `${row.width}%` }}
 							/>
 						</span>
