@@ -33,6 +33,46 @@ function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
 	);
 }
 
+/** Counts per group, largest first, top five only. Groups with zero members are never shown. */
+function topGroups(values: string[], unit: string) {
+	const counts = new Map<string, number>();
+	for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+	const rows = [...counts.entries()]
+		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+		.slice(0, 5);
+	const max = rows[0]?.[1] ?? 1;
+	return rows.map(([name, count]) => ({ name, count, unit, width: (count / max) * 100 }));
+}
+
+/** Hatched bars sized relative to the largest group. Each row carries its real count. */
+function GroupBars({ heading, rows }: { heading: string; rows: ReturnType<typeof topGroups> }) {
+	if (rows.length === 0) return null;
+	return (
+		<div className="space-y-3">
+			<h3 className="text-sm text-muted">{heading}</h3>
+			<ul className="space-y-2.5">
+				{rows.map((row) => (
+					<li
+						key={row.name}
+						className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1"
+					>
+						<span className="truncate font-mono text-xs">{row.name}</span>
+						<span className="text-xs tabular-nums text-muted">
+							{row.count} {row.unit}
+						</span>
+						<span className="col-span-2 block h-2.5 overflow-hidden rounded-full bg-surface2">
+							<span
+								className="hatch-bar block h-full rounded-full"
+								style={{ width: `${row.width}%` }}
+							/>
+						</span>
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
 function RetryButton({ onClick, label }: { onClick: () => void; label: string }) {
 	return (
 		<button
@@ -161,6 +201,15 @@ export function WorkspaceOverview() {
 										/>
 									</dl>
 								) : null}
+								{inventory.coverage === "complete" && (
+									<GroupBars
+										heading="By database"
+										rows={topGroups(
+											tables.map((table) => table.database),
+											"datasets",
+										)}
+									/>
+								)}
 							</>
 						)
 					)}
@@ -182,18 +231,27 @@ export function WorkspaceOverview() {
 						</div>
 					) : (
 						jobs.data && (
-							<dl className="grid grid-cols-1 gap-3">
-								<Stat
-									icon={Workflow}
-									label="Job definitions"
-									value={jobs.data.length}
+							<>
+								<dl className="grid grid-cols-1 gap-3">
+									<Stat
+										icon={Workflow}
+										label="Job definitions"
+										value={jobs.data.length}
+									/>
+									<Stat
+										icon={FolderTree}
+										label="Namespaces with jobs"
+										value={new Set(jobs.data.map((job) => job.namespace)).size}
+									/>
+								</dl>
+								<GroupBars
+									heading="By namespace"
+									rows={topGroups(
+										jobs.data.map((job) => job.namespace),
+										"jobs",
+									)}
 								/>
-								<Stat
-									icon={FolderTree}
-									label="Namespaces with jobs"
-									value={new Set(jobs.data.map((job) => job.namespace)).size}
-								/>
-							</dl>
+							</>
 						)
 					)}
 				</Card>
