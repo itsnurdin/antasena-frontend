@@ -60,7 +60,9 @@ export function loadPreferences(): Preferences {
 		? (saved?.size as PetSize)
 		: DEFAULT_PREFERENCES.size;
 	return {
-		visible: flag(saved?.visible, true),
+		// On narrow screens the companion starts hidden so it does not sit over page content;
+		// the header toggle still shows it, and a saved choice always wins.
+		visible: flag(saved?.visible, window.innerWidth >= 640),
 		paused: flag(saved?.paused, false),
 		...clampPosition(
 			{
