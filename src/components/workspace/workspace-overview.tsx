@@ -14,6 +14,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { InventoryNotice } from "@/components/catalog/inventory-notice";
+import { Card } from "@/components/ui/card";
 import { StatSkeleton } from "@/components/ui/skeleton";
 import { catalogApi, jobsApi } from "@/lib/api";
 
@@ -32,28 +33,6 @@ function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
 	);
 }
 
-/** A card with a coloured top strip, a heading and a footer link. */
-function SummaryCard({
-	label,
-	children,
-	footer,
-}: {
-	label: string;
-	children: React.ReactNode;
-	footer: React.ReactNode;
-}) {
-	return (
-		<section
-			aria-label={label}
-			className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-sm"
-		>
-			<div aria-hidden="true" className="h-1 bg-linear-to-r from-accent to-hl" />
-			<div className="flex flex-1 flex-col gap-4 p-5">{children}</div>
-			<footer className="border-t border-line bg-surface2 px-5 py-3">{footer}</footer>
-		</section>
-	);
-}
-
 function RetryButton({ onClick, label }: { onClick: () => void; label: string }) {
 	return (
 		<button
@@ -63,6 +42,18 @@ function RetryButton({ onClick, label }: { onClick: () => void; label: string })
 		>
 			{label}
 		</button>
+	);
+}
+
+function CardLink({ href, children }: { href: string; children: React.ReactNode }) {
+	return (
+		<Link
+			href={href}
+			className="inline-flex min-h-11 items-center gap-1.5 font-medium text-accent hover:underline"
+		>
+			{children}
+			<ArrowRight size={16} aria-hidden="true" />
+		</Link>
 	);
 }
 
@@ -82,16 +73,24 @@ export function WorkspaceOverview() {
 	const tables = inventory?.items;
 	return (
 		<div className="space-y-6">
-			<header className="flex flex-wrap items-end justify-between gap-4">
-				<div className="space-y-2">
-					<p className="eyebrow">Workspace</p>
-					<h1 className="text-[28px]">Workspace overview</h1>
-					<p className="max-w-prose text-muted">
+			<header className="flex flex-wrap items-end justify-between gap-4 rounded-xl bg-accent p-6 text-accent-ink shadow-sm">
+				<div className="max-w-prose space-y-2">
+					<p className="font-mono text-[11.5px] uppercase tracking-[0.1em] opacity-80">
+						Workspace
+					</p>
+					<h1 className="text-[28px] text-accent-ink">Workspace overview</h1>
+					{inventory?.coverage === "complete" && tables ? (
+						<p className="text-2xl font-semibold tracking-tight">
+							{tables.length} datasets across{" "}
+							{new Set(tables.map((table) => table.database)).size} databases
+						</p>
+					) : null}
+					<p className="opacity-90">
 						Definitions visible to your session. Counts describe the returned inventory,
 						not pipeline health, data quality or access grants.
 					</p>
 				</div>
-				<label className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full border border-line bg-surface px-4 text-sm shadow-sm hover:border-accent">
+				<label className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full border border-accent-ink/30 bg-surface px-4 text-sm text-ink shadow-sm hover:border-accent">
 					<input
 						type="checkbox"
 						className="size-4 accent-accent"
@@ -101,26 +100,14 @@ export function WorkspaceOverview() {
 					Include example definitions
 				</label>
 			</header>
-			{inventory?.coverage === "complete" && tables && (
-				<p className="text-2xl font-semibold tracking-tight">
-					{tables.length} datasets across{" "}
-					{new Set(tables.map((table) => table.database)).size} databases
-				</p>
-			)}
-			<div className="grid gap-5 md:grid-cols-2">
-				<SummaryCard
+			<div className="grid gap-5 lg:grid-cols-3">
+				<Card
 					label="Catalog summary"
-					footer={
-						<Link
-							href="/catalog"
-							className="inline-flex min-h-11 items-center gap-1.5 font-medium text-accent hover:underline"
-						>
-							Explore datasets
-							<ArrowRight size={16} aria-hidden="true" />
-						</Link>
-					}
+					featured
+					className="lg:col-span-2"
+					title="Catalog"
+					footer={<CardLink href="/catalog">Explore datasets</CardLink>}
 				>
-					<h2 className="text-xl">Catalog</h2>
 					{catalog.isPending ? (
 						<output className="block text-sm text-muted">
 							<span className="sr-only">Loading catalog summary…</span>
@@ -177,20 +164,12 @@ export function WorkspaceOverview() {
 							</>
 						)
 					)}
-				</SummaryCard>
-				<SummaryCard
+				</Card>
+				<Card
 					label="Job summary"
-					footer={
-						<Link
-							href="/jobs"
-							className="inline-flex min-h-11 items-center gap-1.5 font-medium text-accent hover:underline"
-						>
-							Inspect jobs and history
-							<ArrowRight size={16} aria-hidden="true" />
-						</Link>
-					}
+					title="Jobs"
+					footer={<CardLink href="/jobs">Inspect jobs and history</CardLink>}
 				>
-					<h2 className="text-xl">Jobs</h2>
 					{jobs.isPending ? (
 						<output className="block">
 							<span className="sr-only">Loading job summary…</span>
@@ -203,7 +182,7 @@ export function WorkspaceOverview() {
 						</div>
 					) : (
 						jobs.data && (
-							<dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+							<dl className="grid grid-cols-1 gap-3">
 								<Stat
 									icon={Workflow}
 									label="Job definitions"
@@ -217,7 +196,7 @@ export function WorkspaceOverview() {
 							</dl>
 						)
 					)}
-				</SummaryCard>
+				</Card>
 			</div>
 		</div>
 	);
