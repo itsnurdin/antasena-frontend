@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
 import {
@@ -33,7 +34,7 @@ function Chip({
 			type="button"
 			aria-pressed={pressed}
 			onClick={onClick}
-			className={`inline-flex min-h-9 items-center rounded-sm border px-2.5 font-mono text-[12px] ${
+			className={`inline-flex min-h-11 items-center rounded-sm border px-3 font-mono text-[13px] ${
 				pressed
 					? "border-accent bg-accent font-bold text-accent-ink"
 					: "border-line bg-surface"
@@ -245,7 +246,14 @@ export function CatalogView() {
 						</div>
 					</header>
 					{list.isPending ? (
-						<output className="block p-4 text-muted">Loading catalog…</output>
+						<output className="block p-4">
+							<span className="sr-only">Loading catalog…</span>
+							<div className="space-y-3">
+								{Array.from({ length: 5 }, (_, index) => (
+									<Skeleton key={index} className="h-10 w-full" />
+								))}
+							</div>
+						</output>
 					) : null}
 					{list.isError && (
 						<div role="alert" className="p-4 text-bad">
