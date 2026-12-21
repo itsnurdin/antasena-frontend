@@ -73,12 +73,12 @@ export function WorkspaceOverview() {
 	const tables = inventory?.items;
 	return (
 		<div className="space-y-6">
-			<header className="flex flex-wrap items-end justify-between gap-4 rounded-xl bg-accent p-6 text-accent-ink shadow-sm">
+			<header className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-hl/40 bg-hero p-6 text-hero-ink shadow-sm">
 				<div className="max-w-prose space-y-2">
 					<p className="font-mono text-[11.5px] uppercase tracking-[0.1em] opacity-80">
 						Workspace
 					</p>
-					<h1 className="text-[28px] text-accent-ink">Workspace overview</h1>
+					<h1 className="text-[28px] text-hero-ink">Workspace overview</h1>
 					{inventory?.coverage === "complete" && tables ? (
 						<p className="text-2xl font-semibold tracking-tight">
 							{tables.length} datasets across{" "}
