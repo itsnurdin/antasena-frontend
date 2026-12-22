@@ -93,16 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	useEffect(() => {
 		setCollapsed(readCollapsed());
 	}, []);
-	// The button moves between the logo row and the foot of the rail, so it remounts on toggle.
-	const sidebarButton = useRef<HTMLButtonElement>(null);
-	const userToggled = useRef(false);
-	useEffect(() => {
-		if (!userToggled.current || collapsed === undefined) return;
-		userToggled.current = false;
-		sidebarButton.current?.focus();
-	}, [collapsed]);
 	const toggleSidebar = () => {
-		userToggled.current = true;
 		setCollapsed((old) => {
 			const next = !old;
 			try {
@@ -136,7 +127,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 	}, [current]);
 	const toggleButton = (
 		<button
-			ref={sidebarButton}
 			type="button"
 			onClick={toggleSidebar}
 			aria-expanded={!collapsed}
@@ -170,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				className="sticky top-0 flex h-screen flex-col gap-2 overflow-y-auto overflow-x-hidden border-r border-side-line bg-side-bg px-2.5 py-3 text-side-fg max-[900px]:hidden"
 			>
 				<div
-					className={`flex items-center gap-1 ${collapsed ? "justify-center" : "justify-between"}`}
+					className={`flex items-center gap-1 ${collapsed ? "flex-col" : "justify-between"}`}
 				>
 					<Link
 						href="/home"
@@ -184,7 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 							</small>
 						</span>
 					</Link>
-					{!collapsed && toggleButton}
+					{toggleButton}
 				</div>
 				<nav
 					id="main-navigation-list"
@@ -248,9 +238,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 							))}
 						</div>
 					</details>
-				)}
-				{collapsed && (
-					<div className="mt-auto flex justify-center pt-2">{toggleButton}</div>
 				)}
 				{collapsed && (
 					<div className="sr-only">
