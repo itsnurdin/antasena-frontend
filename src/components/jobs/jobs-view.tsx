@@ -4,8 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, BriefcaseBusiness, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { TierTag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { jobsApi } from "@/lib/api";
 import { useShowExamples } from "@/lib/show-examples";
@@ -85,7 +87,7 @@ export function JobsView() {
 			</div>
 
 			{isPending ? (
-				<output className="text-sm text-muted">Loading Morax jobs...</output>
+				<LoadingSkeleton label="Loading Morax jobs..." />
 			) : isError ? (
 				<div role="alert" className="rounded-lg border border-line bg-surface p-4">
 					<div className="flex items-center gap-2 text-sm font-semibold text-ink">
@@ -139,8 +141,9 @@ export function JobsView() {
 										>
 											<Breakable text={job.id} />
 										</Link>
-										<div className="mt-1 text-xs text-muted">
-											{job.owner || "No owner specified"}
+										<div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+											<TierTag tier={job.tier} />
+											<span>{job.owner || "No owner specified"}</span>
 										</div>
 									</td>
 									<td className="px-4 py-3 text-ink">{job.namespace}</td>

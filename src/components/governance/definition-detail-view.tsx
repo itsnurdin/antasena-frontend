@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import { BackLink, Code, Field, LoadError, Section } from "./shared";
 
@@ -18,7 +19,7 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 		<div className="flex flex-col gap-5">
 			<BackLink href="/tables" label="Back to Table definitions" />
 			{isPending ? (
-				<output className="text-sm text-muted">Loading definition...</output>
+				<LoadingSkeleton label="Loading definition..." />
 			) : isError ? (
 				<LoadError
 					title="Unable to load the definition"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Tag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import { useShowExamples } from "@/lib/show-examples";
 import { Empty, LoadError, PageHeader } from "./shared";
@@ -42,7 +43,7 @@ export function PrivacyView() {
 				and the reader role access should be narrowed to.
 			</PageHeader>
 			{isPending ? (
-				<output className="text-sm text-muted">Loading PII declarations...</output>
+				<LoadingSkeleton label="Loading PII declarations..." />
 			) : isError ? (
 				<LoadError
 					title="Unable to load PII declarations"

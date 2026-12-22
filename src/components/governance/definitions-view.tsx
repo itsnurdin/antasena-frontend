@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Tag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import { useShowExamples } from "@/lib/show-examples";
 import { Empty, LoadError, PageHeader } from "./shared";
@@ -98,7 +99,7 @@ export function DefinitionsView() {
 			</div>
 
 			{isPending ? (
-				<output className="text-sm text-muted">Loading Morax definitions...</output>
+				<LoadingSkeleton label="Loading Morax definitions..." />
 			) : isError ? (
 				<LoadError
 					title="Unable to load table definitions"

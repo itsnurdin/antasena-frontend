@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import type { JsonValue } from "@/lib/spec-types";
 import { ChecksTable } from "./checks-table";
@@ -30,7 +31,7 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 		<div className="flex flex-col gap-5">
 			<BackLink href="/contracts" label="Back to Data contracts" />
 			{isPending ? (
-				<output className="text-sm text-muted">Loading contract...</output>
+				<LoadingSkeleton label="Loading contract..." />
 			) : isError ? (
 				<LoadError
 					title="Unable to load the contract"
@@ -71,11 +72,11 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 					<Section title="Guarantees and consumers">
 						<div className="grid gap-5 sm:grid-cols-2">
 							<div>
-								<h3 className="mb-2 text-sm font-medium text-ink">Guarantees</h3>
+								<h3 className="mb-2 text-sm font-semibold text-ink">Guarantees</h3>
 								<JsonList items={data.guarantees} empty="No guarantees declared." />
 							</div>
 							<div>
-								<h3 className="mb-2 text-sm font-medium text-ink">Consumers</h3>
+								<h3 className="mb-2 text-sm font-semibold text-ink">Consumers</h3>
 								<JsonList items={data.consumers} empty="No consumers declared." />
 							</div>
 						</div>

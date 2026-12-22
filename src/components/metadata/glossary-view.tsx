@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { metadataApi } from "@/lib/api";
 import { entityHref, glossaryHref } from "@/lib/metadata-types";
 import { MetadataNotice, MetadataRequestError } from "./metadata-notice";
@@ -14,7 +15,7 @@ export function GlossaryView() {
 	const params = useSearchParams();
 	const [search, setSearch] = useState("");
 	const query = useQuery({ queryKey: ["glossary"], queryFn: () => metadataApi.glossary() });
-	if (query.isPending) return <output className="text-muted">Loading glossary…</output>;
+	if (query.isPending) return <LoadingSkeleton label="Loading glossary…" />;
 	if (query.isError)
 		return (
 			<MetadataRequestError
@@ -81,8 +82,11 @@ export function GlossaryView() {
 						))}
 						{!terms.length && (
 							<li className="p-4 text-muted">
-								No business terms match. Only terms declared in the data specs are
-								shown.
+								{needle && data.terms.length
+									? "No business terms match. Only terms declared in the data specs are shown."
+									: data.status === "available"
+										? "No business terms are declared in the data specs yet."
+										: "No business terms are available in this response."}
 							</li>
 						)}
 					</ul>

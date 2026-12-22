@@ -8,12 +8,14 @@ import {
 	type NodeProps,
 	Position,
 	ReactFlow,
+	type ReactFlowInstance,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { layoutLineage } from "@/lib/lineage-layout";
 import type { Lineage, LineageNode } from "@/lib/types";
+import { TierDot } from "./badges";
 
 type FlowData = { node: LineageNode; root: boolean; onOpen: (id: string) => void };
 
@@ -49,7 +51,7 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 			<Handle type="target" position={Position.Left} className="!bg-muted" />
 			{node.kind === "job" ? (
 				<Link
-					className="block truncate text-accent underline"
+					className="nopan block truncate text-accent underline"
 					href={`/jobs/${encodeURIComponent(node.id)}`}
 					aria-label={`Job ${node.id}, ${position}`}
 				>
@@ -59,7 +61,7 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 				<button
 					type="button"
 					onClick={() => onOpen(node.id)}
-					className="block w-full truncate text-left font-mono text-[12px] font-semibold hover:underline"
+					className="nopan block w-full truncate text-left font-mono text-[12px] font-semibold hover:underline"
 					title={node.id}
 					aria-label={`Open ${node.id}, ${position}, ${describe(node)}`}
 				>
@@ -75,7 +77,10 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 					<span className="sr-only">, {position}</span>
 				</span>
 			)}
-			<div className="font-mono text-[11px] text-muted">{describe(node)}</div>
+			<div className="flex items-center gap-1 font-mono text-[11px] text-muted">
+				{node.tier ? <TierDot tier={node.tier} /> : null}
+				{describe(node)}
+			</div>
 			<Handle type="source" position={Position.Right} className="!bg-muted" />
 		</div>
 	);
@@ -86,10 +91,18 @@ const NODE_TYPES = { box: LineageBox };
 export function LineageGraph({
 	lineage,
 	onOpen,
+	className = "h-[min(65dvh,600px)] min-h-[380px]",
+	minFitZoom = 0.5,
 }: {
 	lineage: Lineage;
 	onOpen: (id: string) => void;
+	/** Sizes the canvas. */
+	className?: string;
+	/** The first view never shrinks below this; a graph too big for it opens on this dataset. */
+	minFitZoom?: number;
 }) {
+	const flowId = useId();
+	const fitViewOptions = { padding: 0.1, minZoom: minFitZoom, maxZoom: 1 };
 	const { nodes, edges } = useMemo(() => {
 		const positions = new Map(layoutLineage(lineage.nodes).map((p) => [p.id, p]));
 		const flowNodes: Node<FlowData>[] = lineage.nodes.map((node) => ({
@@ -98,6 +111,8 @@ export function LineageGraph({
 			position: { x: positions.get(node.id)?.x ?? 0, y: positions.get(node.id)?.y ?? 0 },
 			data: { node, root: node.id === lineage.root, onOpen },
 			draggable: false,
+			// Nothing is draggable or selectable, so React Flow would otherwise ignore the mouse.
+			style: { pointerEvents: "all" },
 		}));
 		const flowEdges: Edge[] = lineage.edges.map((edge) => ({
 			id: `${edge.source}>${edge.target}>${edge.via ?? ""}`,
@@ -114,17 +129,32 @@ export function LineageGraph({
 	const downstream = lineage.nodes.filter((node) => node.depth > 0).length;
 	const relationships = lineage.edges.length;
 
+	async function frame(flow: ReactFlowInstance<Node<FlowData>>) {
+		await flow.fitView(fitViewOptions);
+		if (flow.getZoom() > minFitZoom) return;
+		const root = nodes.find((node) => node.id === lineage.root);
+		if (!root) return;
+		// A dataset at one end of the graph is placed off centre, so its neighbours are in view.
+		const shift = upstream && !downstream ? -300 : downstream && !upstream ? 300 : 0;
+		// Half a node box is added, so the box itself is what gets centred.
+		await flow.setCenter(root.position.x + 120 + shift, root.position.y + 25, {
+			zoom: minFitZoom,
+		});
+	}
+
 	// Read-only picture: React Flow's own node/edge focus, selection and "press delete"
 	// hints are off, so the only tab stops are datasets a user can actually open.
 	return (
 		<figure className="flex flex-col gap-1">
-			<div className="h-[380px] rounded-lg border border-line bg-surface2">
+			<div className={`rounded-lg border border-line bg-surface2 ${className}`}>
 				<ReactFlow
+					id={flowId}
+					onInit={(flow) => void frame(flow)}
 					nodes={nodes}
 					edges={edges}
 					nodeTypes={NODE_TYPES}
 					fitView
-					fitViewOptions={{ padding: 0.2 }}
+					fitViewOptions={fitViewOptions}
 					nodesConnectable={false}
 					nodesFocusable={false}
 					edgesFocusable={false}

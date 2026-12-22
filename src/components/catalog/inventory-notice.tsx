@@ -9,12 +9,15 @@ const sourceLabels: Record<CatalogInventory["source"], string> = {
 export function InventoryNotice({
 	inventory,
 	refreshing,
+	className = "block px-3 py-2 text-xs",
 }: {
 	inventory: CatalogInventory;
 	refreshing: boolean;
+	/** Replaces the default block spacing, so each caller lays the notice out. */
+	className?: string;
 }) {
 	return (
-		<output className="block px-3 py-2 text-xs">
+		<output className={className}>
 			<span className="block">{sourceLabels[inventory.source]}</span>
 			{inventory.coverage === "partial" ? (
 				<span className="block font-semibold">

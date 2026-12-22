@@ -29,6 +29,9 @@
   --bad-soft: #f9ddd8;
   --info: #2f5d7c;
   --info-soft: #dce8f0;
+  --tier-bronze: #a4592b;
+  --tier-silver: #7b8794;
+  --tier-gold: #b58900;
   --code-bg: #121b14;
   --code-ink: #efe6cc;
   --side-bg: #ffffff;
@@ -61,6 +64,9 @@
   --bad-soft: #431c17;
   --info: #8fbeda;
   --info-soft: #17303f;
+  --tier-bronze: #d98e5f;
+  --tier-silver: #bcc5d1;
+  --tier-gold: #edc64b;
   --code-bg: #0a100b;
   --side-bg: #0a100b;
   --side-fg: #efe6cc;
@@ -97,6 +103,9 @@
   --color-bad-soft: var(--bad-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-tier-bronze: var(--tier-bronze);
+  --color-tier-silver: var(--tier-silver);
+  --color-tier-gold: var(--tier-gold);
   --color-code-bg: var(--code-bg);
   --color-code-ink: var(--code-ink);
   --color-side-bg: var(--side-bg);
@@ -125,13 +134,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-title);
-  letter-spacing: -0.025em;
-  font-weight: 700;
-  text-wrap: balance;
+/* In the base layer, so utilities such as font-mono or font-semibold win on a heading. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-title);
+    letter-spacing: -0.025em;
+    font-weight: 700;
+    text-wrap: balance;
+  }
 }
 
 :focus-visible {

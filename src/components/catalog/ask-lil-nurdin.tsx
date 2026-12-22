@@ -10,7 +10,7 @@ export function AskLilNurdin({ id }: { id: string }) {
 		<div className="pt-1">
 			<button
 				type="button"
-				className="text-sm underline"
+				className="inline-flex min-h-8 items-center rounded-md border border-line bg-surface px-2.5 text-xs font-semibold text-accent hover:bg-accent-soft max-[1100px]:min-h-11"
 				onClick={() => setUnavailable(!requestAsk(id))}
 			>
 				Ask Lil Nurdin about this table

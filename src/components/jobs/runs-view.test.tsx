@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, runsApi } from "@/lib/api";
+import { formatTimestamp } from "@/lib/format";
 import { RunsView } from "./runs-view";
 
 vi.mock("@/lib/api", async (original) => ({
@@ -73,4 +74,18 @@ it("stops pagination at the server limit without implying all history was read",
 	view();
 	await screen.findByText(/History browsing limit reached/);
 	expect(screen.getByRole("button", { name: "Next" })).toHaveProperty("disabled", true);
+});
+
+it("shows a readable start time and keeps the raw value", async () => {
+	const raw = "2026-11-16T03:22:50.826545Z";
+	vi.mocked(runsApi.list).mockResolvedValue({
+		runs: [{ ...row, started_at: raw }],
+		next_offset: null,
+		truncated: false,
+	});
+	view();
+	const time = await screen.findByTitle(raw);
+	expect(time.getAttribute("dateTime")).toBe(raw);
+	expect(time.textContent).toBe(formatTimestamp(raw));
+	expect(screen.queryByText(raw)).toBeNull();
 });

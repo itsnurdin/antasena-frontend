@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect } from "react";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { metadataApi } from "@/lib/api";
 import { productAnchor } from "@/lib/metadata-types";
 import { MetadataNotice, MetadataRequestError, Unavailable } from "./metadata-notice";
@@ -21,8 +22,7 @@ export function ProductsView() {
 			if (!(error instanceof URIError)) throw error;
 		}
 	}, [query.data, query.isError]);
-	if (query.isPending)
-		return <output className="text-muted">Loading domains and products…</output>;
+	if (query.isPending) return <LoadingSkeleton label="Loading domains and products…" />;
 	if (query.isError)
 		return (
 			<MetadataRequestError

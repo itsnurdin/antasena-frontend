@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Fragment } from "react";
 import {
 	MetadataNotice,
 	MetadataRequestError,
@@ -10,47 +11,139 @@ import {
 } from "@/components/metadata/metadata-notice";
 import { Relationships } from "@/components/metadata/relationships";
 import { EntityGraph } from "@/components/ontology/entity-graph";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { metadataApi } from "@/lib/api";
 import { type DatasetMetadata, entityHref, productHref } from "@/lib/metadata-types";
 import type { CatalogEntry } from "@/lib/types";
 import { QualityTab } from "./quality-tab";
+
+/** A label and its value. `null` means nothing is declared, so the label is listed as missing. */
+type Fact = [label: string, value: React.ReactNode];
+
+function entryFacts(entry: CatalogEntry): Fact[] {
+	return [
+		["Namespace", entry.namespace || null],
+		["Tier", entry.tier || null],
+		["Owner", entry.owner || null],
+		["Classification", entry.pii_classification ?? null],
+		[
+			"Produced by",
+			entry.producer ? (
+				<span key="producer" className="break-all font-mono text-[11px]">
+					{entry.producer}
+				</span>
+			) : null,
+		],
+		[
+			"Observed storage",
+			entry.live.exists
+				? "Found in connected ClickHouse"
+				: "Live storage unavailable or table not found",
+		],
+		[
+			entry.source_path.startsWith("metadata-service:") ? "Metadata source" : "Spec",
+			<span key="source" className="break-all font-mono text-[11px]">
+				{entry.source_path}
+			</span>,
+		],
+	];
+}
+
+function links<T>(
+	items: T[],
+	link: (item: T) => { key: string; href: string; label: string },
+): React.ReactNode {
+	if (!items.length) return null;
+	return items.map((item) => {
+		const { key, href, label } = link(item);
+		return (
+			<Link key={key} href={href} className="mr-2 text-accent underline underline-offset-4">
+				{label}
+			</Link>
+		);
+	});
+}
+
+function semanticFacts(data: DatasetMetadata): Fact[] {
+	const { contract } = data;
+	const facts: Fact[] = [
+		["Domain", data.domain ?? null],
+		["Steward", data.steward ?? null],
+		[
+			"Ontology entities",
+			links(data.entities, (e) => ({ key: e.id, href: entityHref(e), label: e.name })),
+		],
+		[
+			"Data products",
+			links(data.products, (p) => ({ key: p.id, href: productHref(p.id), label: p.name })),
+		],
+		[
+			"Business terms",
+			links(data.glossary_terms, (t) => ({
+				key: t.id,
+				href: `/glossary?term=${encodeURIComponent(t.id)}`,
+				label: t.name,
+			})),
+		],
+		[
+			"Contract",
+			contract ? `${contract.version} · ${contract.status ?? "status not declared"}` : null,
+		],
+	];
+	if (contract) {
+		facts.push(
+			["Contract guarantees", contractValues(contract.guarantees)],
+			["Contract consumers", contractValues(contract.consumers)],
+		);
+	}
+	facts.push([
+		"Freshness",
+		contract?.sla && Object.keys(contract.sla).length ? (
+			<pre key="sla" className="overflow-x-auto font-mono text-[11px]">
+				{JSON.stringify(contract.sla, null, 2)}
+			</pre>
+		) : (
+			"SLA not declared; freshness has not been measured"
+		),
+	]);
+	return facts;
+}
 
 export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 	const metadata = useQuery({
 		queryKey: ["dataset-metadata", entry.id],
 		queryFn: () => metadataApi.dataset(entry.id),
 	});
+	const data = metadata.isError ? undefined : metadata.data;
+	// The description is not repeated here: the header above the tabs already shows it.
+	const own = entryFacts(entry);
+	const semantic = data ? semanticFacts(data) : [];
+	const facts = [...own, ...semantic];
+	// An unavailable response says nothing about what is declared.
+	const missing = [...own, ...(data?.status === "available" ? semantic : [])]
+		.filter(([, value]) => value === null)
+		.map(([label]) => label);
 	return (
 		<div className="space-y-4">
-			<dl className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-[140px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words rounded-md border border-line p-3 text-[12.5px]">
-				<dt className="text-muted">Description</dt>
-				<dd>{entry.description || "Not declared"}</dd>
-				<dt className="text-muted">Namespace / tier</dt>
-				<dd>
-					{entry.namespace || "Not declared"} / {entry.tier || "Not declared"}
-				</dd>
-				<dt className="text-muted">Owner</dt>
-				<dd>{entry.owner || "Not declared"}</dd>
-				<dt className="text-muted">Classification</dt>
-				<dd>{entry.pii_classification ?? "Not declared"}</dd>
-				<dt className="text-muted">Produced by</dt>
-				<dd className="break-all font-mono text-[11px]">
-					{entry.producer ?? "No producer mapping supplied"}
-				</dd>
-				<dt className="text-muted">Observed storage</dt>
-				<dd>
-					{entry.live.exists
-						? "Found in connected ClickHouse"
-						: "Live storage unavailable or table not found"}
-				</dd>
-				<dt className="text-muted">
-					{entry.source_path.startsWith("metadata-service:") ? "Metadata source" : "Spec"}
-				</dt>
-				<dd className="break-all font-mono text-[11px]">{entry.source_path}</dd>
+			{/* The draft or preview notice comes before the values it qualifies. */}
+			{data && <MetadataNotice data={data} />}
+			<dl className="grid grid-cols-1 gap-x-3 gap-y-3 text-[12.5px] sm:grid-cols-[140px_minmax(0,1fr)]">
+				{facts
+					.filter(([, value]) => value !== null)
+					.map(([label, value]) => (
+						<Fragment key={label}>
+							<dt className="text-muted">{label}</dt>
+							<dd className="min-w-0 break-words">{value}</dd>
+						</Fragment>
+					))}
 			</dl>
-			{metadata.isPending && (
-				<output className="text-muted">Loading semantic metadata…</output>
+			{/* Waits for the metadata, so the list does not change under the reader. */}
+			{!metadata.isPending && missing.length > 0 && (
+				<p className="border-t border-line pt-3 text-[12.5px] text-muted">
+					<span className="font-semibold">Not declared:</span> {missing.join(", ")}
+				</p>
 			)}
+			{metadata.isPending && <LoadingSkeleton label="Loading semantic metadata…" />}
 			{metadata.isError && (
 				<MetadataRequestError
 					title="Semantic metadata unavailable"
@@ -58,99 +151,12 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 					retry={() => void metadata.refetch()}
 				/>
 			)}
-			{!metadata.isError && metadata.data && (
-				<>
-					<MetadataNotice data={metadata.data} />
-					<SemanticOverview data={metadata.data} />
-				</>
-			)}
 		</div>
 	);
 }
 
-function SemanticOverview({ data }: { data: DatasetMetadata }) {
-	return (
-		<dl className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-[140px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words text-[12.5px]">
-			<dt className="text-muted">Domain / steward</dt>
-			<dd>
-				{data.domain ?? "Not declared"} / {data.steward ?? "Not declared"}
-			</dd>
-			<dt className="text-muted">Ontology entities</dt>
-			<dd>
-				{data.entities.length
-					? data.entities.map((e) => (
-							<Link
-								key={e.id}
-								href={entityHref(e)}
-								className="mr-2 text-accent underline underline-offset-4"
-							>
-								{e.name}
-							</Link>
-						))
-					: "Not mapped"}
-			</dd>
-			<dt className="text-muted">Data products</dt>
-			<dd>
-				{data.products.length
-					? data.products.map((p) => (
-							<Link
-								key={p.id}
-								href={productHref(p.id)}
-								className="mr-2 text-accent underline"
-							>
-								{p.name}
-							</Link>
-						))
-					: "Not declared"}
-			</dd>
-			<dt className="text-muted">Business terms</dt>
-			<dd>
-				{data.glossary_terms.length
-					? data.glossary_terms.map((t) => (
-							<Link
-								key={t.id}
-								href={`/glossary?term=${encodeURIComponent(t.id)}`}
-								className="mr-2 text-accent underline"
-							>
-								{t.name}
-							</Link>
-						))
-					: "Not declared"}
-			</dd>
-			<dt className="text-muted">Contract</dt>
-			<dd>
-				{data.contract
-					? `${data.contract.version} · ${data.contract.status ?? "status not declared"}`
-					: "Not declared"}
-			</dd>
-			{data.contract && (
-				<>
-					<dt className="text-muted">Contract guarantees</dt>
-					<dd>
-						<ContractValues values={data.contract.guarantees} />
-					</dd>
-					<dt className="text-muted">Contract consumers</dt>
-					<dd>
-						<ContractValues values={data.contract.consumers} />
-					</dd>
-				</>
-			)}
-			<dt className="text-muted">Freshness</dt>
-			<dd>
-				{data.contract?.sla && Object.keys(data.contract.sla).length ? (
-					<pre className="overflow-x-auto font-mono text-[11px]">
-						{JSON.stringify(data.contract.sla, null, 2)}
-					</pre>
-				) : (
-					"SLA not declared; freshness has not been measured"
-				)}
-			</dd>
-		</dl>
-	);
-}
-
-function ContractValues({ values }: { values: unknown[] }) {
-	if (!values.length) return "None declared";
+function contractValues(values: unknown[]): React.ReactNode {
+	if (!values.length) return null;
 	const labels = values.map((value) =>
 		typeof value === "string" ? value : JSON.stringify(value),
 	);
@@ -225,7 +231,7 @@ export function CatalogMetadataTab({
 			</div>
 		);
 	}
-	if (query.isPending) return <output className="text-muted">Loading metadata…</output>;
+	if (query.isPending) return <LoadingSkeleton label="Loading metadata…" />;
 	if (query.isError)
 		return (
 			<Unavailable

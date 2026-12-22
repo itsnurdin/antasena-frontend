@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
+import { Breakable } from "@/components/ui/breakable";
 import { datasetHref, type OntologyRelationship } from "@/lib/metadata-types";
 
 export function DatasetLink({ id }: { id: string | null }) {
 	return id ? (
 		<Link
-			className="break-all font-mono text-[12px] text-accent underline decoration-line underline-offset-4 hover:decoration-hl"
+			aria-label={id}
+			className="wrap-break-word font-mono text-[12px] text-accent underline decoration-line underline-offset-4 hover:decoration-hl"
 			href={datasetHref(id)}
 		>
-			{id}
+			<Breakable text={id} />
 		</Link>
 	) : (
 		<span className="text-muted">Unresolved table</span>

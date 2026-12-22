@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { jobsApi } from "@/lib/api";
 import { JobRuns } from "./job-runs";
 
@@ -44,7 +45,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 			</Link>
 
 			{isPending ? (
-				<output className="text-sm text-muted">Loading job details...</output>
+				<LoadingSkeleton label="Loading job details..." />
 			) : isError ? (
 				<div role="alert" className="rounded-lg border border-line bg-surface p-5">
 					<div className="flex items-center gap-2 font-medium text-ink">

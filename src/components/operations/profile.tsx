@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { operationsApi, type Session } from "@/lib/operations-api";
 import { describePermission } from "@/lib/permissions";
 import { FeedbackSummary } from "./feedback-summary";
@@ -112,7 +113,7 @@ export function ProfilePage() {
 		<section className="space-y-5">
 			<PageTitle eyebrow="SETTINGS" title="Profile & session" />
 			{session.isPending ? (
-				<output className="text-muted">Loading session…</output>
+				<LoadingSkeleton label="Loading session…" />
 			) : session.isError ? (
 				<SessionUnavailable onRetry={() => void session.refetch()} />
 			) : (
@@ -158,7 +159,7 @@ export function PolicyPage() {
 		<section className="space-y-3">
 			<PageTitle eyebrow="ACCESS" title="My roles & permissions" />
 			{session.isPending ? (
-				<output className="text-muted">Loading policy…</output>
+				<LoadingSkeleton label="Loading policy…" />
 			) : session.isError ? (
 				<SessionUnavailable onRetry={() => void session.refetch()} />
 			) : (

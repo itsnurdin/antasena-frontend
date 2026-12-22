@@ -18,7 +18,14 @@ export function EntityGraph({
 	if (!entities.length)
 		return <p className="p-5 text-muted">No entity mappings have been declared.</p>;
 	const positions = new Map(
-		entities.map((e, i) => [e.id, { x: 24 + (i % 2) * 430, y: 24 + Math.floor(i / 2) * 142 }]),
+		entities.map((e, i) => [
+			e.id,
+			// A lone entity is centred in the 790 wide view box; the card is 300 wide.
+			{
+				x: entities.length === 1 ? 245 : 24 + (i % 2) * 430,
+				y: 24 + Math.floor(i / 2) * 142,
+			},
+		]),
 	);
 	const height = Math.max(160, Math.ceil(entities.length / 2) * 142 + 20);
 	const resolved = relationships.filter(

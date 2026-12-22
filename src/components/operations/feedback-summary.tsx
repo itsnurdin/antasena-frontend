@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { assistantApi } from "@/lib/assistant-api";
 
 const REASON_LABELS: Record<string, string> = {
@@ -26,7 +27,7 @@ export function FeedbackSummary() {
 				</p>
 			) : null}
 			{query.isPending ? (
-				<output className="text-muted">Loading ratings…</output>
+				<LoadingSkeleton label="Loading ratings…" />
 			) : query.isError ? (
 				<div role="alert" className="rounded-md border border-bad bg-bad-soft p-3 text-sm">
 					<p>The ratings could not be loaded.</p>

@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { ApiError, jobsApi } from "@/lib/api";
+import { formatTimestamp } from "@/lib/format";
 import { JobRuns } from "./job-runs";
 
 vi.mock("@/lib/api", async (importOriginal) => {
@@ -53,6 +54,9 @@ it("displays successful Airflow runs", async () => {
 
 	expect(await screen.findByText("manual__001")).toBeTruthy();
 	expect(screen.getByText("success")).toBeTruthy();
+	const started = screen.getByTitle("2026-11-02T10:00:00Z");
+	expect(started.getAttribute("dateTime")).toBe("2026-11-02T10:00:00Z");
+	expect(started.textContent).toBe(formatTimestamp("2026-11-02T10:00:00Z"));
 });
 
 it("shows a message for empty execution history", async () => {

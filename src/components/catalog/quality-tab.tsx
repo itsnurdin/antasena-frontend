@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ChecksTable } from "@/components/governance/checks-table";
 import { Unavailable } from "@/components/metadata/metadata-notice";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { ApiError, specsApi } from "@/lib/api";
 import type { DatasetMetadata } from "@/lib/metadata-types";
 
@@ -39,7 +40,7 @@ export function QualityTab({ id, durin }: { id: string; durin?: ContractInfo | n
 				</dl>
 			</section>
 			{query.isPending ? (
-				<output className="text-muted">Loading declared quality rules…</output>
+				<LoadingSkeleton label="Loading declared quality rules…" />
 			) : query.isError ? (
 				query.error instanceof ApiError && query.error.status === 404 ? (
 					<Unavailable

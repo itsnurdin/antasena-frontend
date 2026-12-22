@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import type { CheckOrigin } from "@/lib/spec-types";
 import { ChecksTable, ORIGIN_LABEL } from "./checks-table";
@@ -33,7 +34,7 @@ export function QualityView() {
 				are the rules a ch-expectations hook will run, not results.
 			</PageHeader>
 			{isPending ? (
-				<output className="text-sm text-muted">Loading declared rules...</output>
+				<LoadingSkeleton label="Loading declared rules..." />
 			) : isError ? (
 				<LoadError
 					title="Unable to load quality rules"

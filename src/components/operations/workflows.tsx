@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { catalogApi } from "@/lib/api";
 import {
 	type Draft,
@@ -562,7 +563,7 @@ export function ReviewsPage() {
 				Requests are kept here as records. Nothing is approved, rejected, applied or granted
 				from this page.
 			</p>
-			{list.isPending && <output>Loading requests…</output>}
+			{list.isPending && <LoadingSkeleton label="Loading requests…" />}
 			{listFailed && <p role="alert">Requests unavailable or unauthorized.</p>}
 			{records?.total === 0 && <p>No requests visible to your current policy.</p>}
 			{records && records.total > 0 && (
@@ -666,7 +667,7 @@ export function AuditPage() {
 				separate deployment requirements.
 			</p>
 			{auditFailed && <p role="alert">Audit records unavailable or unauthorized.</p>}
-			{query.isPending && <output>Loading audit records…</output>}
+			{query.isPending && <LoadingSkeleton label="Loading audit records…" />}
 			{events?.length === 0 && <p>No visible namespace events.</p>}
 			<ol aria-label="Audit events, newest first">
 				{events?.map((e) => (

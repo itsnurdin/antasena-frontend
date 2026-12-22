@@ -107,3 +107,19 @@ it("distinguishes a denied glossary from a transient outage", async () => {
 	expect(await screen.findByText(/current permissions do not allow/)).toBeTruthy();
 	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });
+
+it.each([
+	["available", /No business terms are declared in the data specs yet/],
+	["invalid", /No business terms are available in this response/],
+] as const)("does not report a failed search for an empty %s glossary", async (status, text) => {
+	vi.mocked(metadataApi.glossary).mockResolvedValue({
+		status,
+		source: "Durin compiler",
+		message: null,
+		diagnostics: [],
+		terms: [],
+	});
+	view(<GlossaryView />);
+	expect(await screen.findByText(text)).toBeTruthy();
+	expect(screen.queryByText(/No business terms match/)).toBeNull();
+});

@@ -2,13 +2,21 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
 import { LineageGraph } from "./lineage-graph";
 
 export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
 	const [depth, setDepth] = useState(3);
+	const [expanded, setExpanded] = useState(false);
+	const dialog = useRef<HTMLDialogElement>(null);
+	const dialogTitle = useId();
+	// Opened after its contents have rendered, so focus lands on the Close button.
+	useEffect(() => {
+		if (expanded) dialog.current?.showModal();
+	}, [expanded]);
 	const query = useQuery({
 		queryKey: ["lineage", id, depth],
 		queryFn: () => catalogApi.lineage(id, depth),
@@ -33,23 +41,81 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 		);
 	}
 
+	// What qualifies the graph is shown wherever the graph is, the expanded dialog included.
+	const caveats = (
+		<>
+			{canFollowJobs && (
+				<p className="text-sm font-semibold">Preview of declared definitions</p>
+			)}
+			{lineage?.status === "partial" && <output>Partial lineage within this depth.</output>}
+		</>
+	);
+	const note = <p className="text-xs text-muted">{lineage?.note}</p>;
+
 	return (
 		<div className="space-y-3">
-			<label className="flex items-center gap-2 text-sm">
-				Depth
-				<select
-					className="rounded-md border border-line bg-surface p-1"
-					value={depth}
-					onChange={(event) => setDepth(Number(event.target.value))}
-				>
-					{[1, 2, 3, 4, 5, 6].map((level) => (
-						<option key={level} value={level}>
-							{level}
-						</option>
-					))}
-				</select>
-			</label>
-			{query.isPending && <output className="text-muted">Loading lineage…</output>}
+			<div className="flex items-center justify-between gap-2">
+				<label className="flex items-center gap-2 text-sm">
+					Depth
+					<select
+						className="rounded-md border border-line bg-surface p-1"
+						value={depth}
+						onChange={(event) => setDepth(Number(event.target.value))}
+					>
+						{[1, 2, 3, 4, 5, 6].map((level) => (
+							<option key={level} value={level}>
+								{level}
+							</option>
+						))}
+					</select>
+				</label>
+				{lineage?.edges.length && lineage.status !== "unavailable" ? (
+					<button
+						type="button"
+						className="inline-flex min-h-8 items-center rounded-md border border-line bg-surface px-2.5 text-xs font-semibold text-accent hover:bg-accent-soft"
+						onClick={() => setExpanded(true)}
+					>
+						Expand graph
+					</button>
+				) : null}
+			</div>
+			<dialog
+				ref={dialog}
+				aria-labelledby={dialogTitle}
+				onClose={() => setExpanded(false)}
+				className="m-auto w-[96vw] max-w-none overscroll-contain rounded-lg border border-line bg-surface p-3 text-ink backdrop:bg-black/60"
+			>
+				{expanded ? (
+					<div className="space-y-2">
+						<div className="flex items-center justify-between gap-3">
+							<h2 id={dialogTitle} className="break-all font-mono text-sm">
+								Lineage of {id}
+							</h2>
+							<button
+								type="button"
+								className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface2"
+								onClick={() => dialog.current?.close()}
+							>
+								Close
+							</button>
+						</div>
+						{lineage ? (
+							<>
+								{caveats}
+								<LineageGraph
+									lineage={lineage}
+									onOpen={onOpen}
+									className="h-[70dvh]"
+								/>
+								{note}
+							</>
+						) : (
+							<p>Lineage could not be loaded.</p>
+						)}
+					</div>
+				) : null}
+			</dialog>
+			{query.isPending && <LoadingSkeleton label="Loading lineage…" />}
 			{query.isError && (
 				<div role="alert" className="rounded-md border border-line p-3">
 					<p>
@@ -69,17 +135,12 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 			)}
 			{lineage && (
 				<>
-					{canFollowJobs && (
-						<p className="text-sm font-semibold">Preview of declared definitions</p>
-					)}
-					{lineage.status === "partial" && (
-						<output>Partial lineage within this depth.</output>
-					)}
+					{caveats}
 					{lineage.status === "unavailable" ? (
 						<output>Service lineage unavailable</output>
 					) : lineage.edges.length ? (
 						<>
-							<LineageGraph lineage={lineage} onOpen={onOpen} />
+							<LineageGraph key={depth} lineage={lineage} onOpen={onOpen} />
 							<details className="rounded-md border border-line p-2">
 								<summary>Browse upstream and downstream relationships</summary>
 								<div className="overflow-x-auto">
@@ -132,7 +193,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 							No relationships returned for this dataset and depth.
 						</p>
 					)}
-					<p className="text-xs text-muted">{lineage.note}</p>
+					{note}
 				</>
 			)}
 		</div>

@@ -247,3 +247,42 @@ it.each([
 	expect(alert.textContent).not.toContain("raw detail");
 	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });
+
+it("shows a shared draft notice once", async () => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		review_status: "draft",
+	});
+	vi.mocked(metadataApi.glossary).mockResolvedValue({
+		...glossary,
+		status: ontologyFixture.status,
+		message: ontologyFixture.message,
+		diagnostics: ontologyFixture.diagnostics,
+		review_status: "draft",
+	});
+	view();
+	await screen.findByText("No verified glossary terms link to this entity.");
+	expect(screen.getAllByText("Draft metadata · awaiting domain-owner approval")).toHaveLength(1);
+});
+
+it("keeps a glossary notice that says something the page notice does not", async () => {
+	vi.mocked(metadataApi.glossary).mockResolvedValue({
+		...glossary,
+		status: "partial",
+		message: "Some glossary terms were withheld.",
+	});
+	view();
+	const panel = await screen.findByRole("region", { name: "Linked glossary terms" });
+	expect(await within(panel).findByText("Some glossary terms were withheld.")).toBeTruthy();
+});
+
+it("centres a lone entity in the graph", () => {
+	const { container } = render(
+		<EntityGraph
+			entities={ontologyFixture.entities.slice(0, 1)}
+			relationships={[]}
+			onSelect={vi.fn()}
+		/>,
+	);
+	expect(container.querySelector("foreignObject")?.getAttribute("x")).toBe("245");
+});

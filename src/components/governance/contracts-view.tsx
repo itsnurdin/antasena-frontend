@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
+import { Breakable } from "@/components/ui/breakable";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import { Empty, LoadError, PageHeader } from "./shared";
 
@@ -20,7 +22,7 @@ export function ContractsView() {
 				request to Morax.
 			</PageHeader>
 			{isPending ? (
-				<output className="text-sm text-muted">Loading data contracts...</output>
+				<LoadingSkeleton label="Loading data contracts..." />
 			) : isError ? (
 				<LoadError
 					title="Unable to load data contracts"
@@ -61,7 +63,7 @@ export function ContractsView() {
 											{row.description}
 										</div>
 									</td>
-									<td className="px-4 py-3 font-mono text-ink">
+									<td className="whitespace-nowrap px-4 py-3 font-mono text-ink">
 										{row.version || "—"}
 									</td>
 									<td className="px-4 py-3">
@@ -69,12 +71,16 @@ export function ContractsView() {
 											{row.status ?? "not stated"}
 										</Tag>
 									</td>
-									<td className="px-4 py-3 text-muted">
+									<td className="whitespace-nowrap px-4 py-3 text-muted">
 										{row.effective_from ?? "—"}
 									</td>
 									<td className="px-4 py-3 text-muted">{row.check_count}</td>
 									<td className="px-4 py-3 font-mono text-xs text-muted">
-										{row.enforced_by.join(", ") || "no visible hook"}
+										{row.enforced_by.length ? (
+											<Breakable text={row.enforced_by.join(", ")} />
+										) : (
+											"no visible hook"
+										)}
 									</td>
 								</tr>
 							))}

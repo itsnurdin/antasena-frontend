@@ -49,6 +49,30 @@ export function UndeclaredTag() {
 	);
 }
 
+// Whole class names, so Tailwind can see them.
+const TIER_DOTS: Record<string, string> = {
+	bronze: "bg-tier-bronze",
+	silver: "bg-tier-silver",
+	gold: "bg-tier-gold",
+};
+
+/** Colour cue only: the tier word always sits beside it. */
+export function TierDot({ tier }: { tier: string }) {
+	return (
+		<span
+			aria-hidden="true"
+			data-tier-dot={tier}
+			className={`size-2 shrink-0 rounded-full ${TIER_DOTS[tier.toLowerCase()] ?? "bg-muted"}`}
+		/>
+	);
+}
+
+/** Neutral and bordered, so it stays apart from the filled PII tag and visible on a selected row. */
 export function TierTag({ tier }: { tier: string }) {
-	return tier ? <Tag tone="accent">{tier}</Tag> : null;
+	return tier ? (
+		<span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-muted/40 bg-surface px-1.5 py-px font-mono text-[11px] text-ink">
+			<TierDot tier={tier} />
+			{tier}
+		</span>
+	) : null;
 }

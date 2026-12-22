@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { ApiError, runsApi } from "@/lib/api";
+import { formatTimestamp } from "@/lib/format";
 
 export function RunsView() {
 	const [offset, setOffset] = useState(0);
@@ -31,7 +33,7 @@ export function RunsView() {
 				Refresh history
 			</button>
 			{runs.isPending ? (
-				<output>Loading run history…</output>
+				<LoadingSkeleton label="Loading run history…" />
 			) : runs.isError ? (
 				<p role="alert">
 					{runs.error instanceof ApiError && runs.error.status === 404
@@ -78,8 +80,17 @@ export function RunsView() {
 												</td>
 												<td className="p-3 font-mono">{run.run_id}</td>
 												<td className="p-3">{run.state}</td>
-												<td className="p-3">
-													{run.started_at ?? "Not started"}
+												<td className="whitespace-nowrap p-3 tabular-nums">
+													{run.started_at ? (
+														<time
+															dateTime={run.started_at}
+															title={run.started_at}
+														>
+															{formatTimestamp(run.started_at)}
+														</time>
+													) : (
+														"Not started"
+													)}
 												</td>
 											</tr>
 										))}

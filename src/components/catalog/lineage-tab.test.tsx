@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ApiError, catalogApi } from "@/lib/api";
 import type { Lineage } from "@/lib/types";
@@ -85,6 +85,19 @@ it("labels a partial preview and navigates verified dataset and producer links",
 	expect(screen.queryByRole("button", { name: "sample.missing" })).toBeNull();
 	fireEvent.change(screen.getByLabelText("Depth"), { target: { value: "2" } });
 	expect(catalogApi.lineage).toHaveBeenLastCalledWith("sample.root", 2);
+});
+
+it("expands the graph into a dialog and closes it again", async () => {
+	vi.mocked(catalogApi.lineage).mockResolvedValue(preview);
+	show();
+	fireEvent.click(await screen.findByRole("button", { name: "Expand graph" }));
+	const dialog = screen.getByRole("dialog", { name: "Lineage of sample.root" });
+	expect(dialog.hasAttribute("open")).toBe(true);
+	expect(screen.getAllByText("Graph rendered")).toHaveLength(2);
+	expect(dialog.textContent).toContain("Preview of declared definitions");
+	expect(dialog.textContent).toContain(preview.note);
+	fireEvent.click(screen.getByRole("button", { name: "Close" }));
+	await waitFor(() => expect(screen.getAllByText("Graph rendered")).toHaveLength(1));
 });
 
 it("distinguishes unavailable service lineage from an empty preview", async () => {

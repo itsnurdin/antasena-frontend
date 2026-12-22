@@ -84,7 +84,7 @@ it("offers nine detail tabs with keyboard selection and working original columns
 		"Overview",
 		"Columns",
 		"Lineage",
-		"ERD (Ontology)",
+		"ERD",
 		"Quality",
 		"Drift",
 		"Governance",
@@ -434,4 +434,21 @@ it("says 'no access' on a 403 and offers no retry", async () => {
 		await screen.findByText(/Your current permissions do not allow access to the catalog/),
 	).toBeTruthy();
 	expect(screen.queryByText("Retry catalog")).toBeNull();
+});
+it("puts the complete-coverage notice in the list footer and a partial warning above it", async () => {
+	view(<CatalogView />);
+	const complete = await screen.findByText("Complete for this source snapshot.");
+	expect(complete.closest("footer")?.textContent).toContain("1 table(s)");
+	cleanup();
+
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [tableFixture],
+		coverage: "partial",
+		source: "metadata_service",
+	});
+	view(<CatalogView />);
+	const partial = await screen.findByText(/Partial catalog\./);
+	expect(partial.closest("footer")).toBeNull();
+	const table = screen.getByRole("table", { name: "Catalog tables" });
+	expect(partial.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

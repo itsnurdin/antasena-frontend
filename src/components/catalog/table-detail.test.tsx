@@ -247,3 +247,34 @@ it.each([
 	const alert = await screen.findByRole("alert");
 	expect(alert.textContent).toBe(text);
 });
+
+it("clamps a long description behind a More/Less toggle", async () => {
+	const description = "A long description of this dataset. ".repeat(8).trim();
+	renderTable({ ...baseEntry, description });
+
+	const more = await screen.findByRole("button", { name: "More description" });
+	const paragraph = document.getElementById(more.getAttribute("aria-controls") ?? "");
+	expect(more.getAttribute("aria-expanded")).toBe("false");
+	expect(paragraph?.className).toContain("line-clamp-2");
+
+	fireEvent.click(more);
+	const less = screen.getByRole("button", { name: "Less description" });
+	expect(less.getAttribute("aria-expanded")).toBe("true");
+	expect(paragraph?.className).not.toContain("line-clamp-2");
+});
+
+it("offers no toggle for a short description", async () => {
+	renderTable({ ...baseEntry, description: "Short." });
+
+	await screen.findByRole("tab", { name: "Overview" });
+	expect(screen.queryByRole("button", { name: "More description" })).toBeNull();
+});
+
+it("groups what is not declared on the overview and shows the description once", async () => {
+	renderTable(baseEntry);
+
+	const missing = (await screen.findByText("Not declared:")).parentElement;
+	expect(missing?.textContent).toContain("Classification, Produced by");
+	expect(missing?.textContent).not.toContain("Owner");
+	expect(screen.getAllByText("Description from Morax")).toHaveLength(1);
+});

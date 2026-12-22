@@ -1,13 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { ApiError, jobsApi } from "@/lib/api";
+import { formatTimestamp } from "@/lib/format";
 import type { JobRun } from "@/lib/types";
 
-function formatDate(value: string | null): string {
+function Timestamp({ value }: { value: string | null }) {
 	if (!value) return "—";
-	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+	return (
+		<time dateTime={value} title={value}>
+			{formatTimestamp(value)}
+		</time>
+	);
 }
 
 function RunStatus({ state }: { state: string }) {
@@ -31,8 +36,12 @@ function RunRow({ run }: { run: JobRun }) {
 				<RunStatus state={run.state} />
 			</td>
 			<td className="px-3 py-3 text-muted">{run.run_type ?? "—"}</td>
-			<td className="px-3 py-3 text-muted">{formatDate(run.started_at)}</td>
-			<td className="px-3 py-3 text-muted">{formatDate(run.ended_at)}</td>
+			<td className="whitespace-nowrap px-3 py-3 text-muted tabular-nums">
+				<Timestamp value={run.started_at} />
+			</td>
+			<td className="whitespace-nowrap px-3 py-3 text-muted tabular-nums">
+				<Timestamp value={run.ended_at} />
+			</td>
 		</tr>
 	);
 }
@@ -59,7 +68,7 @@ export function JobRuns({ jobId }: { jobId: string }) {
 			</div>
 
 			{isPending ? (
-				<p className="text-sm text-muted">Loading Airflow runs...</p>
+				<LoadingSkeleton label="Loading Airflow runs..." />
 			) : isError ? (
 				<output className="block text-sm text-muted">
 					{error instanceof ApiError && error.status === 404

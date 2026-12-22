@@ -6,13 +6,28 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Tag } from "@/components/catalog/badges";
 import { MetadataNotice } from "@/components/metadata/metadata-notice";
 import { DatasetLink, Relationships } from "@/components/metadata/relationships";
+import { Breakable } from "@/components/ui/breakable";
 import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { metadataApi } from "@/lib/api";
-import { entityHref, glossaryHref, productHref } from "@/lib/metadata-types";
+import { entityHref, glossaryHref, type MetadataStatus, productHref } from "@/lib/metadata-types";
 import { EntityGraph } from "./entity-graph";
 
-function EntityGlossary({ entityId }: { entityId: string }) {
+/** True when both responses would put the same text in their metadata notice. */
+function sameNotice(a: MetadataStatus, b: MetadataStatus) {
+	const text = (d: MetadataStatus) =>
+		JSON.stringify([
+			d.status,
+			d.review_status,
+			d.message,
+			Boolean(d.source?.toLowerCase().includes("preview")),
+			d.diagnostics,
+		]);
+	return text(a) === text(b);
+}
+
+function EntityGlossary({ entityId, shown }: { entityId: string; shown: MetadataStatus }) {
 	const query = useQuery({ queryKey: ["glossary"], queryFn: () => metadataApi.glossary() });
 	const terms = query.data?.terms.filter((term) => term.entity_id === entityId) ?? [];
 	return (
@@ -33,7 +48,7 @@ function EntityGlossary({ entityId }: { entityId: string }) {
 				</div>
 			) : (
 				<>
-					<MetadataNotice data={query.data} />
+					{!sameNotice(query.data, shown) && <MetadataNotice data={query.data} />}
 					{terms.length ? (
 						<ul className="space-y-1">
 							{terms.map((term) => (
@@ -64,7 +79,7 @@ export function OntologyView() {
 	const params = useSearchParams();
 	const router = useRouter();
 	const query = useQuery({ queryKey: ["ontology"], queryFn: () => metadataApi.ontology() });
-	if (query.isPending) return <output className="text-muted">Loading ontology…</output>;
+	if (query.isPending) return <LoadingSkeleton label="Loading ontology…" />;
 	if (query.isError)
 		return (
 			<div role="alert">
@@ -251,8 +266,13 @@ export function OntologyView() {
 																/>
 															) : (
 																<span className="text-muted">
-																	{e.canonical_table ??
-																		"Not declared"}
+																	{e.canonical_table ? (
+																		<Breakable
+																			text={e.canonical_table}
+																		/>
+																	) : (
+																		"Not declared"
+																	)}
 																</span>
 															)}
 														</td>
@@ -308,7 +328,10 @@ export function OntologyView() {
 													</p>
 												)}
 												{selected.state === "declared" && (
-													<EntityGlossary entityId={selected.id} />
+													<EntityGlossary
+														entityId={selected.id}
+														shown={data}
+													/>
 												)}
 											</>
 										) : (

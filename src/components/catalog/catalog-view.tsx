@@ -18,18 +18,21 @@ import {
 import { formatCount } from "@/lib/format";
 import { useShowExamples } from "@/lib/show-examples";
 import { PageTitle } from "../ui/page-title";
-import { Tag, TierTag, UndeclaredTag } from "./badges";
+import { Tag, TierDot, TierTag, UndeclaredTag } from "./badges";
 import { CatalogSummary } from "./catalog-summary";
 import { InventoryNotice } from "./inventory-notice";
 import { TableDetail } from "./table-detail";
 
+/** A 32px filter button. `shape` sets its corners: alone, or a part of the tier control. */
 function Chip({
 	pressed,
 	onClick,
+	shape = "rounded-md",
 	children,
 }: {
 	pressed: boolean;
 	onClick: () => void;
+	shape?: string;
 	children: React.ReactNode;
 }) {
 	return (
@@ -37,10 +40,10 @@ function Chip({
 			type="button"
 			aria-pressed={pressed}
 			onClick={onClick}
-			className={`inline-flex min-h-11 items-center rounded-full border px-3 font-mono text-[13px] ${
+			className={`inline-flex h-8 items-center gap-1.5 border px-2 font-mono text-xs focus-visible:relative focus-visible:z-10 max-[1100px]:h-11 ${shape} ${
 				pressed
-					? "border-accent bg-accent font-bold text-accent-ink"
-					: "border-line bg-surface"
+					? "relative border-accent bg-accent-soft font-bold text-accent"
+					: "border-line bg-surface hover:bg-surface2"
 			}`}
 		>
 			{children}
@@ -230,15 +233,6 @@ export function CatalogView() {
 									))}
 								</select>
 							</label>
-							{hasActiveFilters(filters) && (
-								<button
-									type="button"
-									className="text-accent underline"
-									onClick={() => update(CLEAR_FILTERS)}
-								>
-									Clear filters
-								</button>
-							)}
 						</div>
 						{facets.isError ? (
 							<p className="text-xs text-muted">
@@ -250,22 +244,31 @@ export function CatalogView() {
 								Namespace and kind options list the available results only.
 							</p>
 						) : null}
-						<div className="flex flex-wrap gap-1.5">
-							<Chip
-								pressed={filters.tier === undefined}
-								onClick={() => update({ tier: undefined })}
-							>
-								all tiers
-							</Chip>
-							{CATALOG_TIERS.map((name) => (
+						<div className="flex flex-wrap items-center gap-1.5">
+							<fieldset aria-label="Tier" className="flex">
 								<Chip
-									key={name}
-									pressed={filters.tier === name}
-									onClick={() => update({ tier: name })}
+									pressed={filters.tier === undefined}
+									onClick={() => update({ tier: undefined })}
+									shape="rounded-l-md"
 								>
-									{name}
+									all tiers
 								</Chip>
-							))}
+								{CATALOG_TIERS.map((name, index) => (
+									<Chip
+										key={name}
+										pressed={filters.tier === name}
+										onClick={() => update({ tier: name })}
+										shape={
+											index === CATALOG_TIERS.length - 1
+												? "-ml-px rounded-r-md"
+												: "-ml-px"
+										}
+									>
+										<TierDot tier={name} />
+										{name}
+									</Chip>
+								))}
+							</fieldset>
 							<Chip
 								pressed={Boolean(filters.pii)}
 								onClick={() => update({ pii: filters.pii ? undefined : "true" })}
@@ -290,6 +293,15 @@ export function CatalogView() {
 							>
 								examples
 							</Chip>
+							{hasActiveFilters(filters) && (
+								<button
+									type="button"
+									className="inline-flex h-8 items-center text-xs text-accent underline hover:decoration-2 max-[1100px]:h-11"
+									onClick={() => update(CLEAR_FILTERS)}
+								>
+									Clear filters
+								</button>
+							)}
 						</div>
 					</header>
 					{list.isPending ? (
@@ -321,7 +333,7 @@ export function CatalogView() {
 							)}
 						</div>
 					)}
-					{inventory && (
+					{inventory?.coverage === "partial" && (
 						<InventoryNotice inventory={inventory} refreshing={list.isFetching} />
 					)}
 					{inventory ? (
@@ -387,9 +399,20 @@ export function CatalogView() {
 					) : null}
 					{inventory &&
 					(inventory.coverage === "complete" || inventory.items.length > 0) ? (
-						<footer className="border-t border-line px-3 py-2 font-mono text-xs text-muted">
-							{inventory.items.length}{" "}
-							{inventory.coverage === "partial" ? "available match(es)" : "table(s)"}
+						<footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted">
+							<span className="font-mono">
+								{inventory.items.length}{" "}
+								{inventory.coverage === "partial"
+									? "available match(es)"
+									: "table(s)"}
+							</span>
+							{inventory.coverage === "complete" && (
+								<InventoryNotice
+									inventory={inventory}
+									refreshing={list.isFetching}
+									className="flex flex-wrap gap-x-2 text-xs"
+								/>
+							)}
 						</footer>
 					) : null}
 				</section>

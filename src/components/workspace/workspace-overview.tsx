@@ -162,9 +162,11 @@ export function WorkspaceOverview() {
 						inventory &&
 						tables && (
 							<>
+								{/* No side padding, so it lines up with the heading. */}
 								<InventoryNotice
 									inventory={inventory}
 									refreshing={catalog.isFetching}
+									className="block py-2 text-xs"
 								/>
 								{inventory.coverage === "complete" ? (
 									<dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
