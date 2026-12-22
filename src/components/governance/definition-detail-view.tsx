@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
+import { PageHero } from "@/components/ui/page-hero";
 import { specsApi } from "@/lib/api";
 import { BackLink, Code, Field, LoadError, Section } from "./shared";
 
@@ -26,33 +27,29 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 				/>
 			) : (
 				<>
-					<div>
-						<p className="mb-1 text-xs uppercase tracking-wide text-muted">
-							{data.namespace} / {data.kind} / {data.tier || "no tier"}
-						</p>
-						<h1 className="break-all font-mono text-2xl font-semibold text-accent">
-							{data.id}
-						</h1>
-						<p className="mt-2 text-sm text-muted">
-							{data.description || "No description declared."}
-						</p>
-						<p className="mt-2 flex flex-wrap gap-2 text-sm">
+					<PageHero
+						eyebrow={`${data.namespace} / ${data.kind} / ${data.tier || "no tier"}`}
+						title={data.id}
+						mono
+					>
+						<p className="text-sm">{data.description || "No description declared."}</p>
+						<p className="flex flex-wrap gap-x-4 text-sm">
 							<Link
 								href={`/catalog?table=${encodeURIComponent(data.id)}`}
-								className="text-accent hover:underline"
+								className="inline-flex min-h-11 items-center underline underline-offset-2"
 							>
 								Open in the data catalog
 							</Link>
 							{data.contract_path ? (
 								<Link
 									href={`/contracts/${encodeURIComponent(data.id)}`}
-									className="text-accent hover:underline"
+									className="inline-flex min-h-11 items-center underline underline-offset-2"
 								>
 									View data contract
 								</Link>
 							) : null}
 						</p>
-					</div>
+					</PageHero>
 
 					<Section title="Physical definition">
 						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

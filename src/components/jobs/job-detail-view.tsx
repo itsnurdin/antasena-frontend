@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
-
+import { PageHero } from "@/components/ui/page-hero";
 import { jobsApi } from "@/lib/api";
 import { JobRuns } from "./job-runs";
 
@@ -64,17 +64,15 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 				</div>
 			) : job ? (
 				<>
-					<div>
-						<p className="mb-1 text-xs uppercase tracking-wide text-muted">
-							{job.namespace} / {job.tier || "Unclassified"}
-						</p>
-						<h1 className="break-all font-mono text-2xl font-semibold text-accent">
-							{job.id}
-						</h1>
-						<p className="mt-2 text-sm text-muted">
+					<PageHero
+						eyebrow={`${job.namespace} / ${job.tier || "Unclassified"}`}
+						title={job.id}
+						mono
+					>
+						<p className="text-sm">
 							Job definition from Morax. Execution history is retrieved from Airflow.
 						</p>
-					</div>
+					</PageHero>
 
 					<section className="rounded-lg border border-line bg-surface p-5">
 						<h2 className="mb-4 text-lg font-semibold text-ink">Job information</h2>

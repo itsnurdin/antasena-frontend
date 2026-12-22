@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { PageHero } from "@/components/ui/page-hero";
 import { specsApi } from "@/lib/api";
 import type { JsonValue } from "@/lib/spec-types";
 import { ChecksTable } from "./checks-table";
@@ -38,21 +39,19 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 				/>
 			) : (
 				<>
-					<div>
-						<p className="mb-1 text-xs uppercase tracking-wide text-muted">
-							{data.namespace} / data contract
-						</p>
-						<h1 className="break-all font-mono text-2xl font-semibold text-accent">
-							{data.dataset}
-						</h1>
-						<p className="mt-2 text-sm text-muted">{data.description}</p>
+					<PageHero
+						eyebrow={`${data.namespace} / data contract`}
+						title={data.dataset}
+						mono
+					>
+						<p className="text-sm">{data.description}</p>
 						<Link
 							href={`/tables/${encodeURIComponent(data.dataset)}`}
-							className="mt-2 inline-block text-sm text-accent hover:underline"
+							className="inline-flex min-h-11 items-center text-sm underline underline-offset-2"
 						>
 							View table definition
 						</Link>
-					</div>
+					</PageHero>
 
 					<Section title="Contract">
 						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
