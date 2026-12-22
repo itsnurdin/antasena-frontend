@@ -51,7 +51,9 @@ export function ProductsView() {
 				title="Domains & data products"
 				aside={
 					<span className="inline-flex rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
-						{data.products.length} {data.products.length === 1 ? "product" : "products"}
+						{data.domains.length} {data.domains.length === 1 ? "domain" : "domains"} ·{" "}
+						{data.products.length}{" "}
+						{data.products.length === 1 ? "data product" : "data products"}
 					</span>
 				}
 			>
@@ -64,14 +66,7 @@ export function ProductsView() {
 					message="Domain ownership and data products will appear when reviewed metadata is available."
 				/>
 			)}
-			{data.domains.length > 0 && (
-				<p className="text-2xl font-semibold tracking-tight">
-					{data.domains.length} {data.domains.length === 1 ? "domain" : "domains"} ·{" "}
-					{data.products.length}{" "}
-					{data.products.length === 1 ? "data product" : "data products"}
-				</p>
-			)}
-			<div className="grid min-w-0 gap-4 lg:grid-cols-2">
+			<div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-4">
 				{data.domains.map((d) => (
 					<section key={d.id} className="metadata-panel min-w-0 break-words">
 						<header>

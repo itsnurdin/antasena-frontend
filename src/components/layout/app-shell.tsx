@@ -265,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 							<Menu size={18} aria-hidden="true" />
 						)}
 					</button>
-					<span className="mr-auto rounded-sm bg-warn-soft px-2 py-0.5 font-mono text-[11px] text-warn">
+					<span className="mr-auto rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-muted">
 						Antasena workspace
 					</span>
 					<ThemeToggle />

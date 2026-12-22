@@ -344,52 +344,62 @@ export function OntologyView() {
 									</div>
 								</section>
 							</div>
-							<section className="metadata-panel">
-								<header>
-									<h2>Relationships</h2>
-									<Tag>{relationships.length}</Tag>
-								</header>
-								<Relationships rows={relationships} />
-							</section>
-							<section className="metadata-panel">
-								<header>
-									<h2>Related data products</h2>
-									<Link href="/products" className="text-accent underline">
-										View domains & products
-									</Link>
-								</header>
-								<div className="grid gap-3 p-3 sm:grid-cols-2">
-									{products.length ? (
-										products.map((p) => (
-											<article
-												key={p.id}
-												className="rounded-md border border-line p-3"
-											>
-												<h3>
-													<Link
-														href={productHref(p.id)}
-														className="text-accent underline"
-													>
-														{p.name}
-													</Link>
-												</h3>
-												<p className="mt-1 text-muted">
-													{p.description ?? "No description declared."}
-												</p>
-												<div className="mt-2 flex flex-col gap-1">
-													{p.tables.map((id) => (
-														<DatasetLink key={id} id={id} />
-													))}
-												</div>
-											</article>
-										))
-									) : (
-										<p className="text-muted">
-											No data products declared for this domain.
-										</p>
-									)}
-								</div>
-							</section>
+							{/* Side by side only when both have nothing to show. */}
+							<div
+								className={
+									relationships.length || products.length
+										? "contents"
+										: "grid items-start gap-4 lg:grid-cols-2"
+								}
+							>
+								<section className="metadata-panel">
+									<header>
+										<h2>Relationships</h2>
+										<Tag>{relationships.length}</Tag>
+									</header>
+									<Relationships rows={relationships} />
+								</section>
+								<section className="metadata-panel">
+									<header>
+										<h2>Related data products</h2>
+										<Link href="/products" className="text-accent underline">
+											View domains & products
+										</Link>
+									</header>
+									<div className="grid gap-3 p-3 sm:grid-cols-2">
+										{products.length ? (
+											products.map((p) => (
+												<article
+													key={p.id}
+													className="rounded-md border border-line p-3"
+												>
+													<h3>
+														<Link
+															href={productHref(p.id)}
+															className="text-accent underline"
+														>
+															{p.name}
+														</Link>
+													</h3>
+													<p className="mt-1 text-muted">
+														{p.description ??
+															"No description declared."}
+													</p>
+													<div className="mt-2 flex flex-col gap-1">
+														{p.tables.map((id) => (
+															<DatasetLink key={id} id={id} />
+														))}
+													</div>
+												</article>
+											))
+										) : (
+											<p className="text-muted">
+												No data products declared for this domain.
+											</p>
+										)}
+									</div>
+								</section>
+							</div>
 						</>
 					)}
 				</>

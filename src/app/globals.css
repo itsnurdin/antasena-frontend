@@ -176,4 +176,5 @@ body {
 .metadata-table tbody tr { transition: background-color 150ms ease; }
 .metadata-table tbody tr:hover td { background: var(--accent-soft); }
 
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes chat-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

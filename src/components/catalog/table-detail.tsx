@@ -311,7 +311,7 @@ export function TableDetail({
 	return (
 		<section
 			aria-labelledby={`${tabsId}-title`}
-			className="flex min-w-0 flex-col rounded-lg border border-line bg-surface"
+			className="flex min-w-0 flex-col rounded-lg border border-line bg-surface motion-safe:animate-[fade-in_150ms_ease-out]"
 		>
 			<header className="flex flex-col gap-1.5 border-b border-line px-4 py-3">
 				<h2

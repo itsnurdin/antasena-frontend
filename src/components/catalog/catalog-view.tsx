@@ -376,7 +376,7 @@ export function CatalogView() {
 												</button>
 												<div className="mt-1.5 flex flex-wrap gap-1">
 													<TierTag tier={item.tier} />
-													<Tag tone="info">{kindLabel(item.kind)}</Tag>
+													<Tag>{kindLabel(item.kind)}</Tag>
 													{item.federated && (
 														<Tag tone="info">federated</Tag>
 													)}

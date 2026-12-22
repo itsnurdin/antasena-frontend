@@ -65,12 +65,13 @@ export function ChecksTable({
 								</td>
 							) : null}
 							<td className="px-4 py-3">
-								{check.severity ? (
-									<Tag tone={check.severity === "error" ? "bad" : "warn"}>
-										{check.severity}
-									</Tag>
+								{/* A declared level, not a result, so no alarm colours. */}
+								{check.severity === "error" ? (
+									<Tag>error</Tag>
 								) : (
-									<span className="text-xs text-muted">not stated</span>
+									<span className="text-xs text-muted">
+										{check.severity ?? "not stated"}
+									</span>
 								)}
 							</td>
 							<td className="px-4 py-3 font-mono text-xs text-muted">

@@ -64,7 +64,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 					</button>
 				</div>
 			) : job ? (
-				<>
+				<div className="flex flex-col gap-5 motion-safe:animate-[fade-in_150ms_ease-out]">
 					<PageTitle
 						eyebrow={`${job.namespace} / ${job.tier || "Unclassified"}`}
 						title={job.id}
@@ -92,56 +92,60 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 
 					<JobRuns jobId={job.id} />
 
-					<section className="rounded-lg border border-line bg-surface p-5">
-						<h2 className="mb-4 text-lg font-semibold text-ink">Dependencies</h2>
-						{job.dependencies.length ? (
-							<ul className="space-y-2">
-								{job.dependencies.map((dependency) => (
-									<li key={dependency} className="font-mono text-sm text-ink">
-										{dependency}
-									</li>
-								))}
-							</ul>
-						) : (
-							<p className="text-sm text-muted">
-								No upstream job dependencies defined.
-							</p>
-						)}
-					</section>
+					<div className="grid gap-5 lg:grid-cols-3">
+						<section className="rounded-lg border border-line bg-surface p-5">
+							<h2 className="mb-4 text-lg font-semibold text-ink">Dependencies</h2>
+							{job.dependencies.length ? (
+								<ul className="space-y-2">
+									{job.dependencies.map((dependency) => (
+										<li key={dependency} className="font-mono text-sm text-ink">
+											{dependency}
+										</li>
+									))}
+								</ul>
+							) : (
+								<p className="text-sm text-muted">
+									No upstream job dependencies defined.
+								</p>
+							)}
+						</section>
 
-					<section className="rounded-lg border border-line bg-surface p-5">
-						<h2 className="mb-4 text-lg font-semibold text-ink">Execution window</h2>
-						{Object.keys(job.window).length ? (
-							<dl className="grid gap-3 sm:grid-cols-2">
-								{Object.entries(job.window).map(([key, value]) => (
-									<div key={key}>
-										<dt className="font-mono text-xs text-muted">{key}</dt>
-										<dd className="break-words font-mono text-sm text-ink">
-											{value}
-										</dd>
-									</div>
-								))}
-							</dl>
-						) : (
-							<p className="text-sm text-muted">
-								No execution window settings defined.
-							</p>
-						)}
-					</section>
+						<section className="rounded-lg border border-line bg-surface p-5">
+							<h2 className="mb-4 text-lg font-semibold text-ink">
+								Execution window
+							</h2>
+							{Object.keys(job.window).length ? (
+								<dl className="grid gap-3 sm:grid-cols-2">
+									{Object.entries(job.window).map(([key, value]) => (
+										<div key={key}>
+											<dt className="font-mono text-xs text-muted">{key}</dt>
+											<dd className="break-words font-mono text-sm text-ink">
+												{value}
+											</dd>
+										</div>
+									))}
+								</dl>
+							) : (
+								<p className="text-sm text-muted">
+									No execution window settings defined.
+								</p>
+							)}
+						</section>
 
-					<section className="rounded-lg border border-line bg-surface p-5">
-						<h2 className="mb-4 text-lg font-semibold text-ink">Hooks</h2>
-						{job.hooks.length ? (
-							<ul className="list-inside list-disc text-sm text-ink">
-								{job.hooks.map((hook) => (
-									<li key={hook}>{hook}</li>
-								))}
-							</ul>
-						) : (
-							<p className="text-sm text-muted">No hooks defined.</p>
-						)}
-					</section>
-				</>
+						<section className="rounded-lg border border-line bg-surface p-5">
+							<h2 className="mb-4 text-lg font-semibold text-ink">Hooks</h2>
+							{job.hooks.length ? (
+								<ul className="list-inside list-disc text-sm text-ink">
+									{job.hooks.map((hook) => (
+										<li key={hook}>{hook}</li>
+									))}
+								</ul>
+							) : (
+								<p className="text-sm text-muted">No hooks defined.</p>
+							)}
+						</section>
+					</div>
+				</div>
 			) : (
 				<p className="text-sm text-muted">Job not found.</p>
 			)}

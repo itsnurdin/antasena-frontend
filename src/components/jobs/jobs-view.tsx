@@ -131,7 +131,7 @@ export function JobsView() {
 							{filtered.map((job) => (
 								<tr
 									key={job.id}
-									className="border-b border-line transition-colors hover:bg-[#8FAF78]/10 last:border-0"
+									className="border-b border-line transition-colors hover:bg-surface2 last:border-0"
 								>
 									<td className="px-4 py-3">
 										<Link
@@ -146,7 +146,7 @@ export function JobsView() {
 											<span>{job.owner || "No owner specified"}</span>
 										</div>
 									</td>
-									<td className="px-4 py-3 text-ink">{job.namespace}</td>
+									<td className="px-4 py-3 text-muted">{job.namespace}</td>
 									<td className="whitespace-nowrap px-4 py-3 text-muted">
 										{job.task || "—"}
 									</td>
