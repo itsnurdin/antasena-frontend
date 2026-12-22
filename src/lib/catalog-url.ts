@@ -21,8 +21,9 @@ function text(params: Readable, key: string): string | undefined {
 }
 
 /** Catalog filters as stated by the URL. Absent or malformed values mean "no filter". */
-export function readCatalogFilters(params: Readable): CatalogFilters {
+export function readCatalogFilters(params: Readable, showExamples = false): CatalogFilters {
 	const tier = text(params, "tier");
+	const examples = params.get("examples");
 	return {
 		q: text(params, "q"),
 		namespace: text(params, "namespace"),
@@ -30,7 +31,8 @@ export function readCatalogFilters(params: Readable): CatalogFilters {
 		tier: tier && (CATALOG_TIERS as readonly string[]).includes(tier) ? tier : undefined,
 		pii: params.get("pii") === "true" || undefined,
 		federated: params.get("federated") === "true" || undefined,
-		includeExample: params.get("examples") !== "false",
+		// A link that states it wins; otherwise the reader's own choice applies.
+		includeExample: examples === "true" || (examples !== "false" && showExamples),
 	};
 }
 
@@ -42,8 +44,7 @@ export function hasActiveFilters(filters: CatalogFilters): boolean {
 			filters.kind ||
 			filters.tier ||
 			filters.pii ||
-			filters.federated ||
-			filters.includeExample === false,
+			filters.federated,
 	);
 }
 

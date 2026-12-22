@@ -8,17 +8,23 @@ import { datasetFixture, tableFixture } from "@/test/metadata-fixtures";
 import { CatalogView } from "./catalog-view";
 import { TableDetail } from "./table-detail";
 
-// router.replace changes the URL that useSearchParams reports, as in Next.js.
+// router.replace and push change the URL that useSearchParams reports, as in Next.js.
 const navigation = vi.hoisted(() => {
 	const listeners = new Set<() => void>();
+	const go = (href: string) => {
+		state.params = new URLSearchParams(href.split("?")[1] ?? "");
+		for (const listener of listeners) listener();
+	};
 	const state = {
 		params: new URLSearchParams(),
 		listeners,
-		replace: vi.fn((href: string) => {
-			state.params = new URLSearchParams(href.split("?")[1] ?? "");
-			for (const listener of listeners) listener();
+		entries: [] as string[],
+		replace: vi.fn(go),
+		push: vi.fn((href: string) => {
+			state.entries.push(`?${state.params}`);
+			go(href);
 		}),
-		push: vi.fn(),
+		back: vi.fn(() => go(state.entries.pop() ?? "")),
 	};
 	return state;
 });
@@ -48,6 +54,10 @@ function view(component: React.ReactNode) {
 	return render(<QueryClientProvider client={c}>{component}</QueryClientProvider>);
 }
 beforeEach(() => {
+	localStorage.clear();
+	navigation.push.mockClear();
+	navigation.back.mockClear();
+	navigation.entries.length = 0;
 	navigation.params = new URLSearchParams();
 	vi.mocked(catalogApi.table).mockResolvedValue(tableFixture);
 	vi.mocked(catalogApi.inventory).mockResolvedValue({
@@ -273,9 +283,48 @@ describe("catalog filters in the URL", () => {
 		expect(navigation.params.toString()).toBe(
 			`namespace=operations&tier=silver&table=${encodeURIComponent(tableFixture.id)}`,
 		);
+		// A selection is a history entry, so the browser's Back returns to the list.
+		expect(navigation.push).toHaveBeenCalledTimes(1);
+		fireEvent.click(screen.getByRole("button", { name: "Back to results" }));
+		expect(navigation.params.toString()).toBe("namespace=operations&tier=silver");
+		fireEvent.click(screen.getByRole("button", { name: tableFixture.id }));
 		fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 		expect(navigation.params.toString()).toBe(`table=${encodeURIComponent(tableFixture.id)}`);
 		expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+	});
+
+	it("files a waiting search under the list entry when a row is opened", async () => {
+		const replaceState = vi.spyOn(window.history, "replaceState");
+		view(<CatalogView />);
+		const row = await screen.findByRole("button", { name: tableFixture.id });
+		fireEvent.change(screen.getByLabelText("Search the catalog"), {
+			target: { value: "ledger" },
+		});
+		fireEvent.click(row);
+		expect(replaceState).toHaveBeenLastCalledWith(null, "", "/catalog?q=ledger");
+		expect(navigation.push).toHaveBeenLastCalledWith(
+			`/catalog?q=ledger&table=${encodeURIComponent(tableFixture.id)}`,
+			{ scroll: false },
+		);
+		// The cancelled timer must not fire afterwards and replace the entry again.
+		navigation.replace.mockClear();
+		await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+		expect(navigation.replace).not.toHaveBeenCalled();
+		replaceState.mockRestore();
+	});
+
+	it("pops back to the list and returns focus to the opened row", async () => {
+		view(<CatalogView />);
+		fireEvent.click(await screen.findByRole("button", { name: tableFixture.id }));
+		const heading = await screen.findByRole("heading", { name: tableFixture.id });
+		await waitFor(() => expect(document.activeElement).toBe(heading));
+		fireEvent.click(screen.getByRole("button", { name: "Back to results" }));
+		expect(navigation.back).toHaveBeenCalledTimes(1);
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", { name: tableFixture.id }),
+			),
+		);
 	});
 
 	it("writes search text to the URL after a pause and follows back/forward", async () => {

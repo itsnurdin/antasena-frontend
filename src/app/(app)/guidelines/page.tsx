@@ -1,12 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHero } from "@/components/ui/page-hero";
+import { PageTitle } from "@/components/ui/page-title";
+
+export const metadata: Metadata = { title: "Guidelines" };
 
 export default function GuidelinesPage() {
 	return (
 		<div className="space-y-6">
-			<PageHero eyebrow="MORE" title="Guidelines">
+			<PageTitle eyebrow="MORE" title="Guidelines">
 				<p>How to read definitions, evidence and request boundaries in Antasena.</p>
-			</PageHero>
+			</PageTitle>
 			<article className="max-w-3xl space-y-6">
 				<section className="space-y-2">
 					<h2 className="text-xl">Read definitions and evidence separately</h2>

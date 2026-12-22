@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { loginUrl } from "@/lib/auth-routes";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 /** Explicit entry route; expired open drafts keep their recovery banner rather than auto-navigation. */
 export default async function LoginPage({

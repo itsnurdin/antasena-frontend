@@ -4,14 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, BriefcaseBusiness, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { PageHero } from "@/components/ui/page-hero";
+import { Breakable } from "@/components/ui/breakable";
+import { PageTitle } from "@/components/ui/page-title";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { jobsApi } from "@/lib/api";
+import { useShowExamples } from "@/lib/show-examples";
 
 export function JobsView() {
 	const [search, setSearch] = useState("");
 	const [namespace, setNamespace] = useState("");
-	const [includeExample, setIncludeExample] = useState(true);
+	const [includeExample, setIncludeExample] = useShowExamples();
 
 	const { data, isPending, isError, error, refetch } = useQuery({
 		queryKey: ["jobs", { includeExample }],
@@ -36,12 +38,12 @@ export function JobsView() {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<PageHero eyebrow="BATCH" title="Jobs">
+			<PageTitle eyebrow="BATCH" title="Jobs">
 				<p>
 					Job definitions from Morax. Open a job to inspect available Airflow execution
 					history.
 				</p>
-			</PageHero>
+			</PageTitle>
 
 			<div className="flex flex-wrap items-center gap-3">
 				<div className="flex min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 py-2">
@@ -112,7 +114,7 @@ export function JobsView() {
 					</p>
 				</div>
 			) : (
-				<div className="overflow-x-auto rounded-lg border border-line bg-surface">
+				<div className="data-scroll rounded-lg border border-line bg-surface">
 					<table className="w-full text-left text-sm">
 						<thead className="border-b border-line text-accent">
 							<tr>
@@ -132,21 +134,24 @@ export function JobsView() {
 									<td className="px-4 py-3">
 										<Link
 											href={`/jobs/${encodeURIComponent(job.id)}`}
-											className="font-mono font-medium text-accent transition-colors hover:underline"
+											aria-label={job.id}
+											className="font-mono font-medium text-accent transition-colors break-words hover:underline"
 										>
-											{job.id}
+											<Breakable text={job.id} />
 										</Link>
 										<div className="mt-1 text-xs text-muted">
 											{job.owner || "No owner specified"}
 										</div>
 									</td>
 									<td className="px-4 py-3 text-ink">{job.namespace}</td>
-									<td className="px-4 py-3 text-muted">{job.task || "—"}</td>
-									<td className="px-4 py-3 font-mono text-muted">
+									<td className="whitespace-nowrap px-4 py-3 text-muted">
+										{job.task || "—"}
+									</td>
+									<td className="whitespace-nowrap px-4 py-3 font-mono text-muted">
 										{job.interval || "Manual"}
 									</td>
-									<td className="px-4 py-3 font-mono text-muted">
-										{job.output || "—"}
+									<td className="px-4 py-3 font-mono text-muted break-words">
+										<Breakable text={job.output || "—"} />
 									</td>
 								</tr>
 							))}

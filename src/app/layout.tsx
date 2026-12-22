@@ -24,7 +24,7 @@ const jetbrains = localFont({
 });
 
 export const metadata: Metadata = {
-	title: "Antasena",
+	title: { default: "Antasena", template: "%s · Antasena" },
 	description: "Self-service data platform: catalog, batch, streams and governance",
 };
 

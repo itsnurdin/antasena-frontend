@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Moon, Sun } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -93,7 +93,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 	useEffect(() => {
 		setCollapsed(readCollapsed());
 	}, []);
+	// The button moves between the logo row and the foot of the rail, so it remounts on toggle.
+	const sidebarButton = useRef<HTMLButtonElement>(null);
+	const userToggled = useRef(false);
+	useEffect(() => {
+		if (!userToggled.current || collapsed === undefined) return;
+		userToggled.current = false;
+		sidebarButton.current?.focus();
+	}, [collapsed]);
 	const toggleSidebar = () => {
+		userToggled.current = true;
 		setCollapsed((old) => {
 			const next = !old;
 			try {
@@ -104,7 +113,22 @@ export function AppShell({ children }: { children: ReactNode }) {
 			return next;
 		});
 	};
-	// The narrow-screen links wrap onto their own row; keep the current page's link in view anyway.
+	// Narrow screens: the links live in a menu that closes on navigation and on Escape.
+	const [menuOpen, setMenuOpen] = useState(false);
+	const menuButton = useRef<HTMLButtonElement>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new route closes the menu.
+	useEffect(() => setMenuOpen(false), [pathname]);
+	useEffect(() => {
+		if (!menuOpen) return;
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") return;
+			setMenuOpen(false);
+			menuButton.current?.focus();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [menuOpen]);
+	// Keep the current page's link in view inside the menu.
 	const mobileCurrent = useRef<HTMLAnchorElement>(null);
 	useEffect(() => {
 		if (current)
@@ -112,6 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	}, [current]);
 	const toggleButton = (
 		<button
+			ref={sidebarButton}
 			type="button"
 			onClick={toggleSidebar}
 			aria-expanded={!collapsed}
@@ -148,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 					className={`flex items-center gap-1 ${collapsed ? "justify-center" : "justify-between"}`}
 				>
 					<Link
-						href="/catalog"
+						href="/home"
 						className={`flex min-w-0 items-center gap-2.5 px-1 pb-3 ${collapsed ? "justify-center" : ""}`}
 					>
 						<Logo />
@@ -238,37 +263,65 @@ export function AppShell({ children }: { children: ReactNode }) {
 			</aside>
 			<div className="flex min-w-0 flex-col">
 				<header className="sticky top-0 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-b border-line bg-bg px-5 py-2">
+					<button
+						ref={menuButton}
+						type="button"
+						aria-expanded={menuOpen}
+						aria-controls="mobile-navigation"
+						aria-label={menuOpen ? "Close menu" : "Open menu"}
+						onClick={() => setMenuOpen((old) => !old)}
+						className="inline-flex size-11 items-center justify-center rounded-md border border-line bg-surface text-ink min-[901px]:hidden"
+					>
+						{menuOpen ? (
+							<X size={18} aria-hidden="true" />
+						) : (
+							<Menu size={18} aria-hidden="true" />
+						)}
+					</button>
 					<span className="mr-auto rounded-sm bg-warn-soft px-2 py-0.5 font-mono text-[11px] text-warn">
 						Antasena workspace
 					</span>
-					<nav
-						aria-label="Mobile navigation"
-						className="flex w-full flex-wrap gap-x-4 gap-y-1 text-[13px] min-[901px]:hidden"
-					>
-						{NAV_ITEMS.filter((item) => item.ready).map((item) => {
-							const active = item.href === current;
-							return (
-								<Link
-									key={item.href}
-									ref={active ? mobileCurrent : undefined}
-									href={item.href}
-									aria-current={active ? "page" : undefined}
-									className={`inline-flex min-h-11 items-center whitespace-nowrap text-accent ${
-										active ? "font-bold underline underline-offset-4" : ""
-									}`}
-								>
-									{item.label}
-								</Link>
-							);
-						})}
-					</nav>
 					<ThemeToggle />
 					<LilNurdinCompanion />
+					<nav
+						id="mobile-navigation"
+						aria-label="Mobile navigation"
+						className={`${menuOpen ? "flex" : "hidden"} max-h-[calc(100dvh-7rem)] w-full flex-col gap-3 overflow-y-auto text-sm min-[901px]:hidden`}
+					>
+						{NAV_GROUPS.filter((group) => group.items.some((item) => item.ready)).map(
+							(group) => (
+								<div key={group.label} className="flex flex-col">
+									<span className="eyebrow">{group.label}</span>
+									{group.items
+										.filter((item) => item.ready)
+										.map((item) => {
+											const active = item.href === current;
+											return (
+												<Link
+													key={item.href}
+													ref={active ? mobileCurrent : undefined}
+													href={item.href}
+													aria-current={active ? "page" : undefined}
+													onClick={() => setMenuOpen(false)}
+													className={`inline-flex min-h-11 items-center text-accent ${
+														active
+															? "font-bold underline underline-offset-4"
+															: ""
+													}`}
+												>
+													{item.label}
+												</Link>
+											);
+										})}
+								</div>
+							),
+						)}
+					</nav>
 				</header>
 				<main
 					id="main-content"
 					tabIndex={-1}
-					className="flex min-w-0 flex-col gap-4 px-5 py-5 outline-none"
+					className="flex min-w-0 flex-col gap-4 px-5 pt-5 pb-44 outline-none"
 				>
 					{children}
 				</main>

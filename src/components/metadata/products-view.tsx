@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect } from "react";
-import { PageHero } from "@/components/ui/page-hero";
+import { PageTitle } from "@/components/ui/page-title";
 import { metadataApi } from "@/lib/api";
 import { productAnchor } from "@/lib/metadata-types";
 import { MetadataNotice, MetadataRequestError, Unavailable } from "./metadata-notice";
@@ -46,7 +46,7 @@ export function ProductsView() {
 		);
 	return (
 		<>
-			<PageHero
+			<PageTitle
 				eyebrow="CATALOG / OWNERSHIP"
 				title="Domains & data products"
 				aside={
@@ -56,7 +56,7 @@ export function ProductsView() {
 				}
 			>
 				<p>Domain ownership and dataset collections declared for named consumers.</p>
-			</PageHero>
+			</PageTitle>
 			<MetadataNotice data={data} />
 			{!data.domains.length && (
 				<Unavailable

@@ -1,6 +1,9 @@
 import { ArrowRight, BookOpen, FolderTree, type LucideIcon, Network } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { WorkspaceOverview } from "@/components/workspace/workspace-overview";
+
+export const metadata: Metadata = { title: "Home" };
 
 const SHORTCUTS: { href: string; title: string; description: string; icon: LucideIcon }[] = [
 	{

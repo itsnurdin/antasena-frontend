@@ -100,7 +100,8 @@ for (const width of [1280, 390]) {
 		await page.setViewportSize({ width, height: 900 });
 		const errors: string[] = [];
 		page.on("pageerror", (error) => errors.push(error.message));
-		await page.goto("/catalog");
+		// Example datasets are off by default.
+		await page.goto("/catalog?examples=true");
 		await expect(page.getByText("Isolated development preview")).toBeVisible();
 		const table = page.getByRole("table", { name: "Catalog tables" });
 		await expect(table).toBeVisible({ timeout: 60_000 });

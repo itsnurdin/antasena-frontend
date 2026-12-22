@@ -1,7 +1,12 @@
 @import "tailwindcss";
+/* Tooling under .claude is not app source: keep its class-like words out of the CSS. */
+@source not "../../.claude";
+
+/* Catalog list beside detail, each with its own scroll: wide AND tall enough to be usable. */
+@custom-variant split (@media (min-width: 1100px) and (min-height: 640px));
 
 /* Tokens carried over from the UI mockup (docs/architecture/antasena-ui-mockup.html in the hub):
-   Glynac palette, MARS/DOCU density (2-4px corners, mono labels). */
+   Glynac palette, MARS/DOCU density (mono labels). */
 :root {
   --bg: #faf7ec;
   --surface: #ffffff;
@@ -15,6 +20,7 @@
   --hero: #203d28;
   --hero-ink: #faf7ec;
   --hl: #caaa5b;
+  --focus: #203d28;
   --ok: #17693e;
   --ok-soft: #dcefe2;
   --warn: #8a5a00;
@@ -46,6 +52,7 @@
   --accent-soft: #2a3220;
   --hero: #1d3224;
   --hero-ink: #f1eddc;
+  --focus: #caaa5b;
   --ok: #6fcb93;
   --ok-soft: #173523;
   --warn: #e5b85b;
@@ -102,9 +109,6 @@
   --font-title: var(--font-figtree), "Segoe UI", system-ui, sans-serif;
   --font-sans: var(--font-dm-sans), "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, Consolas, monospace;
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
 }
 
 html,
@@ -131,9 +135,13 @@ h3 {
 }
 
 :focus-visible {
-  outline: 2px solid var(--hl);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* Long tables scroll inside the viewport, so the header and the sideways scrollbar stay in view. */
+.data-scroll { max-height: calc(100dvh - 8rem); overflow: auto; }
+.data-scroll thead th { position: sticky; top: 0; background: var(--surface); }
 
 /* React Flow follows the theme through its own CSS variables. */
 .react-flow {

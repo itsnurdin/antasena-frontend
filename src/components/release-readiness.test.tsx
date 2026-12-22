@@ -88,17 +88,21 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-it("filters jobs by namespace and search, and refetches when examples are hidden", async () => {
+it("filters jobs by namespace and search, with examples hidden until asked for", async () => {
 	vi.mocked(jobsApi.list).mockImplementation(async (filters) =>
 		filters?.includeExample
 			? [job, { ...job, id: "example", namespace: "_example", owner: "" }]
 			: [job],
 	);
+	localStorage.clear();
 	view(<JobsView />);
 	expect((await screen.findByRole("link", { name: job.id })).getAttribute("href")).toBe(
 		"/jobs/facility%2Fweekly",
 	);
-	expect(screen.getByText("No owner specified")).toBeTruthy();
+	expect(jobsApi.list).toHaveBeenLastCalledWith({ includeExample: false });
+	expect(screen.queryByText("No owner specified")).toBeNull();
+	fireEvent.click(screen.getByLabelText("Include examples"));
+	expect(await screen.findByText("No owner specified")).toBeTruthy();
 	fireEvent.change(screen.getByLabelText("Filter namespace"), { target: { value: "_example" } });
 	expect(screen.queryByRole("link", { name: job.id })).toBeNull();
 	fireEvent.click(screen.getByLabelText("Include examples"));

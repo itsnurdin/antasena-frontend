@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Tag } from "@/components/catalog/badges";
 import { MetadataNotice } from "@/components/metadata/metadata-notice";
 import { DatasetLink, Relationships } from "@/components/metadata/relationships";
-import { PageHero } from "@/components/ui/page-hero";
+import { PageTitle } from "@/components/ui/page-title";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { metadataApi } from "@/lib/api";
 import { entityHref, glossaryHref, productHref } from "@/lib/metadata-types";
@@ -115,7 +115,7 @@ export function OntologyView() {
 	};
 	return (
 		<>
-			<PageHero
+			<PageTitle
 				eyebrow="CATALOG / SEMANTIC MODEL"
 				title="Ontology"
 				aside={
@@ -133,7 +133,7 @@ export function OntologyView() {
 					Business entities, canonical keys, grains and explicit relationships across the
 					Medallion layers.
 				</p>
-			</PageHero>
+			</PageTitle>
 			<MetadataNotice data={data} />
 			{!data.domains.length ? (
 				<section className="rounded-lg border border-dashed border-line p-8 text-muted">

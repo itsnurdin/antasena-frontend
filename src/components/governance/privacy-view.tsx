@@ -4,14 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Tag } from "@/components/catalog/badges";
+import { Breakable } from "@/components/ui/breakable";
 import { specsApi } from "@/lib/api";
+import { useShowExamples } from "@/lib/show-examples";
 import { Empty, LoadError, PageHeader } from "./shared";
 
 const UNDECLARED = "not declared";
 
 export function PrivacyView() {
 	const [classification, setClassification] = useState("");
-	const [includeExample, setIncludeExample] = useState(false);
+	const [includeExample, setIncludeExample] = useShowExamples();
 	const { data, isPending, isError, error, refetch } = useQuery({
 		queryKey: ["privacy"],
 		queryFn: () => specsApi.privacy(),
@@ -90,7 +92,7 @@ export function PrivacyView() {
 					{rows.length === 0 ? (
 						<Empty title="No resources">No resource matches this classification.</Empty>
 					) : (
-						<div className="overflow-x-auto rounded-lg border border-line bg-surface">
+						<div className="data-scroll rounded-lg border border-line bg-surface">
 							<table
 								aria-label="PII declarations"
 								className="w-full text-left text-sm"
@@ -102,7 +104,6 @@ export function PrivacyView() {
 										<th className="px-4 py-3 font-medium">PII columns</th>
 										<th className="px-4 py-3 font-medium">Reader role</th>
 										<th className="px-4 py-3 font-medium">Retention</th>
-										<th className="px-4 py-3 font-medium">Rationale</th>
 									</tr>
 								</thead>
 								<tbody>
@@ -111,12 +112,13 @@ export function PrivacyView() {
 											key={entry.id}
 											className="border-b border-line align-top last:border-0"
 										>
-											<td className="px-4 py-3">
+											<td className="min-w-80 px-4 py-3">
 												<Link
 													href={`/tables/${encodeURIComponent(entry.id)}`}
-													className="font-mono font-medium text-accent hover:underline"
+													aria-label={entry.id}
+													className="font-mono font-medium text-accent break-words hover:underline"
 												>
-													{entry.id}
+													<Breakable text={entry.id} />
 												</Link>
 												<div className="mt-1 text-xs text-muted">
 													{entry.namespace} / {entry.kind}
@@ -124,6 +126,14 @@ export function PrivacyView() {
 														? ` / ${entry.labeled_columns.length} labeled columns`
 														: ""}
 												</div>
+												{entry.rationale ? (
+													<details className="mt-1 max-w-md text-xs text-muted">
+														<summary className="cursor-pointer">
+															Rationale
+														</summary>
+														<p className="mt-1">{entry.rationale}</p>
+													</details>
+												) : null}
 											</td>
 											<td className="px-4 py-3">
 												<Tag
@@ -146,9 +156,6 @@ export function PrivacyView() {
 											</td>
 											<td className="px-4 py-3 font-mono text-xs text-muted">
 												{entry.ttl_rule ?? "—"}
-											</td>
-											<td className="max-w-md px-4 py-3 text-xs text-muted">
-												{entry.rationale ?? "—"}
 											</td>
 										</tr>
 									))}

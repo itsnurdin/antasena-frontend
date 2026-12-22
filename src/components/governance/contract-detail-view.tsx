@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { PageHero } from "@/components/ui/page-hero";
+import { PageTitle } from "@/components/ui/page-title";
 import { specsApi } from "@/lib/api";
 import type { JsonValue } from "@/lib/spec-types";
 import { ChecksTable } from "./checks-table";
@@ -39,7 +39,7 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 				/>
 			) : (
 				<>
-					<PageHero
+					<PageTitle
 						eyebrow={`${data.namespace} / data contract`}
 						title={data.dataset}
 						mono
@@ -51,7 +51,7 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 						>
 							View table definition
 						</Link>
-					</PageHero>
+					</PageTitle>
 
 					<Section title="Contract">
 						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
+import { Breakable } from "@/components/ui/breakable";
 import type { CheckOrigin, DeclaredCheck } from "@/lib/spec-types";
 import { jsonText } from "./shared";
 
@@ -25,16 +26,14 @@ export function ChecksTable({
 	showTable: boolean;
 }) {
 	return (
-		<div className="overflow-x-auto rounded-lg border border-line bg-surface">
+		<div className="data-scroll rounded-lg border border-line bg-surface">
 			<table aria-label="Declared checks" className="w-full text-left text-sm">
 				<thead className="border-b border-line text-accent">
 					<tr>
 						<th className="px-4 py-3 font-medium">Check</th>
 						{showTable ? <th className="px-4 py-3 font-medium">Dataset</th> : null}
-						<th className="px-4 py-3 font-medium">Type</th>
 						<th className="px-4 py-3 font-medium">Severity</th>
 						<th className="px-4 py-3 font-medium">Rule</th>
-						<th className="px-4 py-3 font-medium">Declared in</th>
 						<th className="px-4 py-3 font-medium">Run by</th>
 					</tr>
 				</thead>
@@ -51,14 +50,20 @@ export function ChecksTable({
 										{check.description}
 									</div>
 								) : null}
+								<div className="mt-1 text-xs text-muted break-words">
+									<span className="font-mono">{check.type}</span> ·{" "}
+									<span>{ORIGIN_LABEL[check.origin]}</span> ·{" "}
+									<span className="font-mono">
+										<Breakable text={check.source_path} />
+									</span>
+								</div>
 							</td>
 							{showTable ? (
-								<td className="px-4 py-3 font-mono text-xs text-ink">
-									{check.table ?? "—"}
+								<td className="px-4 py-3 font-mono text-xs text-ink break-words">
+									<Breakable text={check.table ?? "—"} />
 									{check.column ? `.${check.column}` : ""}
 								</td>
 							) : null}
-							<td className="px-4 py-3 font-mono text-muted">{check.type}</td>
 							<td className="px-4 py-3">
 								{check.severity ? (
 									<Tag tone={check.severity === "error" ? "bad" : "warn"}>
@@ -79,19 +84,16 @@ export function ChecksTable({
 									</details>
 								) : null}
 							</td>
-							<td className="px-4 py-3 text-xs text-muted">
-								<div>{ORIGIN_LABEL[check.origin]}</div>
-								<div className="font-mono">{check.source_path}</div>
-							</td>
 							<td className="px-4 py-3 text-xs">
 								{check.enforced_by.length ? (
 									check.enforced_by.map((job) => (
 										<Link
 											key={job}
 											href={`/jobs/${encodeURIComponent(job)}`}
-											className="block font-mono text-accent hover:underline"
+											aria-label={job}
+											className="block font-mono text-accent break-words hover:underline"
 										>
-											{job}
+											<Breakable text={job} />
 										</Link>
 									))
 								) : (

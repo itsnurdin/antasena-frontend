@@ -5,14 +5,16 @@ import { Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Tag } from "@/components/catalog/badges";
+import { Breakable } from "@/components/ui/breakable";
 import { specsApi } from "@/lib/api";
+import { useShowExamples } from "@/lib/show-examples";
 import { Empty, LoadError, PageHeader } from "./shared";
 
 export function DefinitionsView() {
 	const [search, setSearch] = useState("");
 	const [namespace, setNamespace] = useState("");
 	const [kind, setKind] = useState("");
-	const [includeExample, setIncludeExample] = useState(false);
+	const [includeExample, setIncludeExample] = useShowExamples();
 
 	const { data, isPending, isError, error, refetch } = useQuery({
 		queryKey: ["definitions", { includeExample }],
@@ -88,6 +90,7 @@ export function DefinitionsView() {
 						onChange={(event) => {
 							setIncludeExample(event.target.checked);
 							setNamespace("");
+							setKind("");
 						}}
 					/>
 					Include examples
@@ -105,7 +108,7 @@ export function DefinitionsView() {
 			) : filtered.length === 0 ? (
 				<Empty title="No definitions found">Try changing your search or filters.</Empty>
 			) : (
-				<div className="overflow-x-auto rounded-lg border border-line bg-surface">
+				<div className="data-scroll rounded-lg border border-line bg-surface">
 					<table aria-label="Table definitions" className="w-full text-left text-sm">
 						<thead className="border-b border-line text-accent">
 							<tr>
@@ -123,9 +126,10 @@ export function DefinitionsView() {
 									<td className="px-4 py-3">
 										<Link
 											href={`/tables/${encodeURIComponent(row.id)}`}
-											className="font-mono font-medium text-accent hover:underline"
+											aria-label={row.id}
+											className="font-mono font-medium text-accent break-words hover:underline"
 										>
-											{row.id}
+											<Breakable text={row.id} />
 										</Link>
 										<div className="mt-1 text-xs text-muted">
 											{row.owner || "No owner declared"}

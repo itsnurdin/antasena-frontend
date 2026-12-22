@@ -190,8 +190,16 @@ export function LilNurdinCompanion() {
 		setDragMood(null);
 		drag.current = null;
 		update({ visible: false });
-		toggle.current?.focus();
+		focusNext.current = "toggle";
 	};
+	// The header button only exists while the pet is hidden, so focus moves after the re-render.
+	const focusNext = useRef<"toggle" | "pet" | null>(null);
+	useEffect(() => {
+		const next = focusNext.current;
+		if (!next || preferences?.visible !== (next === "pet")) return;
+		focusNext.current = null;
+		(next === "pet" ? pet : toggle).current?.focus();
+	}, [preferences?.visible]);
 	const expired = session?.error instanceof ApiError && [401, 403].includes(session.error.status);
 	const placement = {
 		horizontal:
@@ -216,12 +224,15 @@ export function LilNurdinCompanion() {
 					setSettingsOpen(false);
 					setDragMood(null);
 					drag.current = null;
+					focusNext.current = preferences?.visible ? "toggle" : "pet";
 					setPreferences((old) => ({
 						...(old || DEFAULT_PREFERENCES),
 						visible: !old?.visible,
 					}));
 				}}
-				className="shrink-0 rounded-md border border-line bg-surface px-2 py-1 text-xs"
+				className={`min-h-11 shrink-0 rounded-md border border-line bg-surface px-3 text-xs ${
+					preferences?.visible ? "hidden" : ""
+				}`}
 			>
 				Lil Nurdin
 			</button>

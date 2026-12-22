@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Breakable } from "@/components/ui/breakable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
@@ -15,6 +16,8 @@ import {
 	readCatalogFilters,
 } from "@/lib/catalog-url";
 import { formatCount } from "@/lib/format";
+import { useShowExamples } from "@/lib/show-examples";
+import { PageTitle } from "../ui/page-title";
 import { Tag, TierTag, UndeclaredTag } from "./badges";
 import { CatalogSummary } from "./catalog-summary";
 import { InventoryNotice } from "./inventory-notice";
@@ -61,7 +64,8 @@ export function CatalogView() {
 	const selected = params.get("table");
 
 	// The URL is the only source of filter state, so a link or reload restores the same view.
-	const filters = readCatalogFilters(params);
+	const [showExamples, setShowExamples] = useShowExamples();
+	const filters = readCatalogFilters(params, showExamples);
 	const latest = useRef(params);
 	latest.current = params;
 	const update = useCallback(
@@ -118,31 +122,72 @@ export function CatalogView() {
 
 	// The dataset the user just chose; its detail takes focus once it has loaded.
 	const [chosen, setChosen] = useState<string | null>(null);
+	// A selection is a history entry, so Back returns to the list.
+	const listScroll = useRef<number | null>(null);
+	// The dataset whose entry sits directly on top of the list's, so "Back to results" can pop it.
+	const openedFromList = useRef<string | null>(null);
+	const typed = useRef(text);
+	typed.current = text;
 	const open = useCallback(
 		(id: string) => {
+			const fromList = !latest.current.get("table");
+			if (fromList) listScroll.current = window.scrollY;
+			openedFromList.current = fromList ? id : null;
 			setChosen(id);
-			update({ table: id, tab: undefined });
+			// A search still waiting for its pause belongs to the list entry: write it there now,
+			// or its late update would cancel this navigation and Back would forget it.
+			clearTimeout(timer.current);
+			const q = typed.current.trim() || undefined;
+			written.current = q ?? "";
+			if ((q ?? "") !== (latest.current.get("q") ?? "")) {
+				window.history.replaceState(null, "", catalogHref(latest.current, { q }));
+			}
+			router.push(catalogHref(latest.current, { q, table: id, tab: undefined }), {
+				scroll: false,
+			});
 		},
-		[update],
+		[router],
 	);
+	const closeDetail = () => {
+		if (openedFromList.current === selected) router.back();
+		else update({ table: undefined, tab: undefined });
+	};
+	// Closing the detail removes the focused heading; hand focus back to the row it came from.
+	const previous = useRef(selected);
+	useEffect(() => {
+		const closed = previous.current;
+		previous.current = selected;
+		if (!closed || selected) return;
+		setChosen(null);
+		if (document.activeElement !== document.body) return;
+		const rows = document.querySelectorAll<HTMLElement>("[data-dataset]");
+		[...rows].find((row) => row.dataset.dataset === closed)?.focus({ preventScroll: true });
+	}, [selected]);
+	// On a narrow screen the detail replaces the list; put the reader back where they were.
+	useLayoutEffect(() => {
+		if (!window.matchMedia?.("(max-width: 1099px)").matches) return;
+		if (selected) window.scrollTo(0, 0);
+		else if (listScroll.current !== null) window.scrollTo(0, listScroll.current);
+	}, [selected]);
+	const behindDetail = selected ? "max-[1100px]:hidden" : "";
 
 	return (
 		<>
-			<header className="space-y-2 rounded-xl border border-hl/40 bg-hero p-6 text-hero-ink shadow-sm">
-				<p className="font-mono text-[11.5px] uppercase tracking-[0.1em] opacity-80">
-					Catalog
-				</p>
-				<h1 className="text-[28px] text-hero-ink">Data catalog</h1>
-				<p className="max-w-[66ch] text-[15px] opacity-90">
-					Browse tables and views in the configured catalog. Coverage reflects the catalog
-					source.
-				</p>
-			</header>
-			{facets.data?.coverage === "complete" && facetItems.length > 0 && (
-				<CatalogSummary items={facetItems} />
-			)}
+			<div className={`flex flex-col gap-4 ${behindDetail}`}>
+				<PageTitle eyebrow="Catalog" title="Data catalog">
+					<p>
+						Browse tables and views in the configured catalog. Coverage reflects the
+						catalog source.
+					</p>
+				</PageTitle>
+				{facets.data?.coverage === "complete" && facetItems.length > 0 && (
+					<CatalogSummary items={facetItems} />
+				)}
+			</div>
 			<div className="grid min-w-0 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5 max-[1100px]:grid-cols-1">
-				<section className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm">
+				<section
+					className={`flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm split:sticky split:top-20 split:max-h-[calc(100dvh-6rem)] ${behindDetail}`}
+				>
 					<header className="flex flex-col gap-2.5 border-b border-line p-3">
 						<label className="flex items-center gap-2 rounded-md border border-line bg-bg px-2.5 py-1.5">
 							<Search size={15} className="text-muted" aria-hidden="true" />
@@ -236,13 +281,12 @@ export function CatalogView() {
 								federated_
 							</Chip>
 							<Chip
-								pressed={filters.includeExample !== false}
-								onClick={() =>
-									update({
-										examples:
-											filters.includeExample === false ? undefined : "false",
-									})
-								}
+								pressed={filters.includeExample === true}
+								onClick={() => {
+									const next = !filters.includeExample;
+									setShowExamples(next);
+									update({ examples: next ? "true" : undefined });
+								}}
 							>
 								examples
 							</Chip>
@@ -281,7 +325,7 @@ export function CatalogView() {
 						<InventoryNotice inventory={inventory} refreshing={list.isFetching} />
 					)}
 					{inventory ? (
-						<div className="overflow-x-auto">
+						<div className="overflow-x-auto split:min-h-0 split:flex-1 split:overflow-y-auto split:[&_thead_th]:sticky split:[&_thead_th]:top-0">
 							<table className="metadata-table" aria-label="Catalog tables">
 								<thead>
 									<tr>
@@ -308,13 +352,15 @@ export function CatalogView() {
 											<td>
 												<button
 													type="button"
+													aria-label={item.id}
+													data-dataset={item.id}
 													onClick={() => open(item.id)}
 													aria-current={
 														item.id === selected ? "true" : undefined
 													}
-													className="text-left font-mono text-xs font-semibold text-accent hover:underline"
+													className="text-left font-mono text-xs font-semibold text-accent break-words hover:underline"
 												>
-													{item.id}
+													<Breakable text={item.id} />
 												</button>
 												<div className="mt-1.5 flex flex-wrap gap-1">
 													<TierTag tier={item.tier} />
@@ -348,13 +394,26 @@ export function CatalogView() {
 					) : null}
 				</section>
 				{selected ? (
-					<TableDetail
-						key={`${selected}:${params.get("tab") ?? "overview"}`}
-						id={selected}
-						onOpen={open}
-						initialTab={params.get("tab")}
-						focusOnLoad={chosen === selected}
-					/>
+					<div
+						key={selected}
+						className="min-w-0 min-[1100px]:sticky min-[1100px]:top-20 min-[1100px]:max-h-[calc(100dvh-6rem)] min-[1100px]:overflow-y-auto min-[1100px]:pb-44"
+					>
+						<button
+							type="button"
+							className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm text-accent min-[1100px]:hidden"
+							onClick={closeDetail}
+						>
+							<ArrowLeft size={16} aria-hidden="true" />
+							Back to results
+						</button>
+						<TableDetail
+							key={`${selected}:${params.get("tab") ?? "overview"}`}
+							id={selected}
+							onOpen={open}
+							initialTab={params.get("tab")}
+							focusOnLoad={chosen === selected}
+						/>
+					</div>
 				) : (
 					<section className="rounded-lg border border-dashed border-line bg-surface2 p-10 text-center text-muted">
 						Select a table to inspect its overview, schema, ontology and governance.

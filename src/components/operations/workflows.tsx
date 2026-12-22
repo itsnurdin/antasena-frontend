@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { PageHero } from "@/components/ui/page-hero";
+import { PageTitle } from "@/components/ui/page-title";
 import { catalogApi } from "@/lib/api";
 import {
 	type Draft,
@@ -135,301 +135,311 @@ export function DraftEditor({
 	}
 	return (
 		<section className="space-y-4" aria-label={`${kind} draft`}>
-			<p className="rounded-md border border-line p-3 text-sm">
-				Records only. Saving a record never creates jobs, changes metadata, or grants
-				access. Do not enter credentials or sensitive data.
-			</p>
-			{!session.workflows_enabled && <p role="alert">{DISABLED_MESSAGE}</p>}
+			{!session.workflows_enabled && (
+				<p role="alert" className="rounded-md bg-warn-soft p-3 text-sm text-warn">
+					{DISABLED_MESSAGE}
+				</p>
+			)}
+			<p className="text-sm text-muted">Do not enter credentials or sensitive data.</p>
 			{schemas.isError && kind === "job" && (
 				<p role="alert">Morax job schemas unavailable or unauthorized.</p>
 			)}
 			{catalog.isError && kind !== "job" && (
 				<p role="alert">Catalog unavailable. No datasets are substituted.</p>
 			)}
-			<div className="grid gap-3 md:grid-cols-2">
-				<label>
-					Namespace
-					<select
-						aria-label="Namespace"
-						className={inputClass}
-						value={namespace}
-						onChange={(e) => {
-							setNamespace(e.target.value);
-							setPlacement("");
-							setPreview(null);
-						}}
-					>
-						<option value="">Select an authorized namespace</option>
-						{namespaces.map((n) => (
-							<option key={n}>{n}</option>
-						))}
-					</select>
-				</label>
-				<label>
-					Title
-					<input
-						className={inputClass}
-						value={title}
-						maxLength={160}
-						onChange={(e) => setTitle(e.target.value)}
-					/>
-				</label>
-			</div>
-			<label className="block">
-				Justification
-				<textarea
-					className={inputClass}
-					value={justification}
-					maxLength={4000}
-					onChange={(e) => setJustification(e.target.value)}
-				/>
-			</label>
-
-			{kind === "job" ? (
-				<>
-					<label className="block">
-						Existing job ID (for modification)
-						<input
+			<fieldset
+				disabled={!session.workflows_enabled}
+				className="m-0 min-w-0 space-y-4 border-0 p-0 disabled:opacity-60"
+			>
+				<div className="grid gap-3 md:grid-cols-2">
+					<label>
+						Namespace
+						<select
+							aria-label="Namespace"
 							className={inputClass}
-							value={sourceJob}
-							onChange={(e) => setSourceJob(e.target.value)}
-						/>
-					</label>
-					<button
-						type="button"
-						className={buttonClass}
-						disabled={!sourceJob || busy}
-						onClick={async () => {
-							setBusy(true);
-							setMessage("");
-							try {
-								const source = await operationsApi.jobSource(sourceJob);
-								setNamespace(source.namespace);
-								setPlacement(source.placement_database);
+							value={namespace}
+							onChange={(e) => {
+								setNamespace(e.target.value);
+								setPlacement("");
 								setPreview(null);
-								setAdvanced(JSON.stringify(source.spec, null, 2));
-								setAssets(JSON.stringify(source.assets, null, 2));
-								setIntent("modify");
-							} catch (error) {
-								setMessage(
-									error instanceof Error ? error.message : "Source unavailable",
-								);
-							} finally {
-								setBusy(false);
-							}
-						}}
-					>
-						Load authorized Morax job
-					</button>
-
-					<label className="block">
-						Change type
-						<select
-							className={inputClass}
-							value={intent}
-							onChange={(e) => setIntent(e.target.value as "create" | "modify")}
+							}}
 						>
-							<option value="create">New job</option>
-							<option value="modify">Modify existing job</option>
-						</select>
-					</label>
-					<label className="block">
-						Database folder
-						<select
-							aria-label="Database folder"
-							className={inputClass}
-							value={placement}
-							onChange={(e) => setPlacement(e.target.value)}
-						>
-							<option value="">Select a source-defined database</option>
-							{(namespaceAllowed
-								? (schemas.data?.databases[namespace] ?? [])
-								: []
-							).map((db) => (
-								<option key={db}>{db}</option>
+							<option value="">Select an authorized namespace</option>
+							{namespaces.map((n) => (
+								<option key={n}>{n}</option>
 							))}
 						</select>
 					</label>
-					<label className="block">
-						Window size
+					<label>
+						Title
 						<input
 							className={inputClass}
-							value={windowSize}
-							onChange={(e) => setWindowSize(e.target.value)}
-							placeholder="Enter a Morax window, e.g. 1d"
+							value={title}
+							maxLength={160}
+							onChange={(e) => setTitle(e.target.value)}
 						/>
 					</label>
-					<p className="text-sm text-muted">
-						Tasks and validation schemas come from the configured Morax checkout. For
-						modifications, enter the complete existing job specification in the advanced
-						editor; the server binds it to the current source revision.
-					</p>
-					<div className="grid gap-3 md:grid-cols-2">
-						<label>
-							Job name
+				</div>
+				<label className="block">
+					Justification
+					<textarea
+						className={inputClass}
+						value={justification}
+						maxLength={4000}
+						onChange={(e) => setJustification(e.target.value)}
+					/>
+				</label>
+
+				{kind === "job" ? (
+					<>
+						<label className="block">
+							Existing job ID (for modification)
 							<input
 								className={inputClass}
-								value={name}
-								onChange={(e) => setName(e.target.value)}
-								placeholder="namespace.slug or database.table"
+								value={sourceJob}
+								onChange={(e) => setSourceJob(e.target.value)}
 							/>
 						</label>
-						<label>
-							Owner
-							<input
-								className={inputClass}
-								value={owner}
-								onChange={(e) => setOwner(e.target.value)}
-							/>
-						</label>
-						<label>
-							Start date
-							<input
-								type="date"
-								className={inputClass}
-								value={start}
-								onChange={(e) => setStart(e.target.value)}
-							/>
-						</label>
-						<label>
-							Cron interval
-							<input
-								className={inputClass}
-								value={interval}
-								onChange={(e) => setInterval(e.target.value)}
-							/>
-						</label>
-						<label>
-							Task type
-							<select
-								className={inputClass}
-								value={task}
-								onChange={(e) => setTask(e.target.value)}
-							>
-								<option value="">Select a source-defined task</option>
-								{Object.keys(schemas.data?.tasks ?? {}).map((t) => (
-									<option key={t}>{t}</option>
-								))}
-							</select>
-						</label>
-					</div>
-					<label className="block">
-						Task version
-						<input
-							className={inputClass}
-							value={taskVersion}
-							onChange={(e) => setTaskVersion(e.target.value)}
-						/>
-					</label>
-					{task && (
-						<p className="text-sm">
-							Required config:{" "}
-							{schemas.data?.tasks[task]?.required?.join(", ") || "See schema"}
-						</p>
-					)}
-					<label className="block">
-						Task config (JSON; credentials must be secret references)
-						<textarea
-							rows={5}
-							className={`${inputClass} font-mono`}
-							value={config}
-							onChange={(e) => setConfig(e.target.value)}
-						/>
-					</label>
-					<label className="block">
-						Assets (JSON map of flat filename to text)
-						<textarea
-							rows={5}
-							className={`${inputClass} font-mono`}
-							value={assets}
-							onChange={(e) => setAssets(e.target.value)}
-						/>
-					</label>
-					<details>
-						<summary>
-							Advanced complete job JSON (overrides guided fields; includes
-							dependencies and hooks)
-						</summary>
-						<textarea
-							aria-label="Complete job JSON"
-							rows={14}
-							className={`${inputClass} font-mono`}
-							value={advanced}
-							onChange={(e) => setAdvanced(e.target.value)}
-						/>
-					</details>
-				</>
-			) : (
-				<>
-					<label className="block">
-						Dataset
-						<select
-							className={inputClass}
-							value={dataset}
-							onChange={(e) => setDataset(e.target.value)}
+						<button
+							type="button"
+							className={buttonClass}
+							disabled={!sourceJob || busy}
+							onClick={async () => {
+								setBusy(true);
+								setMessage("");
+								try {
+									const source = await operationsApi.jobSource(sourceJob);
+									setNamespace(source.namespace);
+									setPlacement(source.placement_database);
+									setPreview(null);
+									setAdvanced(JSON.stringify(source.spec, null, 2));
+									setAssets(JSON.stringify(source.assets, null, 2));
+									setIntent("modify");
+								} catch (error) {
+									setMessage(
+										error instanceof Error
+											? error.message
+											: "Source unavailable",
+									);
+								} finally {
+									setBusy(false);
+								}
+							}}
 						>
-							<option value="">Select a catalog dataset</option>
-							{(catalog.data ?? [])
-								.filter((t) => t.namespace === namespace)
-								.map((t) => (
-									<option key={t.id} value={t.id}>
-										{t.id}
-									</option>
-								))}
-						</select>
-					</label>
-					{kind === "access" ? (
+							Load authorized Morax job
+						</button>
+
 						<label className="block">
-							Requested scope
+							Change type
 							<select
 								className={inputClass}
-								value={scope}
-								onChange={(e) => setScope(e.target.value as "read" | "metadata")}
+								value={intent}
+								onChange={(e) => setIntent(e.target.value as "create" | "modify")}
 							>
-								<option value="read">Dataset read (request only)</option>
-								<option value="metadata">Metadata (request only)</option>
+								<option value="create">New job</option>
+								<option value="modify">Modify existing job</option>
 							</select>
 						</label>
-					) : (
 						<label className="block">
-							Proposed metadata change
-							<textarea
-								rows={6}
+							Database folder
+							<select
+								aria-label="Database folder"
 								className={inputClass}
-								value={change}
-								onChange={(e) => setChange(e.target.value)}
+								value={placement}
+								onChange={(e) => setPlacement(e.target.value)}
+							>
+								<option value="">Select a source-defined database</option>
+								{(namespaceAllowed
+									? (schemas.data?.databases[namespace] ?? [])
+									: []
+								).map((db) => (
+									<option key={db}>{db}</option>
+								))}
+							</select>
+						</label>
+						<label className="block">
+							Window size
+							<input
+								className={inputClass}
+								value={windowSize}
+								onChange={(e) => setWindowSize(e.target.value)}
+								placeholder="Enter a Morax window, e.g. 1d"
 							/>
 						</label>
+						<p className="text-sm text-muted">
+							Tasks and validation schemas come from the configured Morax checkout.
+							For modifications, enter the complete existing job specification in the
+							advanced editor; the server binds it to the current source revision.
+						</p>
+						<div className="grid gap-3 md:grid-cols-2">
+							<label>
+								Job name
+								<input
+									className={inputClass}
+									value={name}
+									onChange={(e) => setName(e.target.value)}
+									placeholder="namespace.slug or database.table"
+								/>
+							</label>
+							<label>
+								Owner
+								<input
+									className={inputClass}
+									value={owner}
+									onChange={(e) => setOwner(e.target.value)}
+								/>
+							</label>
+							<label>
+								Start date
+								<input
+									type="date"
+									className={inputClass}
+									value={start}
+									onChange={(e) => setStart(e.target.value)}
+								/>
+							</label>
+							<label>
+								Cron interval
+								<input
+									className={inputClass}
+									value={interval}
+									onChange={(e) => setInterval(e.target.value)}
+								/>
+							</label>
+							<label>
+								Task type
+								<select
+									className={inputClass}
+									value={task}
+									onChange={(e) => setTask(e.target.value)}
+								>
+									<option value="">Select a source-defined task</option>
+									{Object.keys(schemas.data?.tasks ?? {}).map((t) => (
+										<option key={t}>{t}</option>
+									))}
+								</select>
+							</label>
+						</div>
+						<label className="block">
+							Task version
+							<input
+								className={inputClass}
+								value={taskVersion}
+								onChange={(e) => setTaskVersion(e.target.value)}
+							/>
+						</label>
+						{task && (
+							<p className="text-sm">
+								Required config:{" "}
+								{schemas.data?.tasks[task]?.required?.join(", ") || "See schema"}
+							</p>
+						)}
+						<label className="block">
+							Task config (JSON; credentials must be secret references)
+							<textarea
+								rows={5}
+								className={`${inputClass} font-mono`}
+								value={config}
+								onChange={(e) => setConfig(e.target.value)}
+							/>
+						</label>
+						<label className="block">
+							Assets (JSON map of flat filename to text)
+							<textarea
+								rows={5}
+								className={`${inputClass} font-mono`}
+								value={assets}
+								onChange={(e) => setAssets(e.target.value)}
+							/>
+						</label>
+						<details>
+							<summary>
+								Advanced complete job JSON (overrides guided fields; includes
+								dependencies and hooks)
+							</summary>
+							<textarea
+								aria-label="Complete job JSON"
+								rows={14}
+								className={`${inputClass} font-mono`}
+								value={advanced}
+								onChange={(e) => setAdvanced(e.target.value)}
+							/>
+						</details>
+					</>
+				) : (
+					<>
+						<label className="block">
+							Dataset
+							<select
+								className={inputClass}
+								value={dataset}
+								onChange={(e) => setDataset(e.target.value)}
+							>
+								<option value="">Select a catalog dataset</option>
+								{(catalog.data ?? [])
+									.filter((t) => t.namespace === namespace)
+									.map((t) => (
+										<option key={t.id} value={t.id}>
+											{t.id}
+										</option>
+									))}
+							</select>
+						</label>
+						{kind === "access" ? (
+							<label className="block">
+								Requested scope
+								<select
+									className={inputClass}
+									value={scope}
+									onChange={(e) =>
+										setScope(e.target.value as "read" | "metadata")
+									}
+								>
+									<option value="read">Dataset read (request only)</option>
+									<option value="metadata">Metadata (request only)</option>
+								</select>
+							</label>
+						) : (
+							<label className="block">
+								Proposed metadata change
+								<textarea
+									rows={6}
+									className={inputClass}
+									value={change}
+									onChange={(e) => setChange(e.target.value)}
+								/>
+							</label>
+						)}
+					</>
+				)}
+				<div className="flex flex-wrap gap-2">
+					{kind === "job" && (
+						<button
+							type="button"
+							className={buttonClass}
+							disabled={busy || !session.workflows_enabled || !namespaceAllowed}
+							onClick={() => run("validate")}
+						>
+							Validate and preview YAML
+						</button>
 					)}
-				</>
-			)}
-			<div className="flex flex-wrap gap-2">
-				{kind === "job" && (
 					<button
 						type="button"
 						className={buttonClass}
 						disabled={busy || !session.workflows_enabled || !namespaceAllowed}
-						onClick={() => run("validate")}
+						onClick={() => run("save")}
 					>
-						Validate and preview YAML
+						Save record
 					</button>
+				</div>
+				{message && <output className="whitespace-pre-wrap">{message}</output>}
+				{saved && (
+					<p>
+						Record {saved.id} · {saved.status} · Applied: {saved.applied ? "yes" : "no"}{" "}
+						· Execution: {saved.execution}
+					</p>
 				)}
-				<button
-					type="button"
-					className={buttonClass}
-					disabled={busy || !session.workflows_enabled || !namespaceAllowed}
-					onClick={() => run("save")}
-				>
-					Save record
-				</button>
-			</div>
-			{message && <output className="whitespace-pre-wrap">{message}</output>}
-			{saved && (
-				<p>
-					Record {saved.id} · {saved.status} · Applied: {saved.applied ? "yes" : "no"} ·
-					Execution: {saved.execution}
-				</p>
-			)}
+			</fieldset>
 			{preview && (
 				<section aria-label="Validation results">
 					<p>
@@ -466,7 +476,7 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 	const session = useQuery({ queryKey: ["session"], queryFn: operationsApi.session });
 	return (
 		<div className="space-y-4">
-			<PageHero
+			<PageTitle
 				eyebrow={kind === "job" ? "BATCH" : kind === "access" ? "ACCESS" : "GOVERNANCE"}
 				title={
 					kind === "job"
@@ -541,13 +551,13 @@ export function ReviewsPage() {
 	if (disabled)
 		return (
 			<div className="space-y-4">
-				<PageHero eyebrow="GOVERNANCE" title="Change requests (records)" />
+				<PageTitle eyebrow="GOVERNANCE" title="Change requests (records)" />
 				<p role="alert">{DISABLED_MESSAGE}</p>
 			</div>
 		);
 	return (
 		<div className="space-y-4">
-			<PageHero eyebrow="GOVERNANCE" title="Change requests (records)" />
+			<PageTitle eyebrow="GOVERNANCE" title="Change requests (records)" />
 			<p>
 				Requests are kept here as records. Nothing is approved, rejected, applied or granted
 				from this page.
@@ -644,13 +654,13 @@ export function AuditPage() {
 	if (disabled)
 		return (
 			<section className="space-y-3">
-				<PageHero eyebrow="ACCESS" title="Audit log" />
+				<PageTitle eyebrow="ACCESS" title="Audit log" />
 				<p role="alert">{DISABLED_MESSAGE}</p>
 			</section>
 		);
 	return (
 		<section className="space-y-3">
-			<PageHero eyebrow="ACCESS" title="Audit log" />
+			<PageTitle eyebrow="ACCESS" title="Audit log" />
 			<p>
 				Namespace-scoped operational events, newest first. Central retention and archive are
 				separate deployment requirements.

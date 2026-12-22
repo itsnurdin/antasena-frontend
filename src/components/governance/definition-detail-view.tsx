@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
-import { PageHero } from "@/components/ui/page-hero";
+import { PageTitle } from "@/components/ui/page-title";
 import { specsApi } from "@/lib/api";
 import { BackLink, Code, Field, LoadError, Section } from "./shared";
 
@@ -27,7 +27,7 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 				/>
 			) : (
 				<>
-					<PageHero
+					<PageTitle
 						eyebrow={`${data.namespace} / ${data.kind} / ${data.tier || "no tier"}`}
 						title={data.id}
 						mono
@@ -49,7 +49,7 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 								</Link>
 							) : null}
 						</p>
-					</PageHero>
+					</PageTitle>
 
 					<Section title="Physical definition">
 						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

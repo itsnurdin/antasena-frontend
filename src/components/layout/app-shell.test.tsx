@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell";
 import { currentHref, NAV_GROUPS } from "./nav-config";
@@ -81,4 +81,21 @@ it("styles the current mobile link and scrolls it into view on each route", () =
 	expect(scrollIntoView.mock.contexts[1]).toBe(
 		mobile.getByRole("link", { name: "Data catalog" }),
 	);
+});
+
+it("opens the narrow-screen menu on request and closes it on Escape and on a new route", () => {
+	const { rerender } = render(<AppShell>content</AppShell>);
+	const menu = screen.getByLabelText("Mobile navigation");
+	const open = screen.getByRole("button", { name: "Open menu" });
+	expect(menu.className).toContain("hidden max-h");
+	fireEvent.click(open);
+	expect(open.getAttribute("aria-expanded")).toBe("true");
+	expect(menu.className).toContain("flex max-h");
+	fireEvent.keyDown(window, { key: "Escape" });
+	expect(open.getAttribute("aria-expanded")).toBe("false");
+	expect(document.activeElement).toBe(open);
+	fireEvent.click(open);
+	mocks.pathname = "/jobs";
+	rerender(<AppShell>content</AppShell>);
+	expect(open.getAttribute("aria-expanded")).toBe("false");
 });

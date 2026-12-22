@@ -27,10 +27,9 @@ it("treats absent, blank and malformed values as no filter", () => {
 		tier: undefined,
 		pii: undefined,
 		federated: undefined,
-		includeExample: true,
+		includeExample: false,
 	});
 	expect(hasActiveFilters(filters)).toBe(false);
-	expect(hasActiveFilters(readCatalogFilters(new URLSearchParams("examples=false")))).toBe(true);
 });
 
 it("changes only the named keys and keeps the selected table and tab", () => {
@@ -40,4 +39,13 @@ it("changes only the named keys and keeps the selected table and tab", () => {
 	);
 	expect(catalogHref(params, CLEAR_FILTERS)).toBe("/catalog?table=a.b&tab=lineage");
 	expect(catalogHref(new URLSearchParams("q=x"), CLEAR_FILTERS)).toBe("/catalog");
+});
+
+it("takes examples from the link first and the reader's choice otherwise", () => {
+	const include = (query: string, chosen: boolean) =>
+		readCatalogFilters(new URLSearchParams(query), chosen).includeExample;
+	expect(include("", false)).toBe(false);
+	expect(include("", true)).toBe(true);
+	expect(include("examples=true", false)).toBe(true);
+	expect(include("examples=false", true)).toBe(false);
 });

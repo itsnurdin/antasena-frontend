@@ -12,11 +12,11 @@ import {
 	Workflow,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { InventoryNotice } from "@/components/catalog/inventory-notice";
 import { Card } from "@/components/ui/card";
 import { StatSkeleton } from "@/components/ui/skeleton";
 import { catalogApi, jobsApi } from "@/lib/api";
+import { useShowExamples } from "@/lib/show-examples";
 
 /** One count inside a card. The number is always the returned value, never a substitute. */
 function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
@@ -98,7 +98,7 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
 }
 
 export function WorkspaceOverview() {
-	const [examples, setExamples] = useState(false);
+	const [examples, setExamples] = useShowExamples();
 	const catalog = useQuery({
 		queryKey: ["overview-catalog", examples],
 		queryFn: () => catalogApi.inventory({ includeExample: examples }),
