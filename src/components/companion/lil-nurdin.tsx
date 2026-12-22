@@ -77,7 +77,7 @@ export function LilNurdinCompanion() {
 
 	const motionReduced = systemReducedMotion || Boolean(preferences?.reduceMotion);
 	const still = Boolean(preferences?.paused) || motionReduced;
-	const scale = SIZE_SCALE[preferences?.size ?? "medium"];
+	const scale = SIZE_SCALE[preferences?.size ?? DEFAULT_PREFERENCES.size];
 	/** Reactions nobody asked for: hover, idle variations and mouse following. */
 	const unsolicited = Boolean(preferences?.visible) && !still && !preferences?.quiet && !open;
 
@@ -240,7 +240,7 @@ export function LilNurdinCompanion() {
 				<div
 					data-testid="pet-container"
 					data-size={preferences.size}
-					className="fixed z-40 flex flex-col items-center text-ink"
+					className="group fixed z-40 flex flex-col items-center text-ink"
 					style={{
 						right: preferences.right,
 						bottom: preferences.bottom,
@@ -253,7 +253,12 @@ export function LilNurdinCompanion() {
 						type="button"
 						aria-label="Ask Lil Nurdin. Drag to move, or use arrow keys."
 						aria-expanded={open}
-						className="touch-none rounded-xl outline-offset-2 drop-shadow-lg focus-visible:outline-2 focus-visible:outline-accent"
+						// Faded while idle so the rows under it stay readable; solid as soon as it is in use.
+						className={`touch-none rounded-xl outline-offset-2 drop-shadow-lg focus-visible:outline-2 focus-visible:outline-accent motion-safe:transition-opacity ${
+							open || settingsOpen || work || dragMood
+								? ""
+								: "opacity-50 group-hover:opacity-100 group-focus-within:opacity-100"
+						}`}
 						onClick={() => {
 							if (suppressClick.current) {
 								suppressClick.current = false;

@@ -26,9 +26,10 @@ for (const width of [1280, 390]) {
 		await page.keyboard.press("Enter");
 		const dialog = page.getByRole("dialog", { name: "Lil Nurdin settings" });
 		await expect(dialog).toBeVisible();
-		await expect(dialog.getByRole("radio", { name: "Medium" })).toBeFocused();
+		await expect(dialog.getByRole("radio", { name: "Small" })).toBeFocused();
 		const box = await dialog.boundingBox();
 		expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
+		await page.keyboard.press("ArrowRight");
 		await page.keyboard.press("ArrowRight");
 		await expect(page.getByTestId("pet-container")).toHaveAttribute("data-size", "large");
 		await page.screenshot({ path: info.outputPath(`settings-${width}.png`) });

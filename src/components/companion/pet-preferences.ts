@@ -24,7 +24,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	visible: true,
 	paused: false,
 	...DEFAULT_POSITION,
-	size: "medium",
+	size: "small",
 	quiet: false,
 	reduceMotion: false,
 };

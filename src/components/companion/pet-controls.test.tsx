@@ -52,7 +52,7 @@ it("opens a labelled settings dialog with focus inside and closes on Escape", ()
 	const dialog = openSettings();
 	expect(toggle.getAttribute("aria-expanded")).toBe("true");
 	expect(toggle.getAttribute("aria-controls")).toBe(dialog.id);
-	expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Medium" }));
+	expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Small" }));
 	fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
 	expect(screen.queryByRole("dialog", { name: "Lil Nurdin settings" })).toBeNull();
 	expect(document.activeElement).toBe(toggle);
@@ -159,7 +159,7 @@ it("works with blocked storage and rejects malformed values", () => {
 		throw new Error("blocked");
 	});
 	view();
-	expect(screen.getByTestId("pet-container").dataset.size).toBe("medium");
+	expect(screen.getByTestId("pet-container").dataset.size).toBe("small");
 	openSettings();
 	fireEvent.click(screen.getByRole("radio", { name: "Large" }));
 	expect(screen.getByTestId("pet-container").dataset.size).toBe("large");
@@ -169,7 +169,7 @@ it("works with blocked storage and rejects malformed values", () => {
 		JSON.stringify({ size: "huge", quiet: "yes", reduceMotion: 1, right: "x" }),
 	);
 	expect(loadPreferences()).toMatchObject({
-		size: "medium",
+		size: "small",
 		quiet: false,
 		reduceMotion: false,
 		right: 20,
