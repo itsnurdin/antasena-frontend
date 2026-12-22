@@ -53,7 +53,7 @@ export const NAV_GROUPS: NavGroup[] = [
 		items: [
 			{ label: "Jobs", href: "/jobs", icon: Boxes, ready: true },
 			{ label: "Runs", href: "/runs", icon: PlayCircle, ready: true },
-			{ label: "Create job", href: "/jobs/new", icon: Plus, ready: true },
+			{ label: "Request a job", href: "/jobs/new", icon: Plus, ready: true },
 			{ label: "Table definitions", href: "/tables", icon: FileText, ready: true },
 			{ label: "Change requests", href: "/changes", icon: GitPullRequest, ready: true },
 		],
@@ -98,7 +98,7 @@ export const NAV_GROUPS: NavGroup[] = [
 
 /**
  * The one navigation href that names the current page: the longest ready href equal to the
- * pathname or a parent of it on a whole path segment. `/jobs/new` is "Create job", not also
+ * pathname or a parent of it on a whole path segment. `/jobs/new` is "Request a job", not also
  * "Jobs"; `/catalogue` matches nothing rather than `/catalog`.
  */
 export function currentHref(pathname: string, items: NavItem[]): string | undefined {

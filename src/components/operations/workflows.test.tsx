@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, catalogApi } from "@/lib/api";
 import { operationsApi, type Session, type WorkflowRequest } from "@/lib/operations-api";
 import { PolicyPage } from "./profile";
-import { AuditPage, DraftEditor, ReviewsPage } from "./workflows";
+import { AuditPage, DraftEditor, ReviewsPage, WorkflowPage } from "./workflows";
 
 vi.mock("@/lib/operations-api", async (original) => ({
 	...(await original<typeof import("@/lib/operations-api")>()),
@@ -466,4 +466,11 @@ it("keeps loaded audit events when an older page fails, and hides them when a re
 	await client.invalidateQueries({ queryKey: ["audit"] });
 	expect(await screen.findByText("Audit records unavailable or unauthorized.")).toBeTruthy();
 	expect(screen.queryByText(/op\.9/)).toBeNull();
+});
+
+it("replaces the form with a next step when records are switched off", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue({ ...session, workflows_enabled: false });
+	view(<WorkflowPage kind="access" />);
+	expect(await screen.findByText(/Access is decided in the rbac repository/)).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Save record" })).toBeNull();
 });

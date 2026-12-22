@@ -2,19 +2,33 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Tag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import { useShowExamples } from "@/lib/show-examples";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { Empty, LoadError, PageHeader } from "./shared";
 
 const UNDECLARED = "not declared";
 
+export function PrivacyHeader() {
+	return (
+		<PageHeader title="Data privacy">
+			The PII posture each Morax resource declares: classification, rationale, PII columns and
+			the reader role access should be narrowed to.
+		</PageHeader>
+	);
+}
+
 export function PrivacyView() {
-	const [classification, setClassification] = useState("");
-	const [includeExample, setIncludeExample] = useShowExamples();
+	const { get, set } = useUrlFilters();
+	const classification = get("classification");
+	const setClassification = (value: string) => set({ classification: value });
+	const [storedExample, setStoredExample] = useShowExamples();
+	// A link that states it wins; otherwise the reader's own choice applies.
+	const includeExample = get("examples") === "true" || storedExample;
 	const { data, isPending, isError, error, refetch } = useQuery({
 		queryKey: ["privacy"],
 		queryFn: () => specsApi.privacy(),
@@ -38,10 +52,7 @@ export function PrivacyView() {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<PageHeader title="Data privacy">
-				The PII posture each Morax resource declares: classification, rationale, PII columns
-				and the reader role access should be narrowed to.
-			</PageHeader>
+			<PrivacyHeader />
 			{isPending ? (
 				<LoadingSkeleton label="Loading PII declarations..." />
 			) : isError ? (
@@ -83,7 +94,8 @@ export function PrivacyView() {
 								type="checkbox"
 								checked={includeExample}
 								onChange={(event) => {
-									setIncludeExample(event.target.checked);
+									setStoredExample(event.target.checked);
+									set({ examples: event.target.checked ? "true" : "" });
 									setClassification("");
 								}}
 							/>

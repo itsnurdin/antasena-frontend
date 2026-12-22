@@ -1,16 +1,30 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import type { CheckOrigin } from "@/lib/spec-types";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { ChecksTable, ORIGIN_LABEL } from "./checks-table";
 import { Empty, LoadError, PageHeader } from "./shared";
 
+const SEVERITIES = ["error", "warning", "not stated"];
+
+export function QualityHeader() {
+	return (
+		<PageHeader title="Data quality">
+			Quality rules declared in Morax: data contracts and job expectations assets. These are
+			the rules a ch-expectations hook will run, not results.
+		</PageHeader>
+	);
+}
+
 export function QualityView() {
-	const [origin, setOrigin] = useState<CheckOrigin | "">("");
-	const [severity, setSeverity] = useState("");
+	const { get, set } = useUrlFilters();
+	// Only offered values count; anything else in the address means no filter.
+	const origin = Object.hasOwn(ORIGIN_LABEL, get("origin")) ? (get("origin") as CheckOrigin) : "";
+	const severity = SEVERITIES.includes(get("severity")) ? get("severity") : "";
 	const { data, isPending, isError, error, refetch } = useQuery({
 		queryKey: ["quality"],
 		queryFn: () => specsApi.quality(),
@@ -29,10 +43,7 @@ export function QualityView() {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<PageHeader title="Data quality">
-				Quality rules declared in Morax: data contracts and job expectations assets. These
-				are the rules a ch-expectations hook will run, not results.
-			</PageHeader>
+			<QualityHeader />
 			{isPending ? (
 				<LoadingSkeleton label="Loading declared rules..." />
 			) : isError ? (
@@ -54,7 +65,7 @@ export function QualityView() {
 							aria-label="Filter origin"
 							className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
 							value={origin}
-							onChange={(event) => setOrigin(event.target.value as CheckOrigin | "")}
+							onChange={(event) => set({ origin: event.target.value })}
 						>
 							<option value="">All origins</option>
 							{(Object.keys(ORIGIN_LABEL) as CheckOrigin[]).map((value) => (
@@ -67,7 +78,7 @@ export function QualityView() {
 							aria-label="Filter severity"
 							className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
 							value={severity}
-							onChange={(event) => setSeverity(event.target.value)}
+							onChange={(event) => set({ severity: event.target.value })}
 						>
 							<option value="">All severities</option>
 							<option value="error">error</option>

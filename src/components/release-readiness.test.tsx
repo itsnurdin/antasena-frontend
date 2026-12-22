@@ -10,7 +10,10 @@ import { JobsView } from "./jobs/jobs-view";
 import { AppShell } from "./layout/app-shell";
 
 const mocks = vi.hoisted(() => ({ theme: "dark", setTheme: vi.fn(), pathname: "/jobs/fixture" }));
-vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
+vi.mock("next/navigation", async () => ({
+	...(await import("@/test/navigation")),
+	usePathname: () => mocks.pathname,
+}));
 vi.mock("next-themes", () => ({
 	useTheme: () => ({ resolvedTheme: mocks.theme, setTheme: mocks.setTheme }),
 }));

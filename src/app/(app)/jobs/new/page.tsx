@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { WorkflowPage } from "@/components/operations/workflows";
 
-export const metadata: Metadata = { title: "Create job" };
+export const metadata: Metadata = { title: "Request a job" };
 
 export default function Page() {
 	return <WorkflowPage kind="job" />;

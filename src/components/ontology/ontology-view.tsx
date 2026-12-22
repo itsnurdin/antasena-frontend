@@ -75,29 +75,48 @@ function EntityGlossary({ entityId, shown }: { entityId: string; shown: Metadata
 	);
 }
 
+export function OntologyHeader({ aside }: { aside?: React.ReactNode }) {
+	return (
+		<PageTitle eyebrow="CATALOG / SEMANTIC MODEL" title="Ontology" aside={aside}>
+			<p>
+				Business entities, canonical keys, grains and explicit relationships across the
+				Medallion layers.
+			</p>
+		</PageTitle>
+	);
+}
+
 export function OntologyView() {
 	const params = useSearchParams();
 	const router = useRouter();
 	const query = useQuery({ queryKey: ["ontology"], queryFn: () => metadataApi.ontology() });
-	if (query.isPending) return <LoadingSkeleton label="Loading ontology…" />;
+	if (query.isPending)
+		return (
+			<>
+				<OntologyHeader />
+				<LoadingSkeleton label="Loading ontology…" />
+			</>
+		);
 	if (query.isError)
 		return (
-			<div role="alert">
-				<h1>Ontology</h1>
-				<p className="text-bad mt-3">
-					{accessDeniedMessage(query.error, "the ontology") ??
-						`Could not load ontology: ${query.error.message}`}
-				</p>
-				{isRetryable(query.error) && (
-					<button
-						type="button"
-						onClick={() => query.refetch()}
-						className="mt-2 min-h-11 rounded-md border border-line px-4 text-accent hover:border-accent"
-					>
-						Retry
-					</button>
-				)}
-			</div>
+			<>
+				<OntologyHeader />
+				<div role="alert">
+					<p className="text-bad">
+						{accessDeniedMessage(query.error, "the ontology") ??
+							`Could not load ontology: ${query.error.message}`}
+					</p>
+					{isRetryable(query.error) && (
+						<button
+							type="button"
+							onClick={() => query.refetch()}
+							className="mt-2 min-h-11 rounded-md border border-line px-4 text-accent hover:border-accent"
+						>
+							Retry
+						</button>
+					)}
+				</div>
+			</>
 		);
 	const data = query.data;
 	if (
@@ -107,10 +126,10 @@ export function OntologyView() {
 		(data.status === "not_configured" && data.source.includes("service"))
 	)
 		return (
-			<section>
-				<h1>Ontology</h1>
+			<>
+				<OntologyHeader />
 				<MetadataNotice data={data} />
-			</section>
+			</>
 		);
 	const domain = params.get("domain") ?? data.domains[0]?.id;
 	const current = data.domains.find((d) => d.id === domain);
@@ -130,9 +149,7 @@ export function OntologyView() {
 	};
 	return (
 		<>
-			<PageTitle
-				eyebrow="CATALOG / SEMANTIC MODEL"
-				title="Ontology"
+			<OntologyHeader
 				aside={
 					<Tag tone="info">
 						Read-only ·{" "}
@@ -143,12 +160,7 @@ export function OntologyView() {
 								: data.source}
 					</Tag>
 				}
-			>
-				<p>
-					Business entities, canonical keys, grains and explicit relationships across the
-					Medallion layers.
-				</p>
-			</PageTitle>
+			/>
 			<MetadataNotice data={data} />
 			{!data.domains.length ? (
 				<section className="rounded-lg border border-dashed border-line p-8 text-muted">

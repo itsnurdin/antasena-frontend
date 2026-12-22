@@ -1,7 +1,8 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { catalogApi } from "@/lib/api";
@@ -37,6 +38,28 @@ function jsonAssets(text: string): Record<string, string> {
 	if (Object.values(value).some((v) => typeof v !== "string"))
 		throw new Error("Every asset must contain text");
 	return value as Record<string, string>;
+}
+
+/** What to do instead, while records are switched off. */
+const NEXT_STEP: Record<Kind, string> = {
+	job: "To add or change a job, open a merge request in morax. A maintainer reviews and merges it there.",
+	metadata:
+		"To change metadata, open a merge request in morax. A maintainer reviews and merges it there.",
+	access: "Access is decided in the rbac repository, so ask for it there.",
+};
+
+function DisabledNotice({ children }: { children: ReactNode }) {
+	return (
+		<div className="max-w-xl space-y-2 rounded-lg border border-line bg-surface p-5">
+			<p role="alert" className="font-semibold">
+				{DISABLED_MESSAGE}
+			</p>
+			<p className="text-sm text-muted">{children}</p>
+			<Link href="/catalog" className="inline-block text-sm text-accent underline">
+				Browse the data catalog
+			</Link>
+		</div>
+	);
 }
 
 export function DraftEditor({
@@ -489,8 +512,12 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 			/>
 			<div className="max-w-4xl space-y-4">
 				{session.isError && <p role="alert">Session unavailable. Sign in again.</p>}
-				<DecisionNote kind={kind} />
-				{session.data && (
+				{session.data?.workflows_enabled === false ? (
+					<DisabledNotice>{NEXT_STEP[kind]}</DisabledNotice>
+				) : (
+					<DecisionNote kind={kind} />
+				)}
+				{session.data && session.data.workflows_enabled !== false && (
 					<div className="rounded-lg border border-line bg-surface p-5">
 						<DraftEditor kind={kind} session={session.data} />
 					</div>
@@ -553,7 +580,10 @@ export function ReviewsPage() {
 		return (
 			<div className="space-y-4">
 				<PageTitle eyebrow="GOVERNANCE" title="Change requests (records)" />
-				<p role="alert">{DISABLED_MESSAGE}</p>
+				<DisabledNotice>
+					No requests are recorded while this is off. Job and metadata changes are
+					reviewed as merge requests in morax, and access in the rbac repository.
+				</DisabledNotice>
 			</div>
 		);
 	return (
@@ -656,7 +686,9 @@ export function AuditPage() {
 		return (
 			<section className="space-y-3">
 				<PageTitle eyebrow="ACCESS" title="Audit log" />
-				<p role="alert">{DISABLED_MESSAGE}</p>
+				<DisabledNotice>
+					There are no record events to show while this is off.
+				</DisabledNotice>
 			</section>
 		);
 	return (

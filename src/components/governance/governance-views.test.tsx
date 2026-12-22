@@ -18,6 +18,7 @@ import { DefinitionsView } from "./definitions-view";
 import { PrivacyView } from "./privacy-view";
 import { QualityView } from "./quality-view";
 
+vi.mock("next/navigation", () => import("@/test/navigation"));
 vi.mock("@/lib/api", async (original) => ({
 	...(await original<typeof import("@/lib/api")>()),
 	specsApi: {

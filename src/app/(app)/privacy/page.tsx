@@ -1,8 +1,22 @@
 import type { Metadata } from "next";
-import { PrivacyView } from "@/components/governance/privacy-view";
+import { Suspense } from "react";
+import { PrivacyHeader, PrivacyView } from "@/components/governance/privacy-view";
+import { LoadingSkeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Data privacy" };
 
 export default function PrivacyPage() {
-	return <PrivacyView />;
+	// The filters come from the address, which is only known in the browser.
+	return (
+		<Suspense
+			fallback={
+				<div className="flex flex-col gap-5">
+					<PrivacyHeader />
+					<LoadingSkeleton label="Loading PII declarations..." />
+				</div>
+			}
+		>
+			<PrivacyView />
+		</Suspense>
+	);
 }

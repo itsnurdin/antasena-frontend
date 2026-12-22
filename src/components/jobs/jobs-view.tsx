@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, BriefcaseBusiness, Search } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { TierTag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
 import { PageTitle } from "@/components/ui/page-title";
@@ -11,11 +11,26 @@ import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { jobsApi } from "@/lib/api";
 import { useShowExamples } from "@/lib/show-examples";
+import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
+
+export function JobsHeader() {
+	return (
+		<PageTitle eyebrow="BATCH" title="Jobs">
+			<p>
+				Job definitions from Morax. Open a job to inspect available Airflow execution
+				history.
+			</p>
+		</PageTitle>
+	);
+}
 
 export function JobsView() {
-	const [search, setSearch] = useState("");
-	const [namespace, setNamespace] = useState("");
-	const [includeExample, setIncludeExample] = useShowExamples();
+	const { get, set } = useUrlFilters();
+	const [search, setSearch] = useUrlSearch();
+	const namespace = get("namespace");
+	const [storedExample, setStoredExample] = useShowExamples();
+	// A link that states it wins; otherwise the reader's own choice applies.
+	const includeExample = get("examples") === "true" || storedExample;
 
 	const { data, isPending, isError, error, refetch } = useQuery({
 		queryKey: ["jobs", { includeExample }],
@@ -23,8 +38,12 @@ export function JobsView() {
 	});
 
 	const namespaces = useMemo(
-		() => [...new Set((data ?? []).map((job) => job.namespace))].sort(),
-		[data],
+		() =>
+			// The chosen one stays listed, even when no job has it.
+			[...new Set([...(data ?? []).map((job) => job.namespace), namespace])]
+				.filter(Boolean)
+				.sort(),
+		[data, namespace],
 	);
 
 	const filtered = useMemo(() => {
@@ -40,12 +59,7 @@ export function JobsView() {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<PageTitle eyebrow="BATCH" title="Jobs">
-				<p>
-					Job definitions from Morax. Open a job to inspect available Airflow execution
-					history.
-				</p>
-			</PageTitle>
+			<JobsHeader />
 
 			<div className="flex flex-wrap items-center gap-3">
 				<div className="flex min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 py-2">
@@ -53,7 +67,7 @@ export function JobsView() {
 					<input
 						aria-label="Search jobs"
 						className="w-full bg-transparent text-sm text-ink outline-none"
-						placeholder="Search jobs, tasks or owners..."
+						placeholder="Search jobs, tasks or owners…"
 						value={search}
 						onChange={(event) => setSearch(event.target.value)}
 					/>
@@ -63,7 +77,7 @@ export function JobsView() {
 					aria-label="Filter namespace"
 					className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
 					value={namespace}
-					onChange={(event) => setNamespace(event.target.value)}
+					onChange={(event) => set({ namespace: event.target.value })}
 				>
 					<option value="">All namespaces</option>
 					{namespaces.map((value) => (
@@ -78,8 +92,11 @@ export function JobsView() {
 						type="checkbox"
 						checked={includeExample}
 						onChange={(event) => {
-							setIncludeExample(event.target.checked);
-							setNamespace("");
+							setStoredExample(event.target.checked);
+							set({
+								examples: event.target.checked ? "true" : "",
+								namespace: "",
+							});
 						}}
 					/>
 					Include examples

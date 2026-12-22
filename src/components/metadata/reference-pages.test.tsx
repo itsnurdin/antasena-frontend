@@ -123,3 +123,17 @@ it.each([
 	expect(await screen.findByText(text)).toBeTruthy();
 	expect(screen.queryByText(/No business terms match/)).toBeNull();
 });
+
+it("keeps the page title while loading and after a failure", async () => {
+	vi.mocked(metadataApi.glossary).mockRejectedValue(new Error("fixture"));
+	render(
+		<QueryClientProvider
+			client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+		>
+			<GlossaryView />
+		</QueryClientProvider>,
+	);
+	expect(screen.getByRole("heading", { level: 1, name: "Glossary" })).toBeTruthy();
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	expect(screen.getByRole("heading", { level: 1, name: "Glossary" })).toBeTruthy();
+});

@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { jobsApi } from "@/lib/api";
 import { JobsView } from "./jobs-view";
 
+vi.mock("next/navigation", () => import("@/test/navigation"));
 vi.mock("@/lib/api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/api")>()),
 	jobsApi: { list: vi.fn() },

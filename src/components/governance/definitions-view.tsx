@@ -3,19 +3,32 @@
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Tag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import { useShowExamples } from "@/lib/show-examples";
+import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
 import { Empty, LoadError, PageHeader } from "./shared";
 
+export function DefinitionsHeader() {
+	return (
+		<PageHeader title="Table definitions">
+			Resource specifications declared in Morax (tables, views, databases), read-only. A
+			change to a definition is a merge request to Morax, not an edit here.
+		</PageHeader>
+	);
+}
+
 export function DefinitionsView() {
-	const [search, setSearch] = useState("");
-	const [namespace, setNamespace] = useState("");
-	const [kind, setKind] = useState("");
-	const [includeExample, setIncludeExample] = useShowExamples();
+	const { get, set } = useUrlFilters();
+	const [search, setSearch] = useUrlSearch();
+	const namespace = get("namespace");
+	const kind = get("kind");
+	const [storedExample, setStoredExample] = useShowExamples();
+	// A link that states it wins; otherwise the reader's own choice applies.
+	const includeExample = get("examples") === "true" || storedExample;
 
 	const { data, isPending, isError, error, refetch } = useQuery({
 		queryKey: ["definitions", { includeExample }],
@@ -23,10 +36,16 @@ export function DefinitionsView() {
 	});
 
 	const namespaces = useMemo(
-		() => [...new Set((data ?? []).map((row) => row.namespace))].sort(),
-		[data],
+		() =>
+			[...new Set([...(data ?? []).map((row) => row.namespace), namespace])]
+				.filter(Boolean)
+				.sort(),
+		[data, namespace],
 	);
-	const kinds = useMemo(() => [...new Set((data ?? []).map((row) => row.kind))].sort(), [data]);
+	const kinds = useMemo(
+		() => [...new Set([...(data ?? []).map((row) => row.kind), kind])].filter(Boolean).sort(),
+		[data, kind],
+	);
 
 	const filtered = useMemo(() => {
 		const query = search.trim().toLowerCase();
@@ -42,10 +61,7 @@ export function DefinitionsView() {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<PageHeader title="Table definitions">
-				Resource specifications declared in Morax (tables, views, databases), read-only. A
-				change to a definition is a merge request to Morax, not an edit here.
-			</PageHeader>
+			<DefinitionsHeader />
 
 			<div className="flex flex-wrap items-center gap-3">
 				<div className="flex min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 py-2">
@@ -53,7 +69,7 @@ export function DefinitionsView() {
 					<input
 						aria-label="Search definitions"
 						className="w-full bg-transparent text-sm text-ink outline-none"
-						placeholder="Search definitions, owners or engines..."
+						placeholder="Search definitions, owners or engines…"
 						value={search}
 						onChange={(event) => setSearch(event.target.value)}
 					/>
@@ -62,7 +78,7 @@ export function DefinitionsView() {
 					aria-label="Filter namespace"
 					className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
 					value={namespace}
-					onChange={(event) => setNamespace(event.target.value)}
+					onChange={(event) => set({ namespace: event.target.value })}
 				>
 					<option value="">All namespaces</option>
 					{namespaces.map((value) => (
@@ -75,7 +91,7 @@ export function DefinitionsView() {
 					aria-label="Filter kind"
 					className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
 					value={kind}
-					onChange={(event) => setKind(event.target.value)}
+					onChange={(event) => set({ kind: event.target.value })}
 				>
 					<option value="">All kinds</option>
 					{kinds.map((value) => (
@@ -89,9 +105,12 @@ export function DefinitionsView() {
 						type="checkbox"
 						checked={includeExample}
 						onChange={(event) => {
-							setIncludeExample(event.target.checked);
-							setNamespace("");
-							setKind("");
+							setStoredExample(event.target.checked);
+							set({
+								examples: event.target.checked ? "true" : "",
+								namespace: "",
+								kind: "",
+							});
 						}}
 					/>
 					Include examples

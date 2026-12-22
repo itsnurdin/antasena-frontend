@@ -38,11 +38,11 @@ it("names one current page by the longest whole-segment match", () => {
 	expect(currentHref("/", items)).toBeUndefined();
 });
 
-it("marks only Create job as current on /jobs/new in both navigations", () => {
+it("marks only Request a job as current on /jobs/new in both navigations", () => {
 	mocks.pathname = "/jobs/new";
 	render(<AppShell>content</AppShell>);
-	expect(currentLinks("Main navigation")).toEqual(["Create job"]);
-	expect(currentLinks("Mobile navigation")).toEqual(["Create job"]);
+	expect(currentLinks("Main navigation")).toEqual(["Request a job"]);
+	expect(currentLinks("Mobile navigation")).toEqual(["Request a job"]);
 });
 
 it("marks nothing current on a page outside the navigation", () => {

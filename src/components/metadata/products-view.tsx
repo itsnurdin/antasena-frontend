@@ -10,6 +10,14 @@ import { productAnchor } from "@/lib/metadata-types";
 import { MetadataNotice, MetadataRequestError, Unavailable } from "./metadata-notice";
 import { DatasetLink } from "./relationships";
 
+function ProductsHeader({ aside }: { aside?: React.ReactNode }) {
+	return (
+		<PageTitle eyebrow="CATALOG / OWNERSHIP" title="Domains & data products" aside={aside}>
+			<p>Domain ownership and dataset collections declared for named consumers.</p>
+		</PageTitle>
+	);
+}
+
 export function ProductsView() {
 	const query = useQuery({ queryKey: ["ontology"], queryFn: () => metadataApi.ontology() });
 	useEffect(() => {
@@ -22,14 +30,23 @@ export function ProductsView() {
 			if (!(error instanceof URIError)) throw error;
 		}
 	}, [query.data, query.isError]);
-	if (query.isPending) return <LoadingSkeleton label="Loading domains and products…" />;
+	if (query.isPending)
+		return (
+			<>
+				<ProductsHeader />
+				<LoadingSkeleton label="Loading domains and products…" />
+			</>
+		);
 	if (query.isError)
 		return (
-			<MetadataRequestError
-				title="Domains and products unavailable"
-				error={query.error}
-				retry={() => void query.refetch()}
-			/>
+			<>
+				<ProductsHeader />
+				<MetadataRequestError
+					title="Domains and products unavailable"
+					error={query.error}
+					retry={() => void query.refetch()}
+				/>
+			</>
 		);
 	const data = query.data;
 	if (
@@ -39,16 +56,14 @@ export function ProductsView() {
 		(data.status === "not_configured" && data.source.includes("service"))
 	)
 		return (
-			<section>
-				<h1>Domains & products</h1>
+			<>
+				<ProductsHeader />
 				<MetadataNotice data={data} />
-			</section>
+			</>
 		);
 	return (
 		<>
-			<PageTitle
-				eyebrow="CATALOG / OWNERSHIP"
-				title="Domains & data products"
+			<ProductsHeader
 				aside={
 					<span className="inline-flex rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
 						{data.domains.length} {data.domains.length === 1 ? "domain" : "domains"} ·{" "}
@@ -56,9 +71,7 @@ export function ProductsView() {
 						{data.products.length === 1 ? "data product" : "data products"}
 					</span>
 				}
-			>
-				<p>Domain ownership and dataset collections declared for named consumers.</p>
-			</PageTitle>
+			/>
 			<MetadataNotice data={data} />
 			{!data.domains.length && (
 				<Unavailable

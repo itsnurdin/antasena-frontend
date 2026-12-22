@@ -11,18 +11,35 @@ import { entityHref, glossaryHref } from "@/lib/metadata-types";
 import { MetadataNotice, MetadataRequestError } from "./metadata-notice";
 import { DatasetLink } from "./relationships";
 
+export function GlossaryHeader() {
+	return (
+		<PageTitle eyebrow="CATALOG / BUSINESS VOCABULARY" title="Glossary">
+			<p>Git-owned business definitions, units and their declared dataset references.</p>
+		</PageTitle>
+	);
+}
+
 export function GlossaryView() {
 	const params = useSearchParams();
 	const [search, setSearch] = useState("");
 	const query = useQuery({ queryKey: ["glossary"], queryFn: () => metadataApi.glossary() });
-	if (query.isPending) return <LoadingSkeleton label="Loading glossary…" />;
+	if (query.isPending)
+		return (
+			<>
+				<GlossaryHeader />
+				<LoadingSkeleton label="Loading glossary…" />
+			</>
+		);
 	if (query.isError)
 		return (
-			<MetadataRequestError
-				title="Glossary unavailable"
-				error={query.error}
-				retry={() => void query.refetch()}
-			/>
+			<>
+				<GlossaryHeader />
+				<MetadataRequestError
+					title="Glossary unavailable"
+					error={query.error}
+					retry={() => void query.refetch()}
+				/>
+			</>
 		);
 	const data = query.data;
 	if (
@@ -32,10 +49,10 @@ export function GlossaryView() {
 		(data.status === "not_configured" && data.source.includes("service"))
 	)
 		return (
-			<section>
-				<h1>Glossary</h1>
+			<>
+				<GlossaryHeader />
 				<MetadataNotice data={data} />
-			</section>
+			</>
 		);
 	const needle = search.trim().toLowerCase();
 	const terms = data.terms.filter((t) =>
@@ -46,9 +63,7 @@ export function GlossaryView() {
 		(params.get("term") ? undefined : terms[0]);
 	return (
 		<>
-			<PageTitle eyebrow="CATALOG / BUSINESS VOCABULARY" title="Glossary">
-				<p>Git-owned business definitions, units and their declared dataset references.</p>
-			</PageTitle>
+			<GlossaryHeader />
 			<MetadataNotice data={data} />
 			<div className="grid min-w-0 grid-cols-[minmax(220px,1fr)_minmax(0,2fr)] items-start gap-4 max-[900px]:grid-cols-1">
 				<section className="metadata-panel">
