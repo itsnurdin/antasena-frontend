@@ -13,20 +13,17 @@ export default async function LoginPage({
 	const params = await searchParams;
 	const path = typeof params.return === "string" ? params.return : null;
 	return (
-		<main>
-			<AuthCard label="Sign in" title="Sign in to Antasena">
-				<p>
-					Use your organization account. Access requires an administrator-managed
-					membership.
-				</p>
-				<a className={SIGN_IN_BUTTON} href={loginUrl("", path)}>
-					Sign in with organizational SSO
-				</a>
-				<p className="text-sm text-muted">
-					An expired session in another tab keeps its unsaved draft. Sign in here, then
-					return to that tab.
-				</p>
-			</AuthCard>
-		</main>
+		<AuthCard label="Sign in" title="Sign in to Antasena">
+			<p>
+				Use your organization account. Access requires an administrator-managed membership.
+			</p>
+			<a className={SIGN_IN_BUTTON} href={loginUrl("", path)}>
+				Sign in with organizational SSO
+			</a>
+			<p className="text-sm text-muted">
+				An expired session in another tab keeps its unsaved draft. Sign in here, then return
+				to that tab.
+			</p>
+		</AuthCard>
 	);
 }

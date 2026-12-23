@@ -12,7 +12,7 @@ export function AuthCard({
 	children: ReactNode;
 }) {
 	return (
-		<div className="grid min-h-screen place-items-center p-6">
+		<main className="grid min-h-screen place-items-center p-6">
 			<section
 				aria-label={label}
 				className="w-full max-w-lg space-y-4 rounded-xl border border-line bg-surface p-8 shadow-sm"
@@ -24,7 +24,7 @@ export function AuthCard({
 				<h1>{title}</h1>
 				{children}
 			</section>
-		</div>
+		</main>
 	);
 }
 
