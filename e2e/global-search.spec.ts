@@ -38,6 +38,8 @@ test("Ctrl+K opens a dataset by keyboard and its tab survives a reload", async (
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(new RegExp(`table=${table.id}`));
 	await expect(box).toHaveCount(0);
+	// The next Tab continues in the page that was opened, not at the top of the sidebar.
+	await expect(page.locator("#main-content")).toBeFocused();
 
 	await page.getByRole("tab", { name: "Overview" }).focus();
 	await page.keyboard.press("ArrowRight");

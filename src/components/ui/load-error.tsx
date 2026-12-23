@@ -1,7 +1,7 @@
 import { AlertCircle } from "lucide-react";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 
-/** A page or panel that could not load. No Retry for a 401 or 403: retrying cannot fix those. */
+/** A page or panel that could not load. No Retry for a 401, 403 or 404: retrying cannot fix those. */
 export function LoadError({
 	title,
 	subject,

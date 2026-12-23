@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BackLink } from "@/components/governance/shared";
 import { Breakable } from "@/components/ui/breakable";
 import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
@@ -87,13 +87,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<Link
-				href="/jobs"
-				className="inline-flex w-fit items-center gap-2 text-sm text-muted hover:text-ink"
-			>
-				<ArrowLeft size={16} />
-				Back to Jobs
-			</Link>
+			<BackLink href="/jobs" label="Back to Jobs" />
 
 			{isPending ? (
 				<LoadingSkeleton label="Loading job details..." />

@@ -56,8 +56,16 @@ export function rankItems(items: SearchItem[], query: string): SearchItem[] {
 		.map(({ item }) => item);
 }
 
-/** Matches per group, the group with the best match first, each cut to `limit`. */
-export function searchSections(items: SearchItem[], query: string, limit: number): SearchSection[] {
+/**
+ * Matches per group, each cut to `limit`. Groups in `first` keep that order; the others follow,
+ * the one with the best match first.
+ */
+export function searchSections(
+	items: SearchItem[],
+	query: string,
+	limit: number,
+	first: SearchGroup[] = [],
+): SearchSection[] {
 	const sections = new Map<SearchGroup, SearchSection>();
 	for (const item of rankItems(items, query)) {
 		const section = sections.get(item.group) ?? { group: item.group, items: [], total: 0 };
@@ -65,5 +73,6 @@ export function searchSections(items: SearchItem[], query: string, limit: number
 		section.total += 1;
 		sections.set(item.group, section);
 	}
-	return [...sections.values()];
+	const kept = first.flatMap((group) => sections.get(group) ?? []);
+	return [...kept, ...[...sections.values()].filter((section) => !kept.includes(section))];
 }

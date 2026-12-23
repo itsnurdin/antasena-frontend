@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, catalogApi, jobsApi, metadataApi, specsApi } from "@/lib/api";
 import type { GlossaryResponse } from "@/lib/metadata-types";
 import type { ContractSummary } from "@/lib/spec-types";
@@ -143,4 +143,56 @@ it("leaves other shortcuts alone and stores nothing that was typed", async () =>
 	press("k", { ctrlKey: true });
 	type("secret words");
 	expect(JSON.stringify({ ...localStorage })).not.toContain("secret words");
+});
+
+describe("while the slow catalog read is still running", () => {
+	const twin = { ...tableFixture, id: job.id };
+	let arrive: () => void;
+	beforeEach(() => {
+		vi.mocked(catalogApi.inventory).mockReturnValue(
+			new Promise((resolve) => {
+				arrive = () =>
+					resolve({ items: [twin], coverage: "complete", source: "morax_preview" });
+			}),
+		);
+		vi.mocked(specsApi.contracts).mockResolvedValue([
+			contract("ops.incident_load", false),
+			contract("ops.incident_load_history", false),
+		]);
+	});
+	const groups = () =>
+		screen.getAllByRole("group").map((node) => node.getAttribute("aria-label"));
+
+	it("keeps the option the reader chose, and Enter opens that one", async () => {
+		view();
+		press("k", { ctrlKey: true });
+		type("incident_load");
+		await screen.findByRole("group", { name: "Jobs" });
+		await screen.findByRole("group", { name: "Data contracts" });
+		const box = screen.getByRole("combobox");
+		fireEvent.keyDown(box, { key: "ArrowDown" });
+		fireEvent.keyDown(box, { key: "ArrowDown" });
+		const chosen = selected()?.textContent;
+		const before = groups();
+		act(() => arrive());
+		await screen.findByRole("group", { name: "Datasets" });
+		expect(selected()?.textContent).toBe(chosen);
+		expect(box.getAttribute("aria-activedescendant")).toBe(selected()?.id);
+		// Late results go below what is already on screen.
+		expect(groups()).toEqual([...before, "Datasets"]);
+		fireEvent.keyDown(box, { key: "Enter" });
+		expect(router.push).toHaveBeenCalledExactlyOnceWith("/contracts/ops.incident_load_history");
+	});
+
+	it("does not swap the first suggestion for a dataset of the same name", async () => {
+		view();
+		press("k", { ctrlKey: true });
+		type("incident_load");
+		await screen.findByRole("group", { name: "Jobs" });
+		await screen.findByRole("group", { name: "Data contracts" });
+		const first = selected()?.textContent;
+		act(() => arrive());
+		await screen.findByRole("group", { name: "Datasets" });
+		expect(selected()?.textContent).toBe(first);
+	});
 });

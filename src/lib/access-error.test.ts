@@ -19,3 +19,8 @@ it("leaves other errors to the caller", () => {
 	expect(accessDeniedMessage(new Error("offline"), "the catalog")).toBeNull();
 	expect(isRetryable(new Error("offline"))).toBe(true);
 });
+
+it("does not offer a retry for something that does not exist", () => {
+	expect(isRetryable(new ApiError(404, "x"))).toBe(false);
+	expect(isRetryable(new ApiError(503, "x"))).toBe(true);
+});

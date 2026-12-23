@@ -71,6 +71,10 @@ const SORT_COLUMNS: SortColumns<CatalogRow> = {
 	rows: (row) => row.rows,
 };
 
+function address(): URLSearchParams {
+	return new URLSearchParams(window.location.search);
+}
+
 export function CatalogView() {
 	const router = useRouter();
 	const params = useSearchParams();
@@ -79,12 +83,12 @@ export function CatalogView() {
 	// The URL is the only source of filter state, so a link or reload restores the same view.
 	const [showExamples, setShowExamples] = useShowExamples();
 	const filters = readCatalogFilters(params, showExamples);
-	const latest = useRef(params);
-	latest.current = params;
+	// Read from and written to the address itself: `params` lags behind it, and a second quick
+	// change built on it would undo the first.
 	const update = useCallback(
 		(changes: Record<string, string | undefined>) =>
-			router.replace(catalogHref(latest.current, changes), { scroll: false }),
-		[router],
+			window.history.replaceState(null, "", catalogHref(address(), changes)),
+		[],
 	);
 
 	// Typing stays local and reaches the URL after a pause; back/forward updates the box.
@@ -147,7 +151,8 @@ export function CatalogView() {
 	typed.current = text;
 	const open = useCallback(
 		(id: string) => {
-			const fromList = !latest.current.get("table");
+			const now = address();
+			const fromList = !now.get("table");
 			if (fromList) listScroll.current = window.scrollY;
 			openedFromList.current = fromList ? id : null;
 			setChosen(id);
@@ -156,14 +161,12 @@ export function CatalogView() {
 			clearTimeout(timer.current);
 			const q = typed.current.trim() || undefined;
 			written.current = q ?? "";
-			if ((q ?? "") !== (latest.current.get("q") ?? "")) {
-				window.history.replaceState(null, "", catalogHref(latest.current, { q }));
-			}
-			router.push(catalogHref(latest.current, { q, table: id, tab: undefined }), {
+			if ((q ?? "") !== (now.get("q") ?? "")) update({ q });
+			router.push(catalogHref(now, { q, table: id, tab: undefined }), {
 				scroll: false,
 			});
 		},
-		[router],
+		[router, update],
 	);
 	const closeDetail = () => {
 		if (openedFromList.current === selected) router.back();
@@ -200,13 +203,14 @@ export function CatalogView() {
 		if (place.top < view.top + 40 || place.bottom > view.bottom)
 			box.scrollTop += place.top - view.top - 80;
 	}, [selected, listReady]);
-	const setTab = (tab: string) =>
-		// replaceState, not the router: the tab changes at once and without a new history entry.
-		window.history.replaceState(
-			null,
-			"",
-			catalogHref(latest.current, { tab: tab === "overview" ? undefined : tab }),
-		);
+	const setTab = (tab: string) => update({ tab: tab === "overview" ? undefined : tab });
+	const clearFilters = () => {
+		// A search still waiting for its pause would come back after the clear.
+		clearTimeout(timer.current);
+		written.current = "";
+		setText("");
+		update(CLEAR_FILTERS);
+	};
 	const filterLabel = wide ? "flex items-center gap-1.5" : "flex min-w-0 flex-col gap-1";
 	const behindDetail = selected ? "max-[1100px]:hidden" : "";
 
@@ -338,7 +342,7 @@ export function CatalogView() {
 								<button
 									type="button"
 									className="inline-flex h-8 items-center text-xs text-accent underline hover:decoration-2 max-[1100px]:h-11"
-									onClick={() => update(CLEAR_FILTERS)}
+									onClick={clearFilters}
 								>
 									Clear filters
 								</button>

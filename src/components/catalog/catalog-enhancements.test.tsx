@@ -15,9 +15,17 @@ const navigation = vi.hoisted(() => {
 		state.params = new URLSearchParams(href.split("?")[1] ?? "");
 		for (const listener of listeners) listener();
 	};
+	let params = new URLSearchParams();
 	const state = {
 		go,
-		params: new URLSearchParams(),
+		get params() {
+			return params;
+		},
+		// The view also reads the address itself, so both always agree.
+		set params(next: URLSearchParams) {
+			params = next;
+			History.prototype.replaceState.call(window.history, null, "", `/catalog?${next}`);
+		},
 		listeners,
 		entries: [] as string[],
 		replace: vi.fn(go),
@@ -262,10 +270,7 @@ describe("catalog filters in the URL", () => {
 		]);
 		fireEvent.change(namespace, { target: { value: "finance" } });
 		fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "view" } });
-		expect(navigation.replace).toHaveBeenLastCalledWith(
-			"/catalog?namespace=finance&kind=view",
-			{ scroll: false },
-		);
+		expect(window.location.search).toBe("?namespace=finance&kind=view");
 		await waitFor(() =>
 			expect(catalogApi.inventory).toHaveBeenLastCalledWith(
 				expect.objectContaining({ namespace: "finance", kind: "view" }),
@@ -300,6 +305,41 @@ describe("catalog filters in the URL", () => {
 		expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
 	});
 
+	it("keeps both of two filters chosen before the page catches up", async () => {
+		view(<CatalogView />);
+		await screen.findByRole("button", { name: tableFixture.id });
+		act(() => {
+			screen.getByRole("button", { name: "bronze" }).click();
+			screen.getByRole("button", { name: "has PII" }).click();
+		});
+		expect(window.location.search).toBe("?tier=bronze&pii=true");
+	});
+
+	it("clears a search that is still waiting for its pause", async () => {
+		navigation.params = new URLSearchParams("namespace=operations");
+		view(<CatalogView />);
+		const box = await screen.findByLabelText<HTMLInputElement>("Search the catalog");
+		fireEvent.change(box, { target: { value: "ledger" } });
+		fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+		expect(box.value).toBe("");
+		await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
+		expect(window.location.search).toBe("");
+	});
+
+	it("lets a link to an unknown dataset be closed, without a pointless Retry", async () => {
+		navigation.params = new URLSearchParams("q=ledger&table=nope.bad");
+		vi.mocked(catalogApi.table).mockRejectedValue(new ApiError(404, "unknown table"));
+		view(<CatalogView />);
+		// Closable while it is still loading, too.
+		expect(screen.getByRole("button", { name: "Close dataset" })).toBeTruthy();
+		expect((await screen.findByRole("alert")).textContent).toContain(
+			"nope.bad is not in the catalog",
+		);
+		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Close dataset" }));
+		expect(window.location.search).toBe("?q=ledger");
+	});
+
 	it("files a waiting search under the list entry when a row is opened", async () => {
 		const replaceState = vi.spyOn(window.history, "replaceState");
 		view(<CatalogView />);
@@ -314,9 +354,9 @@ describe("catalog filters in the URL", () => {
 			{ scroll: false },
 		);
 		// The cancelled timer must not fire afterwards and replace the entry again.
-		navigation.replace.mockClear();
+		replaceState.mockClear();
 		await act(() => new Promise((resolve) => setTimeout(resolve, 350)));
-		expect(navigation.replace).not.toHaveBeenCalled();
+		expect(replaceState).not.toHaveBeenCalled();
 		replaceState.mockRestore();
 	});
 

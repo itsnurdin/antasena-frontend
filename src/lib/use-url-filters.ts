@@ -5,6 +5,14 @@ function live(key: string): string {
 	return new URLSearchParams(window.location.search).get(key) ?? "";
 }
 
+/** The filters each list was last left with. In memory only: a reload forgets them. */
+const lastSearch = new Map<string, string>();
+
+/** The address of a list as the reader left it, for a "Back to …" link. */
+export function listHref(path: string): string {
+	return path + (lastSearch.get(path) ?? "");
+}
+
 /**
  * Filters kept in the address, so a link or reload restores them. Writes replace the history
  * entry; Next.js passes `replaceState` on to `useSearchParams`. A component using this needs a
@@ -12,6 +20,10 @@ function live(key: string): string {
  */
 export function useUrlFilters() {
 	const params = useSearchParams();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: params is the signal to re-read.
+	useEffect(() => {
+		lastSearch.set(window.location.pathname, window.location.search);
+	}, [params]);
 	const get = useCallback((key: string) => params.get(key) ?? "", [params]);
 	/** Applies every change at once. An empty value removes its key. */
 	const set = useCallback((changes: Record<string, string>) => {

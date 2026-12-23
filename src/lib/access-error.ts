@@ -12,7 +12,11 @@ export function accessDeniedMessage(error: unknown, subject: string): string | n
 	return null;
 }
 
-/** A 403 will not change on retry; a 401 is fixed by signing in, not by retrying. */
+export function isNotFound(error: unknown): boolean {
+	return error instanceof ApiError && error.status === 404;
+}
+
+/** A 403 or 404 will not change on retry; a 401 is fixed by signing in, not by retrying. */
 export function isRetryable(error: unknown): boolean {
-	return accessDeniedMessage(error, "") === null;
+	return accessDeniedMessage(error, "") === null && !isNotFound(error);
 }

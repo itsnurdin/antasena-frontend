@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageTitle } from "@/components/ui/page-title";
 import type { JsonValue } from "@/lib/spec-types";
+import { listHref } from "@/lib/use-url-filters";
 
 export function PageHeader({
 	title,
@@ -20,10 +21,11 @@ export function PageHeader({
 	);
 }
 
+/** Returns to a list with the filters and sort it was left with. */
 export function BackLink({ href, label }: { href: string; label: string }) {
 	return (
 		<Link
-			href={href}
+			href={listHref(href)}
 			className="inline-flex w-fit items-center gap-2 text-sm text-muted hover:text-ink"
 		>
 			<ArrowLeft size={16} />

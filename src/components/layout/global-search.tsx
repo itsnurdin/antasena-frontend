@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { describeCron } from "@/lib/cron";
 import { contractsQuery, glossaryQuery, inventoryQuery, jobsQuery } from "@/lib/queries";
-import { type SearchItem, searchSections } from "@/lib/search-index";
+import { type SearchGroup, type SearchItem, searchSections } from "@/lib/search-index";
 import { useShowExamples } from "@/lib/show-examples";
 import { NAV_GROUPS } from "./nav-config";
 import { onOpenSearch } from "./open-search";
@@ -98,21 +98,24 @@ function useSearchItems() {
 	};
 }
 
-function SearchPanel({ close }: { close: () => void }) {
+function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 	const router = useRouter();
 	const id = useId();
 	const [query, setQuery] = useState("");
-	const [active, setActive] = useState(0);
+	// The chosen option by key: its position moves when a slow source arrives. Null is the first.
+	const [active, setActive] = useState<string | null>(null);
+	const shown = useRef<{ text: string; groups: SearchGroup[] }>({ text: "", groups: [] });
 	const list = useRef<HTMLDivElement>(null);
 	const { items, loading, failed, partial } = useSearchItems();
 	const text = query.trim();
-	const sections = useMemo(
-		() =>
-			text
-				? searchSections(items, text, PER_GROUP)
-				: [{ group: "Pages" as const, items: PAGES, total: PAGES.length }],
-		[items, text],
-	);
+	const sections = useMemo(() => {
+		if (!text) return [{ group: "Pages" as const, items: PAGES, total: PAGES.length }];
+		// Groups already on screen for these words keep their place; late ones go below them.
+		if (shown.current.text !== text) shown.current = { text, groups: [] };
+		const next = searchSections(items, text, PER_GROUP, shown.current.groups);
+		shown.current.groups = next.map((section) => section.group);
+		return next;
+	}, [items, text]);
 	// The catalog searches column names on the server, which this list cannot.
 	const deeper: SearchItem | null = text
 		? {
@@ -125,7 +128,10 @@ function SearchPanel({ close }: { close: () => void }) {
 			}
 		: null;
 	const options = [...sections.flatMap((section) => section.items), ...(deeper ? [deeper] : [])];
-	const current = Math.min(active, options.length - 1);
+	const current = Math.max(
+		0,
+		options.findIndex((item) => item.key === active),
+	);
 	const matches = sections.reduce((sum, section) => sum + section.total, 0);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new active option is the signal.
@@ -135,7 +141,7 @@ function SearchPanel({ close }: { close: () => void }) {
 
 	const go = (item: SearchItem | undefined) => {
 		if (!item) return;
-		close();
+		close(true);
 		router.push(item.href);
 	};
 	const option = (item: SearchItem) => {
@@ -150,7 +156,7 @@ function SearchPanel({ close }: { close: () => void }) {
 				aria-selected={selected}
 				tabIndex={-1}
 				onClick={() => go(item)}
-				onMouseMove={() => setActive(index)}
+				onMouseMove={() => setActive(item.key)}
 				className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 ${selected ? "bg-accent-soft" : ""}`}
 			>
 				<span
@@ -180,7 +186,7 @@ function SearchPanel({ close }: { close: () => void }) {
 					aria-label="Search everything"
 					aria-expanded="true"
 					aria-controls={`${id}-list`}
-					aria-activedescendant={current >= 0 ? `${id}-${current}` : undefined}
+					aria-activedescendant={`${id}-${current}`}
 					aria-autocomplete="list"
 					autoComplete="off"
 					spellCheck={false}
@@ -189,14 +195,16 @@ function SearchPanel({ close }: { close: () => void }) {
 					value={query}
 					onChange={(event) => {
 						setQuery(event.target.value);
-						setActive(0);
+						setActive(null);
 					}}
 					onKeyDown={(event) => {
 						if (event.nativeEvent.isComposing) return;
 						const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
 						if (step) {
 							event.preventDefault();
-							setActive((current + step + options.length) % options.length);
+							setActive(
+								options[(current + step + options.length) % options.length].key,
+							);
 						} else if (event.key === "Enter") {
 							event.preventDefault();
 							go(options[current]);
@@ -205,7 +213,7 @@ function SearchPanel({ close }: { close: () => void }) {
 				/>
 				<button
 					type="button"
-					onClick={close}
+					onClick={() => close()}
 					className="rounded-md border border-line px-2 py-1 text-xs text-muted hover:text-ink"
 				>
 					Close
@@ -258,6 +266,7 @@ function SearchPanel({ close }: { close: () => void }) {
 export function GlobalSearch() {
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [open, setOpen] = useState(false);
+	const opened = useRef(false);
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey)) return;
@@ -275,7 +284,13 @@ export function GlobalSearch() {
 	useEffect(() => {
 		const node = dialog.current;
 		if (open && !node?.open) node?.showModal();
-		if (!open && node?.open) node.close();
+		if (!open && node?.open) {
+			// Closing gives focus back to where it was; after opening a result that page is gone.
+			node.close();
+			if (opened.current)
+				document.getElementById("main-content")?.focus({ preventScroll: true });
+		}
+		opened.current = false;
 	}, [open]);
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a native dialog.
@@ -290,7 +305,12 @@ export function GlobalSearch() {
 		>
 			{open ? (
 				<div className="flex max-h-[70dvh] flex-col">
-					<SearchPanel close={() => setOpen(false)} />
+					<SearchPanel
+						close={(result = false) => {
+							opened.current = result;
+							setOpen(false);
+						}}
+					/>
 				</div>
 			) : null}
 		</dialog>

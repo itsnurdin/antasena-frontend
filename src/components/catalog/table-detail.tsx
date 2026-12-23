@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
+import { accessDeniedMessage, isNotFound, isRetryable } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
@@ -312,30 +312,57 @@ export function TableDetail({
 		target.current?.focus();
 	}, [focusOnLoad, settled]);
 
-	if (query.isPending) return <LoadingSkeleton label={`Loading ${id}…`} className="p-4" />;
-	if (query.isError) {
+	const close = onClose ? (
+		<button
+			type="button"
+			aria-label="Close dataset"
+			title="Close dataset"
+			onClick={onClose}
+			className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface2 hover:text-ink max-[1100px]:hidden"
+		>
+			<X size={18} aria-hidden="true" />
+		</button>
+	) : null;
+
+	if (query.isPending)
 		return (
-			<div
-				ref={(node) => {
-					target.current = node;
-				}}
-				role="alert"
-				tabIndex={-1}
-				className="rounded-lg border border-line bg-surface p-4"
-			>
-				<p className="break-words text-bad">
-					{accessDeniedMessage(query.error, id) ??
-						`Could not load ${id}: ${query.error.message}`}
-				</p>
-				{isRetryable(query.error) ? (
-					<button
-						type="button"
-						className="mt-2 text-accent underline"
-						onClick={() => void query.refetch()}
-					>
-						Retry
-					</button>
-				) : null}
+			<div className="rounded-lg border border-line bg-surface p-4">
+				<div className="flex items-start justify-between gap-3">
+					<p className="min-w-0 break-all font-mono text-lg">{id}</p>
+					{close}
+				</div>
+				<LoadingSkeleton label={`Loading ${id}…`} className="mt-3" />
+			</div>
+		);
+	if (query.isError) {
+		const missing = isNotFound(query.error);
+		return (
+			<div className="flex items-start justify-between gap-3 rounded-lg border border-line bg-surface p-4">
+				<div
+					ref={(node) => {
+						target.current = node;
+					}}
+					role="alert"
+					tabIndex={-1}
+					className="min-w-0"
+				>
+					<p className={`break-words ${missing ? "text-ink" : "text-bad"}`}>
+						{missing
+							? `${id} is not in the catalog. It may have been renamed or removed.`
+							: (accessDeniedMessage(query.error, id) ??
+								`Could not load ${id}: ${query.error.message}`)}
+					</p>
+					{isRetryable(query.error) ? (
+						<button
+							type="button"
+							className="mt-2 text-accent underline"
+							onClick={() => void query.refetch()}
+						>
+							Retry
+						</button>
+					) : null}
+				</div>
+				{close}
 			</div>
 		);
 	}
@@ -357,17 +384,7 @@ export function TableDetail({
 					>
 						{entry.id}
 					</h2>
-					{onClose ? (
-						<button
-							type="button"
-							aria-label="Close dataset"
-							title="Close dataset"
-							onClick={onClose}
-							className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface2 hover:text-ink max-[1100px]:hidden"
-						>
-							<X size={18} aria-hidden="true" />
-						</button>
-					) : null}
+					{close}
 				</div>
 				<Description text={entry.description || "No description in the spec."} />
 				<div className="flex flex-wrap gap-1.5 pt-1">

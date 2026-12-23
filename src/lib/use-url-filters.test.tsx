@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { useUrlFilters, useUrlSearch } from "./use-url-filters";
+import { listHref, useUrlFilters, useUrlSearch } from "./use-url-filters";
 
 vi.mock("next/navigation", () => import("@/test/navigation"));
 afterEach(cleanup);
@@ -42,4 +42,14 @@ it("resets the search box when the address changes from outside", () => {
 	render(<Filters />);
 	act(() => window.history.replaceState(null, "", "/jobs"));
 	expect(box().value).toBe("");
+});
+
+it("remembers the filters a list was left with, for its Back link", () => {
+	expect(listHref("/contracts")).toBe("/contracts");
+	window.history.replaceState(null, "", "/contracts?q=load");
+	render(<Filters />);
+	fireEvent.change(box(), { target: { value: "daily" } });
+	expect(listHref("/contracts")).toBe("/contracts?q=daily");
+	act(() => window.history.replaceState(null, "", "/contracts"));
+	expect(listHref("/contracts")).toBe("/contracts");
 });
