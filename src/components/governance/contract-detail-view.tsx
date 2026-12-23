@@ -29,7 +29,7 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 	});
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="flex flex-col gap-4">
 			<BackLink href="/contracts" label="Back to Data contracts" />
 			{isPending ? (
 				<LoadingSkeleton label="Loading contract..." />
@@ -48,10 +48,7 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 						mono
 					>
 						<p className="text-sm">{data.description}</p>
-						<Link
-							href={`/tables/${encodeURIComponent(data.dataset)}`}
-							className="inline-flex min-h-11 items-center text-sm underline underline-offset-2"
-						>
+						<Link href={`/tables/${encodeURIComponent(data.dataset)}`} className="link">
 							View table definition
 						</Link>
 					</PageTitle>
@@ -74,20 +71,18 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 					<Section title="Guarantees and consumers">
 						<div className="grid gap-5 sm:grid-cols-2">
 							<div>
-								<h3 className="mb-2 text-sm font-semibold text-ink">Guarantees</h3>
+								<h3 className="mb-2">Guarantees</h3>
 								<JsonList items={data.guarantees} empty="No guarantees declared." />
 							</div>
 							<div>
-								<h3 className="mb-2 text-sm font-semibold text-ink">Consumers</h3>
+								<h3 className="mb-2">Consumers</h3>
 								<JsonList items={data.consumers} empty="No consumers declared." />
 							</div>
 						</div>
 					</Section>
 
 					<section className="flex flex-col gap-3">
-						<h2 className="text-lg font-semibold text-ink">
-							Declared checks ({data.checks.length})
-						</h2>
+						<h2>Declared checks ({data.checks.length})</h2>
 						<p role="note" className="text-sm text-muted">
 							{data.results_note}
 						</p>

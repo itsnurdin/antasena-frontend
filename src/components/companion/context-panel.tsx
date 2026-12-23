@@ -47,7 +47,7 @@ export function AnswerText({ answer, sources }: { answer: string; sources?: Assi
 					<a
 						key={key}
 						href={link}
-						className="align-super text-[10px] font-semibold text-accent underline"
+						className="align-super text-[10px] font-semibold link"
 						title={part.source.title}
 					>
 						{label}
@@ -133,7 +133,7 @@ export function SharedContext({
 									[{source.n}]
 								</span>{" "}
 								{link ? (
-									<a className="underline" href={link}>
+									<a className="link" href={link}>
 										{source.title}
 									</a>
 								) : (

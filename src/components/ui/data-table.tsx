@@ -16,10 +16,7 @@ export function DataTable({
 	const box = useRef<HTMLDivElement>(null);
 	useListPlace(box, label);
 	return (
-		<div
-			ref={box}
-			className={`data-scroll rounded-lg border border-line bg-surface shadow-sm ${className}`}
-		>
+		<div ref={box} className={`data-scroll card ${className}`}>
 			<table aria-label={label} className="metadata-table">
 				{children}
 			</table>

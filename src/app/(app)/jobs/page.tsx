@@ -10,7 +10,7 @@ export default function JobsPage() {
 	return (
 		<Suspense
 			fallback={
-				<div className="flex flex-col gap-5">
+				<div className="flex flex-col gap-4">
 					<JobsHeader />
 					<LoadingSkeleton label="Loading Morax jobs..." />
 				</div>

@@ -5,11 +5,7 @@ import { datasetHref, type OntologyRelationship } from "@/lib/metadata-types";
 
 export function DatasetLink({ id }: { id: string | null }) {
 	return id ? (
-		<Link
-			aria-label={id}
-			className="link wrap-break-word font-mono text-[12px]"
-			href={datasetHref(id)}
-		>
+		<Link aria-label={id} className="link wrap-break-word" href={datasetHref(id)}>
 			<Breakable text={id} />
 		</Link>
 	) : (
@@ -40,8 +36,8 @@ export function Relationships({ rows }: { rows: OntologyRelationship[] }) {
 					{rows.map((r) => (
 						<tr key={r.id}>
 							<td>
-								<b className="font-mono text-[12px]">{r.name}</b>
-								<p className="mt-1 text-muted">
+								<span className="font-medium">{r.name}</span>
+								<p className="mt-1 text-xs text-muted">
 									{r.enforced_by ?? "Enforcement not declared"}
 								</p>
 							</td>
@@ -51,10 +47,8 @@ export function Relationships({ rows }: { rows: OntologyRelationship[] }) {
 								<DatasetLink id={r.target_table} />
 							</td>
 							<td>
-								<span className="font-mono text-[11px]">
-									{r.cardinality ?? "Unresolved cardinality"}
-								</span>
-								<p className="mt-1 font-mono text-[11px]">
+								<span>{r.cardinality ?? "Unresolved cardinality"}</span>
+								<p className="mt-1 text-xs text-muted">
 									{r.join.length
 										? r.join
 												.map(
@@ -70,9 +64,7 @@ export function Relationships({ rows }: { rows: OntologyRelationship[] }) {
 									{r.state === "declared" ? "Declared" : "Unresolved"}
 								</Tag>
 								{r.message && (
-									<p className="mt-1 max-w-52 text-[11px] text-muted">
-										{r.message}
-									</p>
+									<p className="mt-1 max-w-52 text-xs text-muted">{r.message}</p>
 								)}
 							</td>
 						</tr>

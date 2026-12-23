@@ -10,7 +10,7 @@ export default function PrivacyPage() {
 	return (
 		<Suspense
 			fallback={
-				<div className="flex flex-col gap-5">
+				<div className="flex flex-col gap-4">
 					<PrivacyHeader />
 					<LoadingSkeleton label="Loading PII declarations..." />
 				</div>

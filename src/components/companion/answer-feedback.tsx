@@ -49,7 +49,7 @@ export function AnswerFeedback({ requestId }: { requestId: string }) {
 					<button
 						type="button"
 						disabled={busy}
-						className="underline"
+						className="link"
 						onClick={() => void send("down")}
 					>
 						Send without a reason

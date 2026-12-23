@@ -47,11 +47,7 @@ export function OntologyView() {
 							`Could not load ontology: ${query.error.message}`}
 					</p>
 					{isRetryable(query.error) && (
-						<button
-							type="button"
-							onClick={() => query.refetch()}
-							className="mt-2 min-h-11 rounded-md border border-line px-4 text-accent hover:border-accent"
-						>
+						<button type="button" onClick={() => query.refetch()} className="mt-2 btn">
 							Retry
 						</button>
 					)}
@@ -117,7 +113,7 @@ export function OntologyView() {
 								{ scroll: false },
 							)
 						}
-						className="min-h-10 rounded-md border border-line bg-surface px-3"
+						className="field"
 					>
 						{!current && <option value={domain}>Unknown domain</option>}
 						{data.domains.map((d) => (
@@ -207,9 +203,7 @@ export function OntologyView() {
 					</div>
 					{edges.length ? (
 						<section aria-labelledby="ontology-map" className="flex flex-col gap-2">
-							<h2 id="ontology-map" className="text-[15px]">
-								How they connect
-							</h2>
+							<h2 id="ontology-map">How they connect</h2>
 							<EntityGraph
 								entities={data.entities.filter((e) => neighboring.has(e.id))}
 								relationships={edges}

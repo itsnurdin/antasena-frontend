@@ -60,7 +60,7 @@ export function PrivacyView() {
 	);
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="flex flex-col gap-4">
 			<PrivacyHeader />
 			{isPending ? (
 				<LoadingSkeleton label="Loading PII declarations..." />
@@ -73,10 +73,7 @@ export function PrivacyView() {
 				/>
 			) : (
 				<>
-					<div
-						role="note"
-						className="rounded-md border border-line bg-surface2 p-3 text-sm"
-					>
+					<div role="note" className="notice">
 						{data.note}
 					</div>
 					<div className="flex flex-wrap items-center gap-3">
@@ -100,7 +97,7 @@ export function PrivacyView() {
 							type="button"
 							aria-pressed={classification === ""}
 							onClick={() => setClassification("")}
-							className="rounded-md border border-line bg-surface px-3 py-1 text-sm text-ink hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold"
+							className="chip"
 						>
 							All ({visible.length})
 						</button>
@@ -110,7 +107,7 @@ export function PrivacyView() {
 								type="button"
 								aria-pressed={classification === key}
 								onClick={() => setClassification(key)}
-								className="rounded-md border border-line bg-surface px-3 py-1 text-sm text-ink hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold"
+								className="chip"
 							>
 								{key} ({count})
 							</button>
@@ -138,7 +135,7 @@ export function PrivacyView() {
 											<Link
 												href={`/tables/${encodeURIComponent(entry.id)}`}
 												aria-label={entry.id}
-												className="link font-mono text-[13px] font-medium break-words"
+												className="link font-medium break-words"
 											>
 												<Breakable text={entry.id} />
 											</Link>
@@ -170,15 +167,9 @@ export function PrivacyView() {
 												{entry.classification ?? UNDECLARED}
 											</Tag>
 										</td>
-										<td className="font-mono text-xs">
-											{entry.pii_columns.join(", ") || "—"}
-										</td>
-										<td className="font-mono text-xs">
-											{entry.reader_role ?? "—"}
-										</td>
-										<td className="font-mono text-xs text-muted">
-											{entry.ttl_rule ?? "—"}
-										</td>
+										<td>{entry.pii_columns.join(", ") || "—"}</td>
+										<td>{entry.reader_role ?? "—"}</td>
+										<td className="text-muted">{entry.ttl_rule ?? "—"}</td>
 									</tr>
 								))}
 							</tbody>

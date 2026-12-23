@@ -15,6 +15,7 @@ Built: Data catalog (list, columns, lineage graph, drift, governance), ontology,
 ## UI building blocks
 - Lists: `DataTable`/`SortableTh` (`src/components/ui/data-table.tsx`), `SearchBox`/`FilterSelect`/`ExamplesToggle` (`ui/filters.tsx`), `LoadError` (`ui/load-error.tsx`). Filters, sort and the open catalog tab live in the address.
 - Reads used by more than one page are defined once in `src/lib/queries.ts` (60 s fresh), so pages and the search share one cache entry.
+- One look (`src/app/globals.css`): one typeface, DM Sans; monospace only for code (SQL, YAML, JSON, cron). Text sizes 24 page title, 16 section title, 14 text and tables, 12 secondary. Use `.card`, `.notice`, `.btn` (`.btn-primary` for the one main action), `.field`, `.chip`, `.link` and `Tag` instead of new class lists; page sections are 16px apart and the description goes inside `PageTitle`.
 - A list returns to where it was left (scroll, focus) after Back or a "Back to …" link through `src/lib/list-place.ts`; `DataTable` does this itself. Text links use the `.link` class. The ontology page says "Nobody has declared" only for what a complete response shows is missing; unresolved or withheld is worded differently. Its map is laid out in `src/lib/entity-layout.ts`.
 - Link an id only when it is known to exist (`JobDetailView`). Cron text comes from `src/lib/cron.ts`: it states no timezone and returns null rather than guess.
 

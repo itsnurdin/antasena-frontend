@@ -37,7 +37,7 @@ test("catalog list", async ({ page }) => {
 test("catalog filter", async ({ page }) => {
 	await page.goto("/catalog");
 	const filtered = page.waitForResponse(response => new URL(response.url()).searchParams.get("q") === "federated_pue_data");
-	await page.getByRole("textbox", {name: "Search the catalog"}).fill("federated_pue_data");
+	await page.getByRole("searchbox", {name: "Search the catalog"}).fill("federated_pue_data");
 	await filtered;
 	await expect(page.getByRole("table", {name: "Catalog tables"})).toContainText("federated_pue_data");
 });

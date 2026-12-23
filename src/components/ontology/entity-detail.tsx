@@ -91,9 +91,7 @@ export function EntityDetail({
 		<section className="metadata-panel" aria-labelledby="entity-name">
 			<div className="px-4 py-4">
 				<div className="flex flex-wrap items-center gap-2">
-					<h2 id="entity-name" className="text-lg!">
-						{entity.name}
-					</h2>
+					<h2 id="entity-name">{entity.name}</h2>
 					{entity.kind ? <Tag>{entity.kind}</Tag> : null}
 					{declared ? null : <Tag tone="warn">Unresolved</Tag>}
 				</div>
@@ -211,7 +209,7 @@ export function EntityDetail({
 									<p role="alert">Linked glossary terms are unavailable.</p>
 									<button
 										type="button"
-										className="text-accent underline"
+										className="link"
 										onClick={() => void glossary.refetch()}
 									>
 										Retry glossary

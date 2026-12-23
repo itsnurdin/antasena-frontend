@@ -24,7 +24,7 @@ export function RunsView() {
 	});
 	const data = runs.data;
 	return (
-		<div className="space-y-5">
+		<div className="space-y-4">
 			<PageTitle
 				eyebrow="BATCH"
 				title="Runs"
@@ -33,7 +33,7 @@ export function RunsView() {
 						type="button"
 						disabled={runs.isFetching}
 						onClick={() => runs.refetch()}
-						className="inline-flex h-10 items-center gap-2 rounded-md border border-line bg-surface px-3 hover:border-accent disabled:opacity-40"
+						className="btn"
 					>
 						<RefreshCw size={15} aria-hidden="true" />
 						Refresh history
@@ -48,7 +48,7 @@ export function RunsView() {
 			{runs.isPending ? (
 				<LoadingSkeleton label="Loading run history…" />
 			) : runs.isError ? (
-				<p role="alert" className="rounded-lg border border-line bg-surface p-5">
+				<p role="alert" className="card p-5">
 					{runs.error instanceof ApiError && runs.error.status === 404
 						? "Run history is disabled by the operator."
 						: runs.error instanceof ApiError && runs.error.status === 403
@@ -59,7 +59,7 @@ export function RunsView() {
 				data && (
 					<>
 						{data.runs.length === 0 ? (
-							<p className="rounded-lg border border-line bg-surface p-5 text-muted">
+							<p className="card p-5 text-muted">
 								No visible runs in this history window. Use Next when available to
 								check older history.
 							</p>
@@ -80,7 +80,7 @@ export function RunsView() {
 											<td>
 												<JobLink id={run.job_id} />
 											</td>
-											<td className="font-mono">{run.run_id}</td>
+											<td>{run.run_id}</td>
 											<td>
 												<RunStatus state={run.state} />
 											</td>
@@ -114,7 +114,7 @@ export function RunsView() {
 					<nav aria-label="Run history pages" className="flex items-center gap-3">
 						<button
 							type="button"
-							className="rounded-md border border-line px-3 py-2 disabled:opacity-40"
+							className="btn"
 							disabled={offset === 0 || runs.isFetching}
 							onClick={() => setOffset(Math.max(0, offset - 20))}
 						>
@@ -123,7 +123,7 @@ export function RunsView() {
 						<span>History window {Math.floor(offset / 20) + 1}</span>
 						<button
 							type="button"
-							className="rounded-md border border-line px-3 py-2 disabled:opacity-40"
+							className="btn"
 							disabled={runs.isFetching || runs.isError || data?.next_offset == null}
 							onClick={() => {
 								if (data?.next_offset != null) setOffset(data.next_offset);

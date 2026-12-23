@@ -57,7 +57,7 @@ export function ContractsView() {
 	);
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="flex flex-col gap-4">
 			<ContractsHeader />
 			{isPending ? (
 				<LoadingSkeleton label="Loading data contracts..." />
@@ -125,7 +125,7 @@ export function ContractsView() {
 											<Link
 												href={`/contracts/${encodeURIComponent(row.dataset)}`}
 												aria-label={row.dataset}
-												className="link font-mono text-[13px] font-medium break-words"
+												className="link font-medium break-words"
 											>
 												<Breakable text={row.dataset} />
 											</Link>
@@ -133,9 +133,7 @@ export function ContractsView() {
 												{row.description}
 											</div>
 										</td>
-										<td className="whitespace-nowrap font-mono">
-											{row.version || "—"}
-										</td>
+										<td className="whitespace-nowrap">{row.version || "—"}</td>
 										<td>
 											<Tag tone={row.status === "active" ? "ok" : "neutral"}>
 												{row.status ?? "not stated"}
@@ -147,7 +145,7 @@ export function ContractsView() {
 										<td className="text-right tabular-nums text-muted">
 											{row.check_count}
 										</td>
-										<td className="font-mono text-xs text-muted">
+										<td className="text-muted">
 											{row.enforced_by.length
 												? row.enforced_by.map((job) => (
 														<JobLink

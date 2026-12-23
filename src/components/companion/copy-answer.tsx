@@ -11,7 +11,7 @@ export function CopyAnswer({ answer, sources }: { answer: string; sources?: Assi
 		<span className="inline-flex items-center gap-2 text-xs">
 			<button
 				type="button"
-				className="underline"
+				className="link"
 				onClick={async () => {
 					try {
 						await navigator.clipboard.writeText(answerWithSources(answer, sources));

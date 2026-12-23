@@ -50,14 +50,14 @@ function GroupBars({ heading, rows }: { heading: string; rows: ReturnType<typeof
 	if (rows.length === 0) return null;
 	return (
 		<div className="space-y-3">
-			<h3 className="text-sm text-muted">{heading}</h3>
+			<h3 className="text-muted">{heading}</h3>
 			<ul className="space-y-2.5">
 				{rows.map((row) => (
 					<li
 						key={row.name}
 						className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1"
 					>
-						<span className="truncate font-mono text-xs">{row.name}</span>
+						<span className="truncate text-sm">{row.name}</span>
 						<span className="text-xs tabular-nums text-muted">
 							{row.count} {row.unit}
 						</span>
@@ -76,11 +76,7 @@ function GroupBars({ heading, rows }: { heading: string; rows: ReturnType<typeof
 
 function RetryButton({ onClick, label }: { onClick: () => void; label: string }) {
 	return (
-		<button
-			type="button"
-			className="min-h-11 rounded-md border border-line bg-surface px-4 text-accent hover:border-accent"
-			onClick={onClick}
-		>
+		<button type="button" className="btn" onClick={onClick}>
 			{label}
 		</button>
 	);
@@ -90,7 +86,7 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
 	return (
 		<Link
 			href={href}
-			className="inline-flex min-h-11 items-center gap-1.5 font-medium text-accent hover:underline"
+			className="inline-flex min-h-9 items-center gap-1.5 font-medium text-accent hover:underline"
 		>
 			{children}
 			<ArrowRight size={16} aria-hidden="true" />
@@ -105,20 +101,18 @@ export function WorkspaceOverview() {
 	const inventory = catalog.isError ? undefined : catalog.data;
 	const tables = inventory?.items;
 	return (
-		<div className="space-y-6">
+		<div className="space-y-4">
 			<header className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-hl/40 bg-hero p-6 text-hero-ink shadow-sm">
 				<div className="w-full max-w-2xl space-y-2">
-					<p className="font-mono text-[11.5px] uppercase tracking-[0.1em] opacity-80">
-						Home
-					</p>
-					<h1 className="text-[28px] text-hero-ink">Welcome to Antasena</h1>
+					<p className="eyebrow text-hero-ink! opacity-80">Home</p>
+					<h1 className="text-hero-ink">Welcome to Antasena</h1>
 					<p className="opacity-90">
 						Find datasets, understand their definitions and inspect job execution
 						history.
 					</p>
-					<SearchTrigger className="mt-3 h-12 w-full max-w-xl text-base" />
+					<SearchTrigger className="mt-3 h-11 w-full max-w-xl" />
 				</div>
-				<label className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full border border-accent-ink/30 bg-surface px-4 text-sm text-ink shadow-sm hover:border-accent">
+				<label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-accent-ink/30 bg-surface px-4 text-sm text-ink shadow-sm hover:border-accent">
 					<input
 						type="checkbox"
 						className="size-4 accent-accent"
@@ -128,7 +122,7 @@ export function WorkspaceOverview() {
 					Include example definitions
 				</label>
 			</header>
-			<div className="grid gap-5 lg:grid-cols-3">
+			<div className="grid gap-4 lg:grid-cols-3">
 				<Card
 					label="Catalog summary"
 					className="lg:col-span-2"

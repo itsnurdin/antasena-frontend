@@ -14,7 +14,7 @@ export function MetadataNotice({ data }: { data: MetadataStatus }) {
 		return null;
 	return (
 		<div
-			className={`rounded-md border p-3 text-[12.5px] ${data.status === "invalid" ? "border-warn bg-warn-soft text-warn" : "border-line bg-surface2 text-muted"}`}
+			className={`notice ${data.status === "invalid" ? "border-warn bg-warn-soft text-warn" : "text-muted"}`}
 		>
 			{preview && (
 				<output className="block font-semibold">
@@ -84,7 +84,7 @@ export function MetadataRequestError({
 				/>
 			</div>
 			{status !== 403 && (
-				<button type="button" onClick={retry} className="mt-2 underline">
+				<button type="button" onClick={retry} className="mt-2 link">
 					Retry
 				</button>
 			)}

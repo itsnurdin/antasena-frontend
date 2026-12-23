@@ -17,7 +17,7 @@ export function SearchTrigger({ className = "" }: { className?: string }) {
 			<span className="min-w-0 flex-1 truncate">Search datasets, jobs and pages</span>
 			<span
 				aria-hidden="true"
-				className="shrink-0 rounded-sm border border-line bg-surface2 px-1.5 font-mono text-[11px] max-[900px]:hidden"
+				className="shrink-0 rounded-sm border border-line bg-surface2 px-1.5 text-xs max-[900px]:hidden"
 			>
 				Ctrl K
 			</span>

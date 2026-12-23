@@ -81,7 +81,7 @@ function Description({ text }: { text: string }) {
 					aria-expanded={open}
 					aria-controls={id}
 					onClick={() => setOpen(!open)}
-					className="inline-flex min-h-6 items-center text-xs font-semibold text-accent underline hover:decoration-2 max-[1100px]:min-h-11"
+					className="link"
 				>
 					{open ? "Less" : "More"}
 					<span className="sr-only"> description</span>
@@ -108,8 +108,8 @@ function ColumnsTab({ entry }: { entry: CatalogEntry }) {
 				<tbody>
 					{entry.columns.map((column) => (
 						<tr key={column.name}>
-							<td className="font-mono text-[12.5px]">{column.name}</td>
-							<td className="break-words font-mono text-[12px] text-muted">
+							<td>{column.name}</td>
+							<td className="break-words text-muted">
 								{column.declared_type || column.live_type || "-"}
 							</td>
 							<td>{column.comment || <span className="text-muted">-</span>}</td>
@@ -155,13 +155,11 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 					<tbody>
 						{entry.columns.map((column) => (
 							<tr key={column.name}>
-								<td className="font-mono text-[12.5px]">{column.name}</td>
-								<td className="break-all font-mono text-[12px] text-muted">
+								<td>{column.name}</td>
+								<td className="break-all text-muted">
 									{column.declared_type || "-"}
 								</td>
-								<td className="break-all font-mono text-[12px] text-muted">
-									{column.live_type ?? "-"}
-								</td>
+								<td className="break-all text-muted">{column.live_type ?? "-"}</td>
 								<td>
 									<DriftTag status={column.drift} />
 								</td>
@@ -170,7 +168,7 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 					</tbody>
 				</table>
 			</div>
-			<p className="text-[12px] text-muted">
+			<p className="text-xs text-muted">
 				The spec is the intent and ClickHouse is the reality. Differences are shown, never
 				fixed automatically. A fix is a change request.
 			</p>
@@ -184,7 +182,7 @@ function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 	return (
 		<div className="flex flex-col gap-4">
 			<div>
-				<h3 className="mb-2 text-sm font-semibold text-ink">Morax Governance</h3>
+				<h3 className="mb-2">Morax Governance</h3>
 
 				<KeyValues
 					rows={[
@@ -214,16 +212,14 @@ function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 							entry.source_path.startsWith("metadata-service:")
 								? "Metadata source"
 								: "Spec file",
-							<code key="p" className="font-mono text-[12px]">
-								{entry.source_path}
-							</code>,
+							<code key="p">{entry.source_path}</code>,
 						],
 					]}
 				/>
 			</div>
 
 			<div>
-				<h3 className="mb-2 text-sm font-semibold text-ink">Durin catalog</h3>
+				<h3 className="mb-2">Durin catalog</h3>
 
 				{metadata ? (
 					<KeyValues
@@ -251,7 +247,7 @@ function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 							],
 							[
 								"Fully qualified name",
-								<code key="fqn" className="break-all font-mono text-[12px]">
+								<code key="fqn" className="break-all">
 									{metadata.fqn}
 								</code>,
 							],
@@ -266,7 +262,7 @@ function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 			</div>
 
 			{entry.query ? (
-				<pre className="overflow-x-auto rounded-md bg-code-bg p-3 font-mono text-[12px] text-code-ink">
+				<pre className="overflow-x-auto rounded-md bg-code-bg p-3 font-mono text-xs text-code-ink">
 					{entry.query}
 				</pre>
 			) : null}
@@ -326,9 +322,9 @@ export function TableDetail({
 
 	if (query.isPending)
 		return (
-			<div className="rounded-lg border border-line bg-surface p-4">
+			<div className="card p-4">
 				<div className="flex items-start justify-between gap-3">
-					<p className="min-w-0 break-all font-mono text-lg">{id}</p>
+					<p className="min-w-0 break-all text-lg">{id}</p>
 					{close}
 				</div>
 				<LoadingSkeleton label={`Loading ${id}…`} className="mt-3" />
@@ -337,7 +333,7 @@ export function TableDetail({
 	if (query.isError) {
 		const missing = isNotFound(query.error);
 		return (
-			<div className="flex items-start justify-between gap-3 rounded-lg border border-line bg-surface p-4">
+			<div className="flex items-start justify-between gap-3 card p-4">
 				<div
 					ref={(node) => {
 						target.current = node;
@@ -355,7 +351,7 @@ export function TableDetail({
 					{isRetryable(query.error) ? (
 						<button
 							type="button"
-							className="mt-2 text-accent underline"
+							className="mt-2 link"
 							onClick={() => void query.refetch()}
 						>
 							Retry
@@ -370,7 +366,7 @@ export function TableDetail({
 	return (
 		<section
 			aria-labelledby={`${tabsId}-title`}
-			className="flex min-w-0 flex-col rounded-lg border border-line bg-surface motion-safe:animate-[fade-in_150ms_ease-out]"
+			className="flex min-w-0 flex-col card motion-safe:animate-[fade-in_150ms_ease-out]"
 		>
 			<header className="flex flex-col gap-1.5 border-b border-line px-4 py-3">
 				<div className="flex items-start justify-between gap-3">
@@ -380,7 +376,7 @@ export function TableDetail({
 						}}
 						id={`${tabsId}-title`}
 						tabIndex={-1}
-						className="min-w-0 break-all font-mono text-lg outline-none focus-visible:ring-2 focus-visible:ring-accent"
+						className="min-w-0 break-all text-lg outline-none focus-visible:ring-2 focus-visible:ring-accent"
 					>
 						{entry.id}
 					</h2>
@@ -408,18 +404,12 @@ export function TableDetail({
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
 					<AskLilNurdin id={entry.id} />
 					{entry.producer ? (
-						<Link
-							href={`/jobs/${encodeURIComponent(entry.producer)}`}
-							className="link text-xs font-semibold"
-						>
+						<Link href={`/jobs/${encodeURIComponent(entry.producer)}`} className="link">
 							Producer job
 						</Link>
 					) : null}
 					{entry.source_path.startsWith("resources/") ? (
-						<Link
-							href={`/tables/${encodeURIComponent(entry.id)}`}
-							className="link text-xs font-semibold"
-						>
+						<Link href={`/tables/${encodeURIComponent(entry.id)}`} className="link">
 							Table definition
 						</Link>
 					) : null}
@@ -428,7 +418,7 @@ export function TableDetail({
 			<div
 				role="tablist"
 				aria-label="Dataset details"
-				className="flex flex-wrap border-b border-line px-1 text-[13px]"
+				className="flex flex-wrap border-b border-line px-1 text-sm"
 			>
 				{TABS.map(([tabId, label]) => (
 					<button

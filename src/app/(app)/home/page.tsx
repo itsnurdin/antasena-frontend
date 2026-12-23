@@ -28,20 +28,20 @@ const SHORTCUTS: { href: string; title: string; description: string; icon: Lucid
 
 export default function HomePage() {
 	return (
-		<div className="space-y-6">
+		<div className="space-y-4">
 			<WorkspaceOverview />
-			<section aria-label="Shortcuts" className="grid gap-5 md:grid-cols-3">
+			<section aria-label="Shortcuts" className="grid gap-4 md:grid-cols-3">
 				{SHORTCUTS.map(({ href, title, description, icon: Icon }) => (
 					<Link
 						key={href}
 						href={href}
-						className="group flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-sm transition motion-safe:hover:-translate-y-0.5 hover:border-accent"
+						className="group flex flex-col gap-4 card p-5 transition motion-safe:hover:-translate-y-0.5 hover:border-accent"
 					>
 						<span className="grid size-10 place-items-center rounded-md bg-accent-soft text-accent">
 							<Icon size={20} aria-hidden="true" />
 						</span>
 						<span className="space-y-1">
-							<h2 className="text-lg text-accent">{title}</h2>
+							<h2 className="text-accent">{title}</h2>
 							<p className="text-sm text-muted">{description}</p>
 						</span>
 						<span className="mt-auto inline-flex items-center gap-1.5 text-sm font-medium text-accent">

@@ -10,7 +10,7 @@ export default function QualityPage() {
 	return (
 		<Suspense
 			fallback={
-				<div className="flex flex-col gap-5">
+				<div className="flex flex-col gap-4">
 					<QualityHeader />
 					<LoadingSkeleton label="Loading declared rules..." />
 				</div>

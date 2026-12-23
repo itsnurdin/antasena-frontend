@@ -13,7 +13,7 @@ export function PageTitle({
 }: {
 	eyebrow: string;
 	title: ReactNode;
-	/** For record names such as dataset and job ids: monospace, wrapping anywhere. */
+	/** For record names such as dataset and job ids: wrapping anywhere. */
 	mono?: boolean;
 	aside?: ReactNode;
 	children?: ReactNode;
@@ -22,7 +22,7 @@ export function PageTitle({
 		<header className="flex flex-wrap items-end justify-between gap-3">
 			<div className={`min-w-0 space-y-1 ${mono ? "max-w-3xl" : "max-w-prose"}`}>
 				<p className="eyebrow">{eyebrow}</p>
-				<h1 className={mono ? "break-all font-mono text-xl" : "text-2xl"}>{title}</h1>
+				<h1 className={mono ? "wrap-anywhere" : undefined}>{title}</h1>
 				{children ? <div className="space-y-1 text-muted">{children}</div> : null}
 			</div>
 			{aside ? <div className="shrink-0">{aside}</div> : null}

@@ -20,7 +20,7 @@ export function FeedbackSummary() {
 	});
 	return (
 		<section className="space-y-2">
-			<h2 className="text-lg font-semibold">Lil Nurdin answer ratings</h2>
+			<h2>Lil Nurdin answer ratings</h2>
 			{query.data?.questions ? (
 				<p className="text-sm">
 					{`${query.data.questions.answered} questions answered: ${query.data.questions.with_sources} with reference sources, ${query.data.questions.without_sources} answered by the model alone (no reviewed source matched), ${query.data.questions.failed} failed.`}
@@ -33,7 +33,7 @@ export function FeedbackSummary() {
 					<p>The ratings could not be loaded.</p>
 					<button
 						type="button"
-						className="mt-1 underline"
+						className="mt-1 link"
 						onClick={() => void query.refetch()}
 					>
 						Retry
@@ -46,7 +46,7 @@ export function FeedbackSummary() {
 					<p className="text-sm">
 						{`${query.data.up} helpful, ${query.data.down} not helpful (${query.data.total} ratings)`}
 					</p>
-					<div className="overflow-x-auto rounded-lg border border-line bg-surface">
+					<div className="overflow-x-auto card">
 						<table aria-label="Ratings by provider" className="metadata-table">
 							<thead>
 								<tr>

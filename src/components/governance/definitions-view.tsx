@@ -72,7 +72,7 @@ export function DefinitionsView() {
 	const rows = sortRows(filtered, sort, SORT_COLUMNS);
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="flex flex-col gap-4">
 			<DefinitionsHeader />
 
 			<div className="flex flex-wrap items-center gap-3">
@@ -145,7 +145,7 @@ export function DefinitionsView() {
 									<Link
 										href={`/tables/${encodeURIComponent(row.id)}`}
 										aria-label={row.id}
-										className="link font-mono text-[13px] font-medium break-words"
+										className="link font-medium break-words"
 									>
 										<Breakable text={row.id} />
 									</Link>
@@ -155,7 +155,7 @@ export function DefinitionsView() {
 								</td>
 								<td>{row.kind}</td>
 								<td>{row.namespace}</td>
-								<td className="font-mono text-muted">{row.engine || "—"}</td>
+								<td className="text-muted">{row.engine || "—"}</td>
 								<td className="text-right tabular-nums text-muted">
 									{row.kind === "database" ? "—" : row.column_count}
 								</td>

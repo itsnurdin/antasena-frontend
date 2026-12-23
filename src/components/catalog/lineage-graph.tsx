@@ -51,7 +51,7 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 			<Handle type="target" position={Position.Left} className="!bg-muted" />
 			{node.kind === "job" ? (
 				<Link
-					className="nopan block truncate text-accent underline"
+					className="nopan block truncate link"
 					href={`/jobs/${encodeURIComponent(node.id)}`}
 					aria-label={`Job ${node.id}, ${position}`}
 				>
@@ -61,7 +61,7 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 				<button
 					type="button"
 					onClick={() => onOpen(node.id)}
-					className="nopan block w-full truncate text-left font-mono text-[12px] font-semibold hover:underline"
+					className="nopan block w-full truncate text-left text-xs font-semibold hover:underline"
 					title={node.id}
 					aria-label={`Open ${node.id}, ${position}, ${describe(node)}`}
 				>
@@ -69,15 +69,12 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 				</button>
 			) : (
 				// Not openable: plain text, so it is neither a tab stop nor a dimmed control.
-				<span
-					className="block truncate font-mono text-[12px] font-semibold"
-					title={node.id}
-				>
+				<span className="block truncate text-xs font-semibold" title={node.id}>
 					{node.label}
 					<span className="sr-only">, {position}</span>
 				</span>
 			)}
-			<div className="flex items-center gap-1 font-mono text-[11px] text-muted">
+			<div className="flex items-center gap-1 text-xs text-muted">
 				{node.tier ? <TierDot tier={node.tier} /> : null}
 				{describe(node)}
 			</div>
@@ -125,7 +122,7 @@ export function LineageGraph({
 			target: edge.target,
 			// Most jobs carry the name of the dataset they write; repeating it says nothing.
 			label: edge.via && edge.via !== edge.target ? shorten(edge.via) : undefined,
-			labelStyle: { fontSize: 10, fontFamily: "var(--font-mono)", fill: "var(--ink)" },
+			labelStyle: { fontSize: 11, fontFamily: "var(--font-sans)", fill: "var(--ink)" },
 			labelBgStyle: { fill: "var(--surface)" },
 		}));
 		return { nodes: flowNodes, edges: flowEdges };
@@ -178,7 +175,7 @@ export function LineageGraph({
 					<Background gap={20} />
 				</ReactFlow>
 			</div>
-			<figcaption className="font-mono text-[11px] text-muted">
+			<figcaption className="text-xs text-muted">
 				{upstream} upstream · {downstream} downstream · {relationships}{" "}
 				{relationships === 1 ? "relationship" : "relationships"}
 			</figcaption>

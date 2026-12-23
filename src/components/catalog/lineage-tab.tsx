@@ -35,7 +35,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 			return <Link href={`/jobs/${encodeURIComponent(nodeId)}`}>{nodeId}</Link>;
 		}
 		return (
-			<button type="button" className="text-accent underline" onClick={() => onOpen(nodeId)}>
+			<button type="button" className="link" onClick={() => onOpen(nodeId)}>
 				{nodeId}
 			</button>
 		);
@@ -58,7 +58,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 				<label className="flex items-center gap-2 text-sm">
 					Depth
 					<select
-						className="rounded-md border border-line bg-surface p-1"
+						className="field"
 						value={depth}
 						onChange={(event) => setDepth(Number(event.target.value))}
 					>
@@ -70,11 +70,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 					</select>
 				</label>
 				{lineage?.edges.length && lineage.status !== "unavailable" ? (
-					<button
-						type="button"
-						className="inline-flex min-h-8 items-center rounded-md border border-line bg-surface px-2.5 text-xs font-semibold text-accent hover:bg-accent-soft"
-						onClick={() => setExpanded(true)}
-					>
+					<button type="button" className="btn" onClick={() => setExpanded(true)}>
 						Expand graph
 					</button>
 				) : null}
@@ -83,17 +79,17 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 				ref={dialog}
 				aria-labelledby={dialogTitle}
 				onClose={() => setExpanded(false)}
-				className="m-auto w-[96vw] max-w-none overscroll-contain rounded-lg border border-line bg-surface p-3 text-ink backdrop:bg-black/60"
+				className="m-auto w-[96vw] max-w-none overscroll-contain card p-3 text-ink backdrop:bg-black/60"
 			>
 				{expanded ? (
 					<div className="space-y-2">
 						<div className="flex items-center justify-between gap-3">
-							<h2 id={dialogTitle} className="break-all font-mono text-sm">
+							<h2 id={dialogTitle} className="break-all">
 								Lineage of {id}
 							</h2>
 							<button
 								type="button"
-								className="rounded-md border border-line px-3 py-1 text-sm hover:bg-surface2"
+								className="btn"
 								onClick={() => dialog.current?.close()}
 							>
 								Close
@@ -123,11 +119,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 							"Lineage could not be loaded."}
 					</p>
 					{isRetryable(query.error) && (
-						<button
-							type="button"
-							className="text-accent underline"
-							onClick={() => void query.refetch()}
-						>
+						<button type="button" className="link" onClick={() => void query.refetch()}>
 							Retry lineage
 						</button>
 					)}
@@ -169,7 +161,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 													<td>
 														{canFollowJobs && edge.via ? (
 															<Link
-																className="text-accent underline"
+																className="link"
 																href={
 																	"/jobs/" +
 																	encodeURIComponent(edge.via)

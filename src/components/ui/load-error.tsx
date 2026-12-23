@@ -15,7 +15,7 @@ export function LoadError({
 	onRetry: () => void;
 }) {
 	return (
-		<div role="alert" className="rounded-lg border border-line bg-surface p-5">
+		<div role="alert" className="card p-5">
 			<div className="flex items-center gap-2 font-semibold text-ink">
 				<AlertCircle size={18} className="text-bad" aria-hidden="true" />
 				{title}
@@ -25,11 +25,7 @@ export function LoadError({
 					(error instanceof Error ? error.message : "Unknown API error")}
 			</p>
 			{isRetryable(error) ? (
-				<button
-					type="button"
-					onClick={onRetry}
-					className="mt-3 rounded-md border border-line px-3 py-2 text-sm text-ink hover:border-accent"
-				>
+				<button type="button" onClick={onRetry} className="mt-3 btn">
 					Retry
 				</button>
 			) : null}

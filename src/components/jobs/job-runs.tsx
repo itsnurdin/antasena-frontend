@@ -10,7 +10,7 @@ import { RunStatus, Timestamp } from "./run-status";
 function RunRow({ run }: { run: JobRun }) {
 	return (
 		<tr>
-			<td className="break-all font-mono text-xs">{run.run_id}</td>
+			<td className="break-all">{run.run_id}</td>
 			<td>
 				<RunStatus state={run.state} />
 			</td>
@@ -36,14 +36,14 @@ export function JobRuns({ jobId }: { jobId: string }) {
 	});
 
 	return (
-		<section id="execution-history" className="rounded-lg border border-line bg-surface p-5">
+		<section id="execution-history" className="card p-5">
 			<div className="mb-4 flex items-center justify-between gap-3">
-				<h2 className="text-lg font-semibold text-ink">Execution history</h2>
+				<h2>Execution history</h2>
 				<button
 					type="button"
 					onClick={() => void refetch()}
 					disabled={isPending}
-					className="rounded-md border border-line px-3 py-1.5 text-sm text-ink disabled:opacity-50"
+					className="btn"
 				>
 					Refresh
 				</button>

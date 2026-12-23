@@ -29,7 +29,7 @@ export function WorkBubble({ work }: { work: PetWork }) {
 				{busy && work.elapsed >= 3 ? ` ${work.elapsed} s` : ""}
 			</span>
 			{busy && (
-				<button type="button" className="underline" onClick={work.stop}>
+				<button type="button" className="link" onClick={work.stop}>
 					Stop
 				</button>
 			)}

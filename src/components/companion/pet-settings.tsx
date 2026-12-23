@@ -60,9 +60,7 @@ export function PetSettings({
 				placement.horizontal === "right" ? "right-0" : "left-0"
 			} ${placement.vertical === "above" ? "bottom-full mb-2" : "top-full mt-2"}`}
 		>
-			<h2 id={heading} className="text-sm font-semibold">
-				Lil Nurdin settings
-			</h2>
+			<h2 id={heading}>Lil Nurdin settings</h2>
 			<fieldset className="space-y-1">
 				<legend className="font-medium">Size</legend>
 				<div className="flex flex-wrap gap-3">

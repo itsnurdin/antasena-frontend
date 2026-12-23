@@ -316,9 +316,7 @@ export function AssistantPanel({
 					</span>
 				</span>
 				<div className="mr-auto min-w-0">
-					<h2 id={heading} className="font-semibold">
-						Lil Nurdin
-					</h2>
+					<h2 id={heading}>Lil Nurdin</h2>
 					<p className="truncate text-xs text-muted">
 						{ready && status.data
 							? providerLabel(status.data.provider, status.data.model)
@@ -341,7 +339,7 @@ export function AssistantPanel({
 			</header>
 			<div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm sm:p-4">
 				<div className="flex items-center gap-2">
-					<h3 className="mr-auto font-semibold">AI chat</h3>
+					<h3 className="mr-auto">AI chat</h3>
 					<button
 						type="button"
 						onClick={localHelp}
@@ -368,7 +366,7 @@ export function AssistantPanel({
 						<p>{errorMessage(status.error)}</p>
 						<button
 							type="button"
-							className="mt-1 underline"
+							className="mt-1 link"
 							onClick={() => status.refetch()}
 						>
 							Retry connection
@@ -434,7 +432,7 @@ export function AssistantPanel({
 								<p className="mt-2 text-xs text-muted [overflow-wrap:anywhere]">
 									ClickHouse metadata:{" "}
 									<a
-										className="underline"
+										className="link"
 										href={`/catalog?table=${encodeURIComponent(line.context.table_id)}`}
 									>
 										{line.context.table_id}
@@ -472,7 +470,7 @@ export function AssistantPanel({
 								<AnswerFeedback requestId={line.requestId} />
 							)}
 							{line.role === "assistant" && line.provider && (
-								<p className="mt-2 text-[11px] text-muted">
+								<p className="mt-2 text-xs text-muted">
 									Answered by {providerLabel(line.provider, line.model)}
 								</p>
 							)}
@@ -526,11 +524,7 @@ export function AssistantPanel({
 									Try again
 								</button>
 							)}
-							<button
-								type="button"
-								className="underline"
-								onClick={() => setFailure(null)}
-							>
+							<button type="button" className="link" onClick={() => setFailure(null)}>
 								Dismiss
 							</button>
 						</div>
@@ -595,7 +589,7 @@ export function AssistantPanel({
 										</p>
 										<button
 											type="button"
-											className="underline"
+											className="link"
 											onClick={() => datasets.refetch()}
 										>
 											Retry ClickHouse connection
@@ -707,7 +701,7 @@ export function AssistantPanel({
 						Send question
 					</button>
 					{pending && (
-						<button type="button" onClick={cancel} className="underline">
+						<button type="button" onClick={cancel} className="link">
 							Stop waiting
 						</button>
 					)}

@@ -149,8 +149,8 @@ it("sends existing tier, PII, federation and search filters to the API", async (
 	await screen.findByText(tableFixture.id);
 	expect(screen.getByText("Complete for this source snapshot.")).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: "gold" }));
-	fireEvent.click(screen.getByRole("button", { name: "has PII" }));
-	fireEvent.click(screen.getByRole("button", { name: "federated_" }));
+	fireEvent.click(screen.getByRole("button", { name: "Has PII" }));
+	fireEvent.click(screen.getByRole("button", { name: "Federated" }));
 	fireEvent.change(screen.getByLabelText("Search the catalog"), {
 		target: { value: "incident" },
 	});
@@ -258,9 +258,7 @@ describe("catalog filters in the URL", () => {
 		expect(screen.getByRole("button", { name: "gold" }).getAttribute("aria-pressed")).toBe(
 			"true",
 		);
-		expect(screen.getByRole("button", { name: "examples" }).getAttribute("aria-pressed")).toBe(
-			"false",
-		);
+		expect(screen.getByLabelText<HTMLInputElement>("Include examples").checked).toBe(false);
 	});
 
 	it("offers namespace and kind options from the unfiltered inventory and writes the choice", async () => {
@@ -314,7 +312,7 @@ describe("catalog filters in the URL", () => {
 		await screen.findByRole("button", { name: tableFixture.id });
 		act(() => {
 			screen.getByRole("button", { name: "bronze" }).click();
-			screen.getByRole("button", { name: "has PII" }).click();
+			screen.getByRole("button", { name: "Has PII" }).click();
 		});
 		expect(window.location.search).toBe("?tier=bronze&pii=true");
 	});

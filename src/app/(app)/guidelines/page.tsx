@@ -6,13 +6,13 @@ export const metadata: Metadata = { title: "Guidelines" };
 
 export default function GuidelinesPage() {
 	return (
-		<div className="space-y-6">
+		<div className="space-y-4">
 			<PageTitle eyebrow="MORE" title="Guidelines">
 				<p>How to read definitions, evidence and request boundaries in Antasena.</p>
 			</PageTitle>
-			<article className="max-w-3xl space-y-6">
-				<section className="space-y-2">
-					<h2 className="text-xl">Read definitions and evidence separately</h2>
+			<article className="max-w-3xl space-y-4">
+				<section className="card space-y-2 p-5">
+					<h2>Read definitions and evidence separately</h2>
 					<p>
 						Morax provides dataset and job definitions. Live ClickHouse columns and row
 						estimates appear only when the connection is available. A definition does
@@ -24,8 +24,8 @@ export default function GuidelinesPage() {
 						passing result.
 					</p>
 				</section>
-				<section className="space-y-2">
-					<h2 className="text-xl">Local preview</h2>
+				<section className="card space-y-2 p-5">
+					<h2>Local preview</h2>
 					<p>
 						The isolated development preview lets you browse without Google sign-in. It
 						does not represent organizational access. Workflow saving and AI chat
@@ -36,8 +36,8 @@ export default function GuidelinesPage() {
 						it is not a platform-wide health assessment.
 					</p>
 				</section>
-				<section className="space-y-2">
-					<h2 className="text-xl">Requests are records</h2>
+				<section className="card space-y-2 p-5">
+					<h2>Requests are records</h2>
 					<p>
 						Where enabled, saving a job, metadata or access request records your
 						proposal. It never deploys a job, changes a dataset or grants access.
@@ -49,7 +49,7 @@ export default function GuidelinesPage() {
 						questions. AI answers can be mistaken; review them before using them.
 					</p>
 				</section>
-				<Link href="/home" className="text-accent underline">
+				<Link href="/home" className="link">
 					Back to Home
 				</Link>
 			</article>

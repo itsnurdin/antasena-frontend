@@ -119,7 +119,7 @@ export function EntityGraph({
 						strokeWidth="5"
 						paintOrder="stroke"
 						fontSize="11"
-						fontFamily="var(--font-mono)"
+						fontFamily="var(--font-sans)"
 					>
 						<title>{edge.name}</title>
 						{shorten(edge.name)}

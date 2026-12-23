@@ -21,7 +21,7 @@ interface JobDetailViewProps {
 function DetailField({ label, value }: { label: string; value: ReactNode }) {
 	return (
 		<div className="flex flex-col gap-1">
-			<dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
+			<dt className="text-xs text-muted">{label}</dt>
 			<dd className="break-words text-sm text-ink">{value || "—"}</dd>
 		</div>
 	);
@@ -37,7 +37,7 @@ function JobList({ ids, known, empty }: { ids: string[]; known: Set<string>; emp
 					{known.has(id) ? (
 						<JobLink id={id} />
 					) : (
-						<span className="break-words font-mono text-xs">{id}</span>
+						<span className="break-words">{id}</span>
 					)}
 				</li>
 			))}
@@ -50,16 +50,12 @@ function OutputTable({ id }: { id: string }) {
 	const { data } = useQuery(inventoryQuery({ includeExample: true }));
 	if (!data?.items.some((item) => item.id === id))
 		return (
-			<span className="font-mono text-xs">
+			<span>
 				<Breakable text={id} />
 			</span>
 		);
 	return (
-		<Link
-			href={`/catalog?table=${encodeURIComponent(id)}`}
-			aria-label={id}
-			className="link font-mono text-xs"
-		>
+		<Link href={`/catalog?table=${encodeURIComponent(id)}`} aria-label={id} className="link">
 			<Breakable text={id} />
 		</Link>
 	);
@@ -86,7 +82,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 		.map((other) => other.id);
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="flex flex-col gap-4">
 			<BackLink href="/jobs" label="Back to Jobs" />
 
 			{isPending ? (
@@ -99,7 +95,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 					onRetry={() => void refetch()}
 				/>
 			) : job ? (
-				<div className="flex flex-col gap-5 motion-safe:animate-[fade-in_150ms_ease-out]">
+				<div className="flex flex-col gap-4 motion-safe:animate-[fade-in_150ms_ease-out]">
 					<PageTitle
 						eyebrow={`${job.namespace} / ${job.tier || "Unclassified"}`}
 						title={job.id}
@@ -110,8 +106,8 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 						</p>
 					</PageTitle>
 
-					<section className="rounded-lg border border-line bg-surface p-5">
-						<h2 className="mb-4 text-lg font-semibold text-ink">Job information</h2>
+					<section className="card p-5">
+						<h2 className="mb-4">Job information</h2>
 						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
 							<DetailField label="Owner" value={job.owner} />
 							<DetailField label="Namespace" value={job.namespace} />
@@ -133,10 +129,10 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 
 					<JobRuns jobId={job.id} />
 
-					<div className="grid gap-5 lg:grid-cols-3">
-						<section className="rounded-lg border border-line bg-surface p-5">
-							<h2 className="mb-4 text-lg font-semibold text-ink">Dependencies</h2>
-							<h3 className="eyebrow mb-1.5">Runs after</h3>
+					<div className="grid gap-4 lg:grid-cols-3">
+						<section className="card p-5">
+							<h2 className="mb-4">Dependencies</h2>
+							<h3 className="mb-1.5">Runs after</h3>
 							<JobList
 								ids={job.dependencies}
 								known={known}
@@ -145,7 +141,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 							{/* Only a loaded job list can say that nothing depends on this job. */}
 							{all.isSuccess ? (
 								<>
-									<h3 className="eyebrow mt-4 mb-1.5">Needed by</h3>
+									<h3 className="mt-4 mb-1.5">Needed by</h3>
 									<JobList
 										ids={dependents}
 										known={known}
@@ -155,16 +151,14 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 							) : null}
 						</section>
 
-						<section className="rounded-lg border border-line bg-surface p-5">
-							<h2 className="mb-4 text-lg font-semibold text-ink">
-								Execution window
-							</h2>
+						<section className="card p-5">
+							<h2 className="mb-4">Execution window</h2>
 							{Object.keys(job.window).length ? (
 								<dl className="grid gap-3 sm:grid-cols-2">
 									{Object.entries(job.window).map(([key, value]) => (
 										<div key={key}>
-											<dt className="font-mono text-xs text-muted">{key}</dt>
-											<dd className="break-words font-mono text-sm text-ink">
+											<dt className="text-xs text-muted">{key}</dt>
+											<dd className="break-words text-sm text-ink">
 												{value}
 											</dd>
 										</div>
@@ -177,8 +171,8 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 							)}
 						</section>
 
-						<section className="rounded-lg border border-line bg-surface p-5">
-							<h2 className="mb-4 text-lg font-semibold text-ink">Hooks</h2>
+						<section className="card p-5">
+							<h2 className="mb-4">Hooks</h2>
 							{job.hooks.length ? (
 								<ul className="list-inside list-disc text-sm text-ink">
 									{job.hooks.map((hook) => (

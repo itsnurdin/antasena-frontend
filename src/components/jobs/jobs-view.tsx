@@ -84,7 +84,7 @@ export function JobsView() {
 	const rows = sortRows(filtered, sort, SORT_COLUMNS);
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="flex flex-col gap-4">
 			<JobsHeader />
 
 			<div className="flex flex-wrap items-center gap-3">
@@ -127,7 +127,7 @@ export function JobsView() {
 					onRetry={() => void refetch()}
 				/>
 			) : filtered.length === 0 ? (
-				<div className="rounded-lg border border-line bg-surface p-8 text-center">
+				<div className="card p-8 text-center">
 					<BriefcaseBusiness className="mx-auto mb-3 text-muted" size={26} />
 					<p className="font-medium text-ink">No jobs found</p>
 					<p className="mt-1 text-sm text-muted">Try changing your search or filters.</p>
@@ -158,7 +158,7 @@ export function JobsView() {
 									<Link
 										href={`/jobs/${encodeURIComponent(job.id)}`}
 										aria-label={job.id}
-										className="link font-mono font-medium text-[13px] break-words"
+										className="link font-medium break-words"
 									>
 										<Breakable text={job.id} />
 									</Link>
@@ -172,7 +172,7 @@ export function JobsView() {
 								<td className="whitespace-nowrap">
 									<Schedule interval={job.interval} />
 								</td>
-								<td className="font-mono text-xs text-muted break-words">
+								<td className="text-muted break-words">
 									<Breakable text={job.output || "—"} />
 								</td>
 							</tr>

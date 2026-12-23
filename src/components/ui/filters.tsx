@@ -12,7 +12,7 @@ export function SearchBox({
 	onChange: (value: string) => void;
 }) {
 	return (
-		<label className="flex h-10 min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 focus-within:border-accent">
+		<label className="flex h-9 min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 focus-within:border-accent">
 			<Search size={16} className="shrink-0 text-muted" aria-hidden="true" />
 			<input
 				type="search"
@@ -43,7 +43,7 @@ export function FilterSelect({
 	return (
 		<select
 			aria-label={label}
-			className={`h-10 rounded-md border bg-surface px-3 text-sm text-ink ${value ? "border-accent font-semibold" : "border-line"}`}
+			className={`field ${value ? "border-accent font-semibold" : ""}`}
 			value={value}
 			onChange={(event) => onChange(event.target.value)}
 		>
@@ -68,7 +68,7 @@ export function ExamplesToggle({
 	onChange: (checked: boolean) => void;
 }) {
 	return (
-		<label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted hover:text-ink">
+		<label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-muted hover:text-ink">
 			<input
 				type="checkbox"
 				className="size-4 accent-accent"

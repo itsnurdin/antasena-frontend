@@ -6,7 +6,7 @@ export function JobLink({ id, className = "" }: { id: string; className?: string
 		<Link
 			href={`/jobs/${encodeURIComponent(id)}`}
 			aria-label={id}
-			className={`link font-mono text-xs break-words ${className}`}
+			className={`link break-words ${className}`}
 		>
 			<Breakable text={id} />
 		</Link>

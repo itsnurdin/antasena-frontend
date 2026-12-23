@@ -22,13 +22,13 @@ export function Card({
 	return (
 		<section
 			aria-label={label}
-			className={`flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm transition hover:border-accent/60 ${className}`}
+			className={`flex min-w-0 flex-col overflow-hidden card transition hover:border-accent/60 ${className}`}
 		>
 			{featured && (
 				<div aria-hidden="true" className="h-1 bg-linear-to-r from-accent to-hl" />
 			)}
 			<div className="flex flex-1 flex-col gap-4 p-5">
-				{title && <h2 className="text-xl">{title}</h2>}
+				{title && <h2>{title}</h2>}
 				{children}
 			</div>
 			{footer && (

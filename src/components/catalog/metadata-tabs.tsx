@@ -37,7 +37,7 @@ function entryFacts(entry: CatalogEntry): Fact[] {
 		],
 		[
 			entry.source_path.startsWith("metadata-service:") ? "Metadata source" : "Spec",
-			<span key="source" className="break-all font-mono text-[11px]">
+			<span key="source" className="break-all">
 				{entry.source_path}
 			</span>,
 		],
@@ -52,7 +52,7 @@ function links<T>(
 	return items.map((item) => {
 		const { key, href, label } = link(item);
 		return (
-			<Link key={key} href={href} className="mr-2 text-accent underline underline-offset-4">
+			<Link key={key} href={href} className="mr-2 link">
 				{label}
 			</Link>
 		);
@@ -94,7 +94,7 @@ function semanticFacts(data: DatasetMetadata): Fact[] {
 	facts.push([
 		"Freshness",
 		contract?.sla && Object.keys(contract.sla).length ? (
-			<pre key="sla" className="overflow-x-auto font-mono text-[11px]">
+			<pre key="sla" className="overflow-x-auto font-mono text-xs">
 				{JSON.stringify(contract.sla, null, 2)}
 			</pre>
 		) : (
@@ -122,7 +122,7 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 		<div className="space-y-4">
 			{/* The draft or preview notice comes before the values it qualifies. */}
 			{data && <MetadataNotice data={data} />}
-			<dl className="grid grid-cols-1 gap-x-3 gap-y-3 text-[12.5px] sm:grid-cols-[140px_minmax(0,1fr)]">
+			<dl className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-[140px_minmax(0,1fr)]">
 				{facts
 					.filter(([, value]) => value !== null)
 					.map(([label, value]) => (
@@ -134,7 +134,7 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 			</dl>
 			{/* Waits for the metadata, so the list does not change under the reader. */}
 			{!metadata.isPending && missing.length > 0 && (
-				<p className="border-t border-line pt-3 text-[12.5px] text-muted">
+				<p className="border-t border-line pt-3 text-xs text-muted">
 					<span className="font-semibold">Not declared:</span> {missing.join(", ")}
 				</p>
 			)}
@@ -188,7 +188,7 @@ export function CatalogMetadataTab({
 					Request records track what was submitted. They do not grant access or confirm a
 					downstream permission.
 				</p>
-				<Link href="/access/request" className="text-sm text-accent underline">
+				<Link href="/access/request" className="text-sm link">
 					Open dataset access requests
 				</Link>
 			</section>
@@ -212,11 +212,7 @@ export function CatalogMetadataTab({
 					(enrichment && !["available", "partial"].includes(enrichment.status)) ? (
 					<div className="rounded-md border border-line p-3">
 						<output className="block">Supplemental metadata unavailable</output>
-						<button
-							type="button"
-							className="underline"
-							onClick={() => void query.refetch()}
-						>
+						<button type="button" className="link" onClick={() => void query.refetch()}>
 							Retry supplemental metadata
 						</button>
 					</div>
@@ -275,7 +271,7 @@ export function CatalogMetadataTab({
 					/>
 				)}
 				<Relationships rows={data.relationships} />
-				<p className="text-[11px] text-muted">
+				<p className="text-xs text-muted">
 					Business relationships are distinct from transformation lineage. No joins are
 					inferred.
 				</p>

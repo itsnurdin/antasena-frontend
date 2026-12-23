@@ -19,14 +19,13 @@ export function AuthCard({
 			>
 				<div className="flex items-center gap-2.5">
 					<Logo />
-					<b className="font-mono text-sm tracking-[0.14em]">ANTASENA</b>
+					<b className="text-sm tracking-[0.14em]">ANTASENA</b>
 				</div>
-				<h1 className="text-2xl">{title}</h1>
+				<h1>{title}</h1>
 				{children}
 			</section>
 		</div>
 	);
 }
 
-export const SIGN_IN_BUTTON =
-	"inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-semibold text-accent-ink hover:opacity-90";
+export const SIGN_IN_BUTTON = "btn btn-primary";

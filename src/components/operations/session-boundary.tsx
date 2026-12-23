@@ -66,7 +66,7 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 				<a className={SIGN_IN_BUTTON} href={loginUrl(API_URL, currentPath())}>
 					Sign in with organizational SSO
 				</a>
-				<button type="button" onClick={() => session.refetch()} className="ml-4 underline">
+				<button type="button" onClick={() => session.refetch()} className="ml-4 link">
 					Retry
 				</button>
 			</AuthCard>
@@ -93,7 +93,7 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 						continue.
 					</span>
 					<a
-						className="text-accent underline"
+						className="link"
 						href={loginUrl(API_URL, currentPath())}
 						target="_blank"
 						rel="noopener noreferrer"
@@ -114,7 +114,7 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 						Identity service temporarily unreachable. Showing the last known session;
 						saving may fail until it returns.
 					</span>
-					<button type="button" onClick={() => session.refetch()} className="underline">
+					<button type="button" onClick={() => session.refetch()} className="link">
 						Retry
 					</button>
 				</output>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Tag } from "@/components/catalog/badges";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { operationsApi, type Session } from "@/lib/operations-api";
@@ -19,7 +20,7 @@ function SessionUnavailable({ onRetry }: { onRetry: () => void }) {
 				Your permissions could not be read, so none are shown. This is not the same as
 				having none.
 			</p>
-			<button type="button" className="mt-2 underline" onClick={onRetry}>
+			<button type="button" className="mt-2 link" onClick={onRetry}>
 				Retry
 			</button>
 		</div>
@@ -38,9 +39,9 @@ export function PermissionsView({ session }: { session: Session }) {
 				grants, and there is no approve permission in Antasena.
 			</p>
 			<section>
-				<h2 className="mb-2 text-lg font-semibold">Permissions</h2>
+				<h2 className="mb-2">Permissions</h2>
 				{permissions.length ? (
-					<div className="overflow-x-auto rounded-lg border border-line bg-surface">
+					<div className="overflow-x-auto card">
 						<table aria-label="Your permissions" className="metadata-table">
 							<thead>
 								<tr>
@@ -54,9 +55,7 @@ export function PermissionsView({ session }: { session: Session }) {
 									return (
 										<tr key={permission}>
 											<td>
-												<div className="font-mono text-ink">
-													{permission}
-												</div>
+												<div className="text-ink">{permission}</div>
 												{info.known ? (
 													<div className="text-xs text-muted">
 														{info.label}
@@ -77,15 +76,12 @@ export function PermissionsView({ session }: { session: Session }) {
 				)}
 			</section>
 			<section>
-				<h2 className="mb-2 text-lg font-semibold">Namespaces</h2>
+				<h2 className="mb-2">Namespaces</h2>
 				{namespaces.length ? (
 					<ul aria-label="Your namespaces" className="flex flex-wrap gap-2">
 						{namespaces.map((namespace) => (
-							<li
-								key={namespace}
-								className="rounded-full border border-line px-3 py-1 font-mono text-xs"
-							>
-								{namespace}
+							<li key={namespace}>
+								<Tag>{namespace}</Tag>
 							</li>
 						))}
 					</ul>
@@ -107,21 +103,21 @@ function iso(epochSeconds: number): string {
 export function ProfilePage() {
 	const session = useSession();
 	return (
-		<section className="space-y-5">
-			<PageTitle eyebrow="SETTINGS" title="Profile & session" />
+		<section className="space-y-4">
+			<PageTitle eyebrow="MORE" title="Profile & session" />
 			{session.isPending ? (
 				<LoadingSkeleton label="Loading session…" />
 			) : session.isError ? (
 				<SessionUnavailable onRetry={() => void session.refetch()} />
 			) : (
 				<>
-					<dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-line bg-surface p-5 text-sm sm:grid-cols-[180px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words">
+					<dl className="grid grid-cols-1 gap-x-4 gap-y-3 card p-5 text-sm sm:grid-cols-[180px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words">
 						<dt className="text-muted">Name</dt>
 						<dd>{session.data.display_name || "Not provided"}</dd>
 						<dt className="text-muted">E-mail</dt>
 						<dd>{session.data.email || "Not provided"}</dd>
 						<dt className="text-muted">Person ID</dt>
-						<dd className="font-mono text-xs">{session.data.person_id}</dd>
+						<dd>{session.data.person_id}</dd>
 						<dt className="text-muted">Sign-in</dt>
 						<dd>
 							{session.data.auth_mode === "disabled"
@@ -153,8 +149,8 @@ export function ProfilePage() {
 export function PolicyPage() {
 	const session = useSession();
 	return (
-		<section className="space-y-3">
-			<PageTitle eyebrow="ACCESS" title="My roles & permissions" />
+		<section className="space-y-4">
+			<PageTitle eyebrow="ACCESS" title="Roles & permissions" />
 			{session.isPending ? (
 				<LoadingSkeleton label="Loading policy…" />
 			) : session.isError ? (

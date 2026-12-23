@@ -10,7 +10,7 @@ export default function ContractsPage() {
 	return (
 		<Suspense
 			fallback={
-				<div className="flex flex-col gap-5">
+				<div className="flex flex-col gap-4">
 					<ContractsHeader />
 					<LoadingSkeleton label="Loading data contracts..." />
 				</div>

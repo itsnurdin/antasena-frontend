@@ -155,7 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 					>
 						<Logo />
 						<span className={collapsed ? "sr-only" : "flex flex-col leading-tight"}>
-							<b className="font-mono text-sm tracking-[0.14em]">ANTASENA</b>
+							<b className="text-sm tracking-[0.14em]">ANTASENA</b>
 							<small className="whitespace-nowrap text-xs text-side-mute">
 								DCI Data Platform
 							</small>
@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 									className={
 										collapsed
 											? "mx-3 border-t border-side-line"
-											: "px-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-side-mute"
+											: "px-2.5 text-xs font-medium uppercase tracking-[0.06em] text-side-mute"
 									}
 								>
 									<span className={collapsed ? "sr-only" : undefined}>
@@ -213,7 +213,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				</nav>
 				{!collapsed && (
 					<details className="mt-auto rounded-md px-2.5 py-1 text-side-mute">
-						<summary className="cursor-pointer py-1 font-mono text-[11px] uppercase tracking-[0.1em]">
+						<summary className="cursor-pointer py-1 text-xs font-medium uppercase tracking-[0.06em]">
 							Not built yet ({PENDING_ITEMS.length})
 						</summary>
 						<div className="flex flex-col gap-0.5 pt-1">

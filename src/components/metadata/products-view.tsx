@@ -12,7 +12,7 @@ import { DatasetLink } from "./relationships";
 
 function ProductsHeader({ aside }: { aside?: React.ReactNode }) {
 	return (
-		<PageTitle eyebrow="CATALOG / OWNERSHIP" title="Domains & data products" aside={aside}>
+		<PageTitle eyebrow="CATALOG" title="Domains & products" aside={aside}>
 			<p>Domain ownership and dataset collections declared for named consumers.</p>
 		</PageTitle>
 	);
@@ -65,7 +65,7 @@ export function ProductsView() {
 		<>
 			<ProductsHeader
 				aside={
-					<span className="inline-flex rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
+					<span className="text-sm text-muted">
 						{data.domains.length} {data.domains.length === 1 ? "domain" : "domains"} ·{" "}
 						{data.products.length}{" "}
 						{data.products.length === 1 ? "data product" : "data products"}
@@ -91,13 +91,13 @@ export function ProductsView() {
 								</p>
 							</div>
 							<Link
-								className="inline-flex min-h-11 items-center text-accent underline"
+								className="link"
 								href={`/ontology?domain=${encodeURIComponent(d.id)}`}
 							>
 								Ontology
 							</Link>
 						</header>
-						<div className="p-3 space-y-3">
+						<div className="p-4 space-y-3">
 							<p className="text-muted">
 								{d.description ?? "No description declared."}
 							</p>
@@ -107,7 +107,7 @@ export function ProductsView() {
 									<article
 										key={p.id}
 										id={productAnchor(p.id)}
-										className="rounded-md border border-line bg-surface2 p-4 shadow-sm target:border-accent"
+										className="rounded-md border border-line bg-surface2 p-4 target:border-accent"
 									>
 										<h3>{p.name}</h3>
 										<p className="text-xs text-muted">

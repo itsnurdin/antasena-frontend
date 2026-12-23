@@ -372,7 +372,7 @@ export function LilNurdinCompanion() {
 							</span>
 						</span>
 					</button>
-					<div className="flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-[11px] shadow-sm">
+					<div className="flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-xs shadow-sm">
 						<button
 							ref={settingsButton}
 							type="button"

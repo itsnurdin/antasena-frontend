@@ -20,9 +20,8 @@ import {
 
 /** The backend answers 404 for every workflow route while the operator has them switched off. */
 const DISABLED_MESSAGE = "Workflow records are disabled by the operator.";
-const inputClass = "w-full rounded-md border border-line bg-surface p-2 text-sm text-ink";
-const buttonClass =
-	"rounded-md border border-line bg-surface px-3 py-2 text-sm disabled:opacity-40";
+const inputClass = "field w-full";
+const buttonClass = "btn";
 /** Application policy from /me: the permission is held and the namespace is one of the person's. */
 function can(session: Session, action: string, namespace: string) {
 	return (
@@ -53,12 +52,12 @@ const NEXT_STEP: Record<Kind, string> = {
 
 function DisabledNotice({ children }: { children: ReactNode }) {
 	return (
-		<div className="max-w-xl space-y-2 rounded-lg border border-line bg-surface p-5">
+		<div className="max-w-xl space-y-2 card p-5">
 			<p role="alert" className="font-semibold">
 				{DISABLED_MESSAGE}
 			</p>
 			<p className="text-sm text-muted">{children}</p>
-			<Link href="/catalog" className="inline-block text-sm text-accent underline">
+			<Link href="/catalog" className="inline-block text-sm link">
 				Browse the data catalog
 			</Link>
 		</div>
@@ -452,7 +451,7 @@ export function DraftEditor({
 					)}
 					<button
 						type="button"
-						className={buttonClass}
+						className="btn btn-primary"
 						disabled={busy || !session.workflows_enabled || !namespaceAllowed}
 						onClick={() => run("save")}
 					>
@@ -521,7 +520,7 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 					<DecisionNote kind={kind} />
 				)}
 				{session.data && session.data.workflows_enabled !== false && (
-					<div className="rounded-lg border border-line bg-surface p-5">
+					<div className="card p-5">
 						<DraftEditor kind={kind} session={session.data} />
 					</div>
 				)}
@@ -533,7 +532,7 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 /** Where the real decision for a record happens. Antasena only keeps the record (IP-2). */
 export function DecisionNote({ kind }: { kind: Kind }) {
 	return (
-		<p className="rounded-md border border-line bg-surface2 p-3 text-sm">
+		<p className="notice">
 			{kind === "access"
 				? "This is a record only. Access is decided in the rbac repository, not here, and nothing is granted by this page."
 				: "This is a record only. The real approval is the merge request in morax: a maintainer reviews and merges it there. Nothing is changed by this page."}
@@ -594,7 +593,7 @@ export function ReviewsPage() {
 	if (disabled)
 		return (
 			<div className="space-y-4">
-				<PageTitle eyebrow="BATCH" title="Change requests (records)" />
+				<PageTitle eyebrow="BATCH" title="Change requests" />
 				<DisabledNotice>
 					No requests are recorded while this is off. Job and metadata changes are
 					reviewed as merge requests in morax, and access in the rbac repository.
@@ -603,19 +602,15 @@ export function ReviewsPage() {
 		);
 	return (
 		<div className="space-y-4">
-			<PageTitle eyebrow="BATCH" title="Change requests (records)" />
-			<p className="text-muted">
-				Requests are kept here as records. Nothing is approved, rejected, applied or granted
-				from this page.
-			</p>
+			<PageTitle eyebrow="BATCH" title="Change requests">
+				<p>
+					Requests are kept here as records. Nothing is approved, rejected, applied or
+					granted from this page.
+				</p>
+			</PageTitle>
 			{list.isPending && <LoadingSkeleton label="Loading requests…" />}
 			{listFailed && <p role="alert">Requests unavailable or unauthorized.</p>}
 			{records?.total === 0 && <p>No requests visible to your current policy.</p>}
-			{records && records.total > 0 && (
-				<p>
-					Showing {records.items.length} of {records.total} requests, newest first.
-				</p>
-			)}
 			{records && records.items.length > 0 && (
 				<DataTable label="Recorded requests">
 					<thead>
@@ -635,7 +630,7 @@ export function ReviewsPage() {
 									<button
 										type="button"
 										aria-expanded={r.id === selected}
-										className="link text-left font-semibold"
+										className="link text-left font-medium"
 										onClick={() => setSelected(r.id)}
 									>
 										{r.body.title}
@@ -655,6 +650,11 @@ export function ReviewsPage() {
 					</tbody>
 				</DataTable>
 			)}
+			{records && records.total > 0 && (
+				<p className="text-xs text-muted">
+					Showing {records.items.length} of {records.total} requests, newest first.
+				</p>
+			)}
 			{list.isFetchNextPageError && <p role="alert">Older requests could not be loaded.</p>}
 			{list.hasNextPage && (
 				<button
@@ -668,11 +668,8 @@ export function ReviewsPage() {
 			)}
 			{detail.isError && <p role="alert">Request detail unavailable or unauthorized.</p>}
 			{item && (
-				<section
-					className="space-y-3 rounded-lg border border-line bg-surface p-5"
-					aria-label="Request record"
-				>
-					<h2 className="text-lg font-semibold">{item.body.title}</h2>
+				<section className="space-y-3 card p-5" aria-label="Request record">
+					<h2>{item.body.title}</h2>
 					<DecisionNote kind={item.kind} />
 					<p>
 						{item.id} · {item.status} · recorded <EpochTime seconds={item.created_at} />
@@ -724,7 +721,7 @@ export function AuditPage() {
 	const events = auditFailed ? undefined : query.data?.pages.flatMap((page) => page.items);
 	if (disabled)
 		return (
-			<section className="space-y-3">
+			<section className="space-y-4">
 				<PageTitle eyebrow="ACCESS" title="Audit log" />
 				<DisabledNotice>
 					There are no record events to show while this is off.
@@ -732,12 +729,13 @@ export function AuditPage() {
 			</section>
 		);
 	return (
-		<section className="space-y-3">
-			<PageTitle eyebrow="ACCESS" title="Audit log" />
-			<p className="text-muted">
-				Namespace-scoped operational events, newest first. Central retention and archive are
-				separate deployment requirements.
-			</p>
+		<section className="space-y-4">
+			<PageTitle eyebrow="ACCESS" title="Audit log">
+				<p>
+					Namespace-scoped operational events, newest first. Central retention and archive
+					are separate deployment requirements.
+				</p>
+			</PageTitle>
 			{auditFailed && <p role="alert">Audit records unavailable or unauthorized.</p>}
 			{query.isPending && <LoadingSkeleton label="Loading audit records…" />}
 			{events?.length === 0 && <p>No visible namespace events.</p>}
@@ -759,9 +757,9 @@ export function AuditPage() {
 									<EpochTime seconds={e.at} />
 								</td>
 								<td>{e.actor}</td>
-								<td className="font-mono text-xs">{e.action}</td>
+								<td>{e.action}</td>
 								<td className="text-muted">{e.namespace}</td>
-								<td className="break-all font-mono text-xs">{e.resource}</td>
+								<td className="break-all">{e.resource}</td>
 							</tr>
 						))}
 					</tbody>

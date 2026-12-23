@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { Tag } from "@/components/catalog/badges";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { entityHref, glossaryHref } from "@/lib/metadata-types";
@@ -13,7 +14,7 @@ import { DatasetLink } from "./relationships";
 
 export function GlossaryHeader() {
 	return (
-		<PageTitle eyebrow="CATALOG / BUSINESS VOCABULARY" title="Glossary">
+		<PageTitle eyebrow="CATALOG" title="Glossary">
 			<p>Git-owned business definitions, units and their declared dataset references.</p>
 		</PageTitle>
 	);
@@ -69,17 +70,15 @@ export function GlossaryView() {
 				<section className="metadata-panel">
 					<header>
 						<h2>Business terms</h2>
-						<span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
-							{terms.length}
-						</span>
+						<Tag>{terms.length}</Tag>
 					</header>
-					<div className="p-3 border-b border-line">
+					<div className="px-4 py-3 border-b border-line">
 						<input
 							value={search}
 							onChange={(e) => setSearch(e.target.value)}
 							aria-label="Search glossary"
 							placeholder="Search definitions or synonyms"
-							className="min-h-11 w-full rounded-md border border-line bg-bg px-3 py-2"
+							className="field w-full"
 						/>
 					</div>
 					<ul className="divide-y divide-line">
@@ -88,10 +87,10 @@ export function GlossaryView() {
 								<Link
 									href={glossaryHref(t.id)}
 									aria-current={selected?.id === t.id ? "true" : undefined}
-									className={`block px-3 py-3 hover:bg-surface2 ${selected?.id === t.id ? "bg-accent-soft" : ""}`}
+									className={`block px-4 py-3 hover:bg-surface2 ${selected?.id === t.id ? "bg-accent-soft" : ""}`}
 								>
 									<b>{t.name}</b>
-									<p className="font-mono text-xs text-muted">{t.id}</p>
+									<p className="text-xs text-muted">{t.id}</p>
 								</Link>
 							</li>
 						))}
@@ -113,15 +112,15 @@ export function GlossaryView() {
 					<div className="p-4">
 						{selected ? (
 							<>
-								<p className="text-[15px] leading-relaxed">{selected.definition}</p>
-								<dl className="my-4 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-md border border-line bg-surface2 p-4 text-[13px]">
+								<p className="leading-relaxed">{selected.definition}</p>
+								<dl className="my-4 grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-md border border-line bg-surface2 p-4 text-sm">
 									<dt className="text-muted">Owner</dt>
 									<dd>{selected.owner ?? "Not declared"}</dd>
 									<dt className="text-muted">Domain</dt>
 									<dd>
 										{selected.domain ? (
 											<Link
-												className="text-accent underline"
+												className="link"
 												href={`/ontology?domain=${encodeURIComponent(selected.domain)}`}
 											>
 												{selected.domain}
@@ -134,7 +133,7 @@ export function GlossaryView() {
 									<dd>
 										{selected.entity_id ? (
 											<Link
-												className="text-accent underline"
+												className="link"
 												href={entityHref({
 													id: selected.entity_id,
 													domain: selected.entity_id.split(".")[0],
@@ -149,9 +148,7 @@ export function GlossaryView() {
 									<dt className="text-muted">Unit</dt>
 									<dd>{selected.unit ?? "Not declared"}</dd>
 									<dt className="text-muted">Formula</dt>
-									<dd className="font-mono">
-										{selected.formula ?? "Not declared"}
-									</dd>
+									<dd>{selected.formula ?? "Not declared"}</dd>
 									<dt className="text-muted">Synonyms</dt>
 									<dd>{selected.synonyms.join(", ") || "None declared"}</dd>
 									<dt className="text-muted">Related terms</dt>
@@ -160,7 +157,7 @@ export function GlossaryView() {
 											? selected.related.map((id) => (
 													<Link
 														key={id}
-														className="text-accent underline"
+														className="link"
 														href={glossaryHref(id)}
 													>
 														{id}

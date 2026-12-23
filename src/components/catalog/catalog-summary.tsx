@@ -27,10 +27,7 @@ function Total({
  */
 export function CatalogSummary({ items }: { items: Item[] }) {
 	return (
-		<section
-			aria-label="Catalog totals"
-			className="rounded-lg border border-line bg-surface px-4 py-2"
-		>
+		<section aria-label="Catalog totals" className="card px-4 py-2">
 			<dl className="flex flex-wrap items-center gap-x-8 gap-y-1">
 				<Total icon={Database} label="Datasets" value={items.length} tone="text-accent" />
 				<Total

@@ -4,12 +4,6 @@ import type { ReactNode } from "react";
 import { Providers } from "@/providers/providers";
 import "./globals.css";
 
-const figtree = localFont({
-	src: "../fonts/figtree.woff2",
-	weight: "300 800",
-	variable: "--font-figtree",
-	display: "swap",
-});
 const dmSans = localFont({
 	src: "../fonts/dm-sans.woff2",
 	weight: "100 900",
@@ -33,7 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 		<html
 			lang="en"
 			suppressHydrationWarning
-			className={`${figtree.variable} ${dmSans.variable} ${jetbrains.variable}`}
+			className={`${dmSans.variable} ${jetbrains.variable}`}
 		>
 			<body>
 				<Providers>{children}</Providers>

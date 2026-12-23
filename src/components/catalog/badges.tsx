@@ -15,7 +15,7 @@ const TONES: Record<Tone, string> = {
 export function Tag({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
 	return (
 		<span
-			className={`inline-flex items-center whitespace-nowrap rounded-sm border px-1.5 py-px font-mono text-[11px] ${TONES[tone]}`}
+			className={`inline-flex items-center whitespace-nowrap rounded-sm border px-1.5 py-px text-xs font-medium ${TONES[tone]}`}
 		>
 			{children}
 		</span>
@@ -70,7 +70,7 @@ export function TierDot({ tier }: { tier: string }) {
 /** Neutral and bordered, so it stays apart from the filled PII tag and visible on a selected row. */
 export function TierTag({ tier }: { tier: string }) {
 	return tier ? (
-		<span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-muted/40 bg-surface px-1.5 py-px font-mono text-[11px] text-ink">
+		<span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-muted/40 bg-surface px-1.5 py-px text-xs font-medium text-ink">
 			<TierDot tier={tier} />
 			{tier}
 		</span>

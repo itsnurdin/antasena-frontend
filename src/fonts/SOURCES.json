@@ -1,14 +1,5 @@
 [
 	{
-		"font": "figtree",
-		"source": "https://fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMm4S9DQ.woff2",
-		"css": "https://fonts.googleapis.com/css2?family=Figtree:wght@300..800&display=swap",
-		"sha256": "4ba7d3d096695818fe0686be4f1e82c6b05134e18a22260336130335027462dd",
-		"license": "https://github.com/google/fonts/blob/main/ofl/figtree/OFL.txt",
-		"licenseGitBlob": "80b12bb3d0c0942676657ef6d125daf4a1e1346d",
-		"subset": "latin normal variable"
-	},
-	{
 		"font": "dm-sans",
 		"source": "https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K4.woff2",
 		"css": "https://fonts.googleapis.com/css2?family=DM%20Sans:wght@100..900&display=swap",

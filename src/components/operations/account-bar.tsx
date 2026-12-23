@@ -24,14 +24,14 @@ export function AccountBar() {
 				>
 					{data.display_name || data.person_id || ""}
 				</span>
-				<span className="text-[11px] text-muted">
+				<span className="text-xs text-muted">
 					{preview ? "Preview · no sign-in" : "Authenticated session"}
 				</span>
 			</div>
 			{!preview && (
 				<button
 					type="button"
-					className="h-9 rounded-md border border-line bg-surface px-3 text-ink hover:border-accent"
+					className="btn"
 					onClick={async () => {
 						try {
 							await operationsApi.logout();

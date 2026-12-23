@@ -41,22 +41,22 @@ export function ChecksTable({
 				{checks.map((check) => (
 					<tr key={`${check.source_path}:${check.name}:${check.column ?? ""}`}>
 						<td>
-							<div className="font-mono text-ink">{check.name}</div>
+							<div className="text-ink">{check.name}</div>
 							{check.description ? (
 								<div className="mt-1 max-w-md text-xs text-muted">
 									{check.description}
 								</div>
 							) : null}
 							<div className="mt-1 text-xs text-muted break-words">
-								<span className="font-mono">{check.type}</span> ·{" "}
+								<span>{check.type}</span> ·{" "}
 								<span>{ORIGIN_LABEL[check.origin]}</span> ·{" "}
-								<span className="font-mono">
+								<span>
 									<Breakable text={check.source_path} />
 								</span>
 							</div>
 						</td>
 						{showTable ? (
-							<td className="font-mono text-xs break-words">
+							<td className="break-words">
 								<Breakable text={check.table ?? "—"} />
 								{check.column ? `.${check.column}` : ""}
 							</td>
@@ -71,7 +71,7 @@ export function ChecksTable({
 								</span>
 							)}
 						</td>
-						<td className="font-mono text-xs text-muted">
+						<td className="text-muted">
 							{rule(check) || "—"}
 							{check.query ? (
 								<details className="mt-1">
@@ -80,7 +80,7 @@ export function ChecksTable({
 								</details>
 							) : null}
 						</td>
-						<td className="text-xs">
+						<td>
 							{check.enforced_by.length ? (
 								check.enforced_by.map((job) => (
 									<JobLink key={job} id={job} className="block" />

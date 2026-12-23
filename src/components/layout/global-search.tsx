@@ -159,11 +159,7 @@ function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 				onMouseMove={() => setActive(item.key)}
 				className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 ${selected ? "bg-accent-soft" : ""}`}
 			>
-				<span
-					className={`min-w-0 flex-1 truncate ${item.group === "Pages" || item === deeper ? "font-medium" : "font-mono text-[13px]"}`}
-				>
-					{item.label}
-				</span>
+				<span className={`min-w-0 flex-1 truncate font-medium`}>{item.label}</span>
 				<span className="max-w-[45%] shrink-0 truncate text-xs text-muted">
 					{item.detail}
 				</span>

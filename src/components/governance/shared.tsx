@@ -39,7 +39,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
 
 export function Empty({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<div className="rounded-lg border border-line bg-surface p-8 text-center">
+		<div className="card p-8 text-center">
 			<p className="font-medium text-ink">{title}</p>
 			<p className="mt-1 text-sm text-muted">{children}</p>
 		</div>
@@ -48,8 +48,8 @@ export function Empty({ title, children }: { title: string; children: ReactNode 
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="rounded-lg border border-line bg-surface p-5">
-			<h2 className="mb-4 text-lg font-semibold text-ink">{title}</h2>
+		<section className="card p-5">
+			<h2 className="mb-4">{title}</h2>
 			{children}
 		</section>
 	);
@@ -58,7 +58,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 export function Field({ label, value }: { label: string; value: ReactNode }) {
 	return (
 		<div className="flex flex-col gap-1">
-			<dt className="text-xs font-medium uppercase tracking-wide text-muted">{label}</dt>
+			<dt className="text-xs text-muted">{label}</dt>
 			<dd className="break-words text-sm text-ink">{value || "—"}</dd>
 		</div>
 	);

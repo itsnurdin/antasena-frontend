@@ -104,7 +104,7 @@ it("reports an unavailable policy as an error, never as an empty grant", async (
 it("uses the same readable view on Roles & permissions instead of a JSON dump", async () => {
 	show(<PolicyPage />);
 	expect(await screen.findByRole("table", { name: "Your permissions" })).toBeTruthy();
-	expect(screen.getByRole("heading", { name: "My roles & permissions" })).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Roles & permissions" })).toBeTruthy();
 	expect(document.querySelector("pre")).toBeNull();
 });
 

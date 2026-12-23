@@ -10,7 +10,7 @@ export default function TablesPage() {
 	return (
 		<Suspense
 			fallback={
-				<div className="flex flex-col gap-5">
+				<div className="flex flex-col gap-4">
 					<DefinitionsHeader />
 					<LoadingSkeleton label="Loading Morax definitions..." />
 				</div>

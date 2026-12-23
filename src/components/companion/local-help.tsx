@@ -54,19 +54,19 @@ function PageHelp() {
 						: "Explore the catalog for datasets, Jobs for definitions, and Runs for execution history. Guidelines explain local preview and request boundaries.";
 	return (
 		<section aria-label="Help for this page" className="space-y-3">
-			<h3 className="font-semibold">On this page</h3>
+			<h3>On this page</h3>
 			<p>{context}</p>
 			{table && (
 				<div className="space-y-2 rounded-md border border-line p-3">
 					<p className="break-all">Selected dataset: {table}</p>
 					<Link
-						className="block text-accent underline"
+						className="block link"
 						href={`/catalog?table=${encodeURIComponent(table)}&tab=columns`}
 					>
 						Inspect these columns
 					</Link>
 					<Link
-						className="block text-accent underline"
+						className="block link"
 						href={`/catalog?table=${encodeURIComponent(table)}&tab=lineage`}
 					>
 						Explore this lineage
@@ -75,7 +75,7 @@ function PageHelp() {
 			)}
 			{job && (
 				<Link
-					className="block break-all text-accent underline"
+					className="block break-all link"
 					href={`/jobs/${encodeURIComponent(job)}#execution-history`}
 				>
 					Execution history for {job}
@@ -131,9 +131,7 @@ export function LocalHelpPanel({
 					</span>
 				</span>
 				<div className="mr-auto">
-					<h2 id={heading} className="font-semibold">
-						Lil Nurdin
-					</h2>
+					<h2 id={heading}>Lil Nurdin</h2>
 					<p className="text-xs text-muted">Built-in local help</p>
 				</div>
 				<PauseToggle
@@ -159,7 +157,7 @@ export function LocalHelpPanel({
 					<PageHelp />
 				</Suspense>
 				<section aria-label="Local help topics" className="space-y-2">
-					<h3 className="font-semibold">What would you like to understand?</h3>
+					<h3>What would you like to understand?</h3>
 					{TOPICS.map(([title, answer]) => (
 						<details
 							key={title}
@@ -181,16 +179,16 @@ export function LocalHelpPanel({
 						if (event.key === "Enter") setMood("happy");
 					}}
 				>
-					<Link href="/catalog" className="text-accent underline">
+					<Link href="/catalog" className="link">
 						Data catalog
 					</Link>
-					<Link href="/jobs" className="text-accent underline">
+					<Link href="/jobs" className="link">
 						Jobs
 					</Link>
-					<Link href="/runs" className="text-accent underline">
+					<Link href="/runs" className="link">
 						Runs
 					</Link>
-					<Link href="/guidelines" className="text-accent underline">
+					<Link href="/guidelines" className="link">
 						Guidelines
 					</Link>
 				</nav>

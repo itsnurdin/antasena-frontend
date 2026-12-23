@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
 	type ReactNode,
@@ -29,6 +29,7 @@ import { useShowExamples } from "@/lib/show-examples";
 import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
 import type { CatalogSummary as CatalogRow } from "@/lib/types";
 import { SortableTh } from "../ui/data-table";
+import { ExamplesToggle, FilterSelect, SearchBox } from "../ui/filters";
 import { PageTitle } from "../ui/page-title";
 import { Tag, TierDot, TierTag, UndeclaredTag } from "./badges";
 import { CatalogSummary } from "./catalog-summary";
@@ -39,7 +40,7 @@ import { TableDetail } from "./table-detail";
 function Chip({
 	pressed,
 	onClick,
-	shape = "rounded-md",
+	shape = "",
 	children,
 }: {
 	pressed: boolean;
@@ -52,11 +53,7 @@ function Chip({
 			type="button"
 			aria-pressed={pressed}
 			onClick={onClick}
-			className={`inline-flex h-8 items-center gap-1.5 border px-2 font-mono text-xs focus-visible:relative focus-visible:z-10 max-[1100px]:h-11 ${shape} ${
-				pressed
-					? "relative border-accent bg-accent-soft font-bold text-accent"
-					: "border-line bg-surface hover:bg-surface2"
-			}`}
+			className={`chip focus-visible:relative focus-visible:z-10 max-[1100px]:h-11 ${shape}`}
 		>
 			{children}
 		</button>
@@ -242,13 +239,12 @@ export function CatalogView() {
 		setText("");
 		update(CLEAR_FILTERS);
 	};
-	const filterLabel = wide ? "flex items-center gap-1.5" : "flex min-w-0 flex-col gap-1";
 	const behindDetail = selected ? "max-[1100px]:hidden" : "";
 
 	return (
 		<>
 			<div className={`flex flex-col gap-4 ${behindDetail}`}>
-				<PageTitle eyebrow="Catalog" title="Data catalog">
+				<PageTitle eyebrow="CATALOG" title="Data catalog">
 					<p>Tables and views in the configured catalog. Open one to see its details.</p>
 				</PageTitle>
 				{facets.data?.coverage === "complete" && facetItems.length > 0 && (
@@ -259,56 +255,43 @@ export function CatalogView() {
 				className={`grid min-w-0 items-start gap-5 max-[1100px]:grid-cols-1 ${wide ? "grid-cols-1" : "grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"}`}
 			>
 				<section
-					className={`flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm split:sticky split:top-20 split:max-h-[calc(100dvh-6rem)] ${behindDetail}`}
+					className={`flex min-w-0 flex-col overflow-hidden card split:sticky split:top-20 split:max-h-[calc(100dvh-6rem)] ${behindDetail}`}
 				>
 					<header
 						className={`flex gap-2.5 border-b border-line p-3 ${wide ? "flex-wrap items-center gap-x-4" : "flex-col"}`}
 					>
-						<label
-							className={`flex items-center gap-2 rounded-md border border-line bg-bg px-2.5 py-1.5 focus-within:border-accent ${wide ? "min-w-72 flex-1" : ""}`}
-						>
-							<Search size={15} className="text-muted" aria-hidden="true" />
-							<input
+						<div className={wide ? "flex min-w-72 flex-1" : "flex"}>
+							<SearchBox
+								label="Search the catalog"
+								placeholder="Search tables, columns or descriptions…"
 								value={text}
-								onChange={(event) => search(event.target.value)}
-								placeholder="Search table, column or description"
-								aria-label="Search the catalog"
-								className="min-w-0 flex-1 bg-transparent outline-none"
+								onChange={search}
 							/>
-						</label>
+						</div>
 						<div
-							className={`text-xs ${wide ? "flex flex-wrap items-center gap-3" : "grid grid-cols-2 gap-2"}`}
+							className={
+								wide
+									? "flex flex-wrap gap-3"
+									: "grid grid-cols-2 gap-2 [&>select]:min-w-0"
+							}
 						>
-							<label className={filterLabel}>
-								Namespace
-								<select
-									value={filters.namespace ?? ""}
-									onChange={(event) => update({ namespace: event.target.value })}
-									className="min-h-9 min-w-0 rounded-md border border-line bg-surface px-2 font-mono"
-								>
-									<option value="">all namespaces</option>
-									{namespaces.map((name) => (
-										<option key={name} value={name}>
-											{name}
-										</option>
-									))}
-								</select>
-							</label>
-							<label className={filterLabel}>
-								Kind
-								<select
-									value={filters.kind ?? ""}
-									onChange={(event) => update({ kind: event.target.value })}
-									className="min-h-9 min-w-0 rounded-md border border-line bg-surface px-2 font-mono"
-								>
-									<option value="">all kinds</option>
-									{kinds.map((name) => (
-										<option key={name} value={name}>
-											{kindLabel(name)}
-										</option>
-									))}
-								</select>
-							</label>
+							<FilterSelect
+								label="Namespace"
+								all="All namespaces"
+								value={filters.namespace ?? ""}
+								options={namespaces}
+								onChange={(value) => update({ namespace: value })}
+							/>
+							<FilterSelect
+								label="Kind"
+								all="All kinds"
+								value={filters.kind ?? ""}
+								options={kinds.map((name) => ({
+									value: name,
+									label: kindLabel(name),
+								}))}
+								onChange={(value) => update({ kind: value })}
+							/>
 						</div>
 						{facets.isError ? (
 							<p className="text-xs text-muted">
@@ -325,9 +308,9 @@ export function CatalogView() {
 								<Chip
 									pressed={filters.tier === undefined}
 									onClick={() => update({ tier: undefined })}
-									shape="rounded-l-md"
+									shape="rounded-r-none"
 								>
-									all tiers
+									All tiers
 								</Chip>
 								{CATALOG_TIERS.map((name, index) => (
 									<Chip
@@ -336,8 +319,8 @@ export function CatalogView() {
 										onClick={() => update({ tier: name })}
 										shape={
 											index === CATALOG_TIERS.length - 1
-												? "-ml-px rounded-r-md"
-												: "-ml-px"
+												? "-ml-px rounded-l-none"
+												: "-ml-px rounded-none"
 										}
 									>
 										<TierDot tier={name} />
@@ -349,7 +332,7 @@ export function CatalogView() {
 								pressed={Boolean(filters.pii)}
 								onClick={() => update({ pii: filters.pii ? undefined : "true" })}
 							>
-								has PII
+								Has PII
 							</Chip>
 							<Chip
 								pressed={Boolean(filters.federated)}
@@ -357,24 +340,19 @@ export function CatalogView() {
 									update({ federated: filters.federated ? undefined : "true" })
 								}
 							>
-								federated_
+								Federated
 							</Chip>
-							<Chip
-								pressed={filters.includeExample === true}
-								onClick={() => {
-									const next = !filters.includeExample;
-									setShowExamples(next);
-									update({ examples: next ? "true" : undefined });
-								}}
-							>
-								examples
-							</Chip>
+							<div className="px-1">
+								<ExamplesToggle
+									checked={filters.includeExample === true}
+									onChange={(checked) => {
+										setShowExamples(checked);
+										update({ examples: checked ? "true" : undefined });
+									}}
+								/>
+							</div>
 							{hasActiveFilters(filters) && (
-								<button
-									type="button"
-									className="inline-flex h-8 items-center text-xs text-accent underline hover:decoration-2 max-[1100px]:h-11"
-									onClick={clearFilters}
-								>
+								<button type="button" className="link" onClick={clearFilters}>
 									Clear filters
 								</button>
 							)}
@@ -402,7 +380,7 @@ export function CatalogView() {
 							{isRetryable(list.error) && (
 								<button
 									type="button"
-									className="underline"
+									className="link"
 									onClick={() => void list.refetch()}
 								>
 									Retry catalog
@@ -471,7 +449,7 @@ export function CatalogView() {
 													aria-current={
 														item.id === selected ? "true" : undefined
 													}
-													className="link text-left font-mono text-xs font-semibold break-words"
+													className="link text-left font-medium break-words"
 												>
 													<Breakable text={item.id} />
 												</button>
@@ -496,7 +474,7 @@ export function CatalogView() {
 													</span>
 												</td>
 											)}
-											<td className="text-xs text-muted">
+											<td className="text-muted">
 												{item.owner || "Not declared"}
 											</td>
 											{wide && (
@@ -505,7 +483,7 @@ export function CatalogView() {
 												</td>
 											)}
 											{hasRowCounts && (
-												<td className="whitespace-nowrap text-right font-mono text-xs text-muted">
+												<td className="whitespace-nowrap text-right text-muted">
 													{formatCount(item.rows)}
 												</td>
 											)}
@@ -518,7 +496,7 @@ export function CatalogView() {
 					{inventory &&
 					(inventory.coverage === "complete" || inventory.items.length > 0) ? (
 						<footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted">
-							<span className="font-mono">
+							<span>
 								{updating
 									? "Updating…"
 									: `${inventory.items.length} ${inventory.coverage === "partial" ? "available match(es)" : "table(s)"}`}

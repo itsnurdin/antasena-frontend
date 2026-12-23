@@ -17,7 +17,7 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 	});
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="flex flex-col gap-4">
 			<BackLink href="/tables" label="Back to Table definitions" />
 			{isPending ? (
 				<LoadingSkeleton label="Loading definition..." />
@@ -39,14 +39,14 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 						<p className="flex flex-wrap gap-x-4 text-sm">
 							<Link
 								href={`/catalog?table=${encodeURIComponent(data.id)}`}
-								className="inline-flex min-h-11 items-center underline underline-offset-2"
+								className="link"
 							>
 								Open in the data catalog
 							</Link>
 							{data.contract_path ? (
 								<Link
 									href={`/contracts/${encodeURIComponent(data.id)}`}
-									className="inline-flex min-h-11 items-center underline underline-offset-2"
+									className="link"
 								>
 									View data contract
 								</Link>
@@ -94,12 +94,8 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 									<tbody>
 										{data.columns.map((column) => (
 											<tr key={column.name}>
-												<td className="font-mono text-ink">
-													{column.name}
-												</td>
-												<td className="font-mono text-muted">
-													{column.type || "—"}
-												</td>
+												<td className="text-ink">{column.name}</td>
+												<td className="text-muted">{column.type || "—"}</td>
 												<td>
 													<div className="flex flex-wrap gap-1">
 														{column.labels.map((label) => (

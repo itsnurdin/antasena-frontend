@@ -106,7 +106,7 @@ for (const width of [1280, 390]) {
 		const table = page.getByRole("table", { name: "Catalog tables" });
 		await expect(table).toBeVisible({ timeout: 60_000 });
 		const dataset = "example_gold.summary_widget__daily";
-		await page.getByRole("textbox", { name: "Search the catalog" }).fill(dataset);
+		await page.getByRole("searchbox", { name: "Search the catalog" }).fill(dataset);
 		await expect(table.getByRole("button", { name: dataset, exact: true })).toBeVisible();
 		await table.getByRole("button", { name: dataset, exact: true }).click();
 		await expect(page.getByRole("heading", { name: dataset, exact: true })).toBeVisible({ timeout: 60_000 });

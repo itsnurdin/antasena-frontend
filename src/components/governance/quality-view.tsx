@@ -49,7 +49,7 @@ export function QualityView() {
 	const datasets = new Set(checks.map((check) => check.table ?? ""));
 
 	return (
-		<div className="flex flex-col gap-5">
+		<div className="flex flex-col gap-4">
 			<QualityHeader />
 			{isPending ? (
 				<LoadingSkeleton label="Loading declared rules..." />
@@ -62,10 +62,7 @@ export function QualityView() {
 				/>
 			) : (
 				<>
-					<div
-						role="note"
-						className="rounded-md border border-line bg-warn-soft p-3 text-sm text-ink"
-					>
+					<div role="note" className="notice">
 						{data.note}
 					</div>
 					<div className="flex flex-wrap items-center gap-3">
