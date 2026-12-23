@@ -54,8 +54,9 @@ it("shows who you are, how you signed in and when the access token ends", async 
 	expect(screen.getByText("alice@example.test")).toBeTruthy();
 	expect(screen.getByText("Organizational sign-in (OIDC)")).toBeTruthy();
 	expect(screen.getByText("enabled")).toBeTruthy(); // record-only workflows
-	const expires = screen.getByText(/2026-11-18/);
-	expect(expires.textContent).toContain("refreshed automatically");
+	const expires = screen.getByText(/refreshed automatically/);
+	expect(expires.querySelector("time")?.dateTime).toMatch(/^2026-11-18T/);
+	expect(expires.textContent).toContain("18 Nov 2026");
 });
 
 it("explains each permission in words and flags one it cannot explain", async () => {

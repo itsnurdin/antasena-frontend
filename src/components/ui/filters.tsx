@@ -12,12 +12,12 @@ export function SearchBox({
 	onChange: (value: string) => void;
 }) {
 	return (
-		<label className="flex h-9 min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 focus-within:border-accent">
+		<label className="flex h-9 min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus">
 			<Search size={16} className="shrink-0 text-muted" aria-hidden="true" />
 			<input
 				type="search"
 				aria-label={label}
-				className="w-full min-w-0 bg-transparent text-sm text-ink outline-none"
+				className="w-full min-w-0 bg-transparent text-sm text-ink outline-none!"
 				placeholder={placeholder}
 				value={value}
 				onChange={(event) => onChange(event.target.value)}

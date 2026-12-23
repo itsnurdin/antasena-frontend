@@ -356,7 +356,7 @@ it("withholds a cached request when its detail refresh is denied", async () => {
 	await screen.findByRole("region", { name: "Request record" });
 	vi.mocked(operationsApi.detail).mockRejectedValue(new ApiError(403, "forbidden"));
 	await client.invalidateQueries({ queryKey: ["request", item.id] });
-	await screen.findByText("Request detail unavailable or unauthorized.");
+	await screen.findByText("Request detail unavailable or unauthorized");
 	await waitFor(() =>
 		expect(screen.queryByRole("region", { name: "Request record" })).toBeNull(),
 	);
@@ -368,7 +368,7 @@ it("distinguishes an empty request list from a failed authorization check", asyn
 	await screen.findByText("No requests visible to your current policy.");
 	vi.mocked(operationsApi.list).mockRejectedValue(new ApiError(403, "forbidden"));
 	await client.invalidateQueries({ queryKey: ["requests"] });
-	await screen.findByText("Requests unavailable or unauthorized.");
+	await screen.findByText("Requests unavailable or unauthorized");
 	expect(screen.queryByText("No requests visible to your current policy.")).toBeNull();
 });
 
@@ -414,7 +414,7 @@ it("loads older requests by offset, shows each record once and keeps them if a l
 	fireEvent.click(screen.getByRole("button", { name: "Load older requests" }));
 	expect(await screen.findByText("Older requests could not be loaded.")).toBeTruthy();
 	expect(screen.getByRole("button", { name: /Third/ })).toBeTruthy();
-	expect(screen.queryByText("Requests unavailable or unauthorized.")).toBeNull();
+	expect(screen.queryByText("Requests unavailable or unauthorized")).toBeNull();
 });
 
 it("offers no older requests once every visible record is loaded", async () => {
@@ -464,14 +464,14 @@ it("keeps loaded audit events when an older page fails, and hides them when a re
 	expect(screen.getByText(/op\.9/)).toBeTruthy();
 	vi.mocked(operationsApi.audit).mockRejectedValue(new ApiError(403, "forbidden"));
 	await client.invalidateQueries({ queryKey: ["audit"] });
-	expect(await screen.findByText("Audit records unavailable or unauthorized.")).toBeTruthy();
+	expect(await screen.findByText("Audit records unavailable or unauthorized")).toBeTruthy();
 	expect(screen.queryByText(/op\.9/)).toBeNull();
 });
 
 it("replaces the form with a next step when records are switched off", async () => {
 	vi.mocked(operationsApi.session).mockResolvedValue({ ...session, workflows_enabled: false });
 	view(<WorkflowPage kind="access" />);
-	expect(await screen.findByText(/Access is decided in the rbac repository/)).toBeTruthy();
+	expect(await screen.findByText(/Access is decided in the RBAC repository/)).toBeTruthy();
 	expect(screen.queryByRole("button", { name: "Save record" })).toBeNull();
 });
 

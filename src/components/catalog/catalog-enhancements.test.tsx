@@ -215,7 +215,7 @@ it("withdraws stale rows on a timed-out refresh and recovers without a false zer
 	expect(await screen.findByText(/previous results were hidden/i)).toBeTruthy();
 	expect(screen.queryByText(tableFixture.id)).toBeNull();
 	expect(screen.queryByText("0 table(s)")).toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Retry catalog" }));
+	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 	expect(await screen.findByText(tableFixture.id)).toBeTruthy();
 });
 
@@ -482,7 +482,7 @@ it("says 'no access' on a 403 and offers no retry", async () => {
 	expect(
 		await screen.findByText(/Your current permissions do not allow access to the catalog/),
 	).toBeTruthy();
-	expect(screen.queryByText("Retry catalog")).toBeNull();
+	expect(screen.queryByText("Retry")).toBeNull();
 });
 it("puts the complete-coverage notice in the list footer and a partial warning above it", async () => {
 	view(<CatalogView />);

@@ -517,7 +517,7 @@ export function AssistantPanel({
 							{failure.canRetry && ready && draft.trim() && (
 								<button
 									type="button"
-									className="font-medium underline"
+									className="link font-medium"
 									disabled={pending || !contextReady}
 									onClick={() => void submit()}
 								>
@@ -713,7 +713,7 @@ export function AssistantPanel({
 							setFailure(null);
 							setMood("idle");
 						}}
-						className="ml-auto underline disabled:opacity-50"
+						className="ml-auto link disabled:opacity-50"
 					>
 						Clear chat
 					</button>

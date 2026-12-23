@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/api";
+import { LoadError } from "@/components/ui/load-error";
 import type { MetadataStatus } from "@/lib/metadata-types";
 
 export function MetadataNotice({ data }: { data: MetadataStatus }) {
@@ -68,26 +68,13 @@ export function MetadataRequestError({
 	error: Error;
 	retry: () => void;
 }) {
-	const status = error instanceof ApiError ? error.status : undefined;
 	return (
-		<div>
-			<div role="alert">
-				<Unavailable
-					title={title}
-					message={
-						status === 403
-							? "Your current permissions do not allow this metadata view."
-							: status === 401
-								? "Your session has expired. Sign in again to continue."
-								: "The metadata API could not be reached."
-					}
-				/>
-			</div>
-			{status !== 403 && (
-				<button type="button" onClick={retry} className="mt-2 link">
-					Retry
-				</button>
-			)}
-		</div>
+		<LoadError
+			title={title}
+			subject="this metadata"
+			error={error}
+			message="This metadata could not be read."
+			onRetry={retry}
+		/>
 	);
 }

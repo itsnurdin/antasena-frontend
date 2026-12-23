@@ -3,9 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { DataTable } from "@/components/ui/data-table";
+import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { ApiError, runsApi } from "@/lib/api";
+import { isNotFound } from "@/lib/access-error";
+import { runsApi } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { JobLink } from "./job-link";
@@ -48,13 +50,17 @@ export function RunsView() {
 			{runs.isPending ? (
 				<LoadingSkeleton label="Loading run history…" />
 			) : runs.isError ? (
-				<p role="alert" className="card p-5">
-					{runs.error instanceof ApiError && runs.error.status === 404
-						? "Run history is disabled by the operator."
-						: runs.error instanceof ApiError && runs.error.status === 403
-							? "You do not have permission to read run history."
-							: "Run history is unavailable. Retry using Refresh history."}
-				</p>
+				<LoadError
+					title="Run history unavailable"
+					subject="run history"
+					error={runs.error}
+					message={
+						isNotFound(runs.error)
+							? "Run history is disabled by the operator."
+							: "Run history could not be read."
+					}
+					onRetry={() => void runs.refetch()}
+				/>
 			) : (
 				data && (
 					<>
@@ -68,9 +74,9 @@ export function RunsView() {
 								<thead>
 									<tr>
 										<th scope="col">Job</th>
-										<th scope="col">Run</th>
-										<th scope="col">State</th>
-										<th scope="col">Started at</th>
+										<th scope="col">Run ID</th>
+										<th scope="col">Status</th>
+										<th scope="col">Started</th>
 										<th scope="col">Duration</th>
 									</tr>
 								</thead>

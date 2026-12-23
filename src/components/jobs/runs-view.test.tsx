@@ -61,7 +61,7 @@ it("renders job links and follows server pagination including filtered empty pag
 
 it.each([
 	[404, /disabled by the operator/],
-	[403, /do not have permission/],
+	[403, /do not allow access to run history/],
 	[503, /unavailable/],
 ] as const)("shows %s and recovers with refresh", async (status, message) => {
 	vi.mocked(runsApi.list).mockRejectedValueOnce(new ApiError(status, "private sentinel"));

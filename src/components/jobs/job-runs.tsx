@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { RefreshCw } from "lucide-react";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { ApiError, jobsApi } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
@@ -16,7 +17,7 @@ function RunRow({ run }: { run: JobRun }) {
 			</td>
 			<td className="text-muted">{run.run_type ?? "—"}</td>
 			<td className="whitespace-nowrap text-muted tabular-nums">
-				<Timestamp value={run.started_at} />
+				<Timestamp value={run.started_at} empty="Not started" />
 			</td>
 			<td className="whitespace-nowrap text-muted tabular-nums">
 				<Timestamp value={run.ended_at} />
@@ -45,7 +46,8 @@ export function JobRuns({ jobId }: { jobId: string }) {
 					disabled={isPending}
 					className="btn"
 				>
-					Refresh
+					<RefreshCw size={15} aria-hidden="true" />
+					Refresh history
 				</button>
 			</div>
 

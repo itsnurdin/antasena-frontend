@@ -131,7 +131,7 @@ export function PrivacyView() {
 							<tbody>
 								{rows.map((entry) => (
 									<tr key={entry.id}>
-										<td className="min-w-80">
+										<td className="min-w-64">
 											<Link
 												href={`/tables/${encodeURIComponent(entry.id)}`}
 												aria-label={entry.id}
@@ -157,19 +157,24 @@ export function PrivacyView() {
 										<td>
 											<Tag
 												tone={
-													!entry.classification
+													!entry.classification ||
+													entry.classification === "none"
 														? "neutral"
-														: entry.classification === "none"
-															? "ok"
-															: "warn"
+														: "warn"
 												}
 											>
 												{entry.classification ?? UNDECLARED}
 											</Tag>
 										</td>
-										<td>{entry.pii_columns.join(", ") || "—"}</td>
-										<td>{entry.reader_role ?? "—"}</td>
-										<td className="text-muted">{entry.ttl_rule ?? "—"}</td>
+										<td className="wrap-anywhere">
+											{entry.pii_columns.join(", ") || "—"}
+										</td>
+										<td className="wrap-anywhere">
+											{entry.reader_role ?? "—"}
+										</td>
+										<td className="min-w-56 font-mono text-xs text-muted wrap-anywhere">
+											{entry.ttl_rule ?? "—"}
+										</td>
 									</tr>
 								))}
 							</tbody>

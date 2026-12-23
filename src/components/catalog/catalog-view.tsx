@@ -14,7 +14,6 @@ import {
 } from "react";
 import { Breakable } from "@/components/ui/breakable";
 import { Skeleton } from "@/components/ui/skeleton";
-import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import {
 	CATALOG_TIERS,
 	CLEAR_FILTERS,
@@ -30,6 +29,7 @@ import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
 import type { CatalogSummary as CatalogRow } from "@/lib/types";
 import { SortableTh } from "../ui/data-table";
 import { ExamplesToggle, FilterSelect, SearchBox } from "../ui/filters";
+import { LoadError } from "../ui/load-error";
 import { PageTitle } from "../ui/page-title";
 import { Tag, TierDot, TierTag, UndeclaredTag } from "./badges";
 import { CatalogSummary } from "./catalog-summary";
@@ -272,7 +272,7 @@ export function CatalogView() {
 							className={
 								wide
 									? "flex flex-wrap gap-3"
-									: "grid grid-cols-2 gap-2 [&>select]:min-w-0"
+									: "grid grid-cols-[3fr_2fr] gap-2 [&>select]:min-w-0"
 							}
 						>
 							<FilterSelect
@@ -369,24 +369,18 @@ export function CatalogView() {
 						</output>
 					) : null}
 					{list.isError && (
-						<div role="alert" className="p-4 text-bad">
-							<p>
-								{accessDeniedMessage(list.error, "the catalog") ??
-									"Catalog unavailable."}
-								{list.data &&
-									!updating &&
-									" Previous results were hidden after the refresh failed."}
-							</p>
-							{isRetryable(list.error) && (
-								<button
-									type="button"
-									className="link"
-									onClick={() => void list.refetch()}
-								>
-									Retry catalog
-								</button>
-							)}
-						</div>
+						<LoadError
+							inPanel
+							title="Catalog unavailable"
+							subject="the catalog"
+							error={list.error}
+							message={
+								list.data && !updating
+									? "Previous results were hidden after the refresh failed."
+									: "The list of datasets could not be read."
+							}
+							onRetry={() => void list.refetch()}
+						/>
 					)}
 					{inventory?.coverage === "partial" && (
 						<InventoryNotice inventory={inventory} refreshing={list.isFetching} />

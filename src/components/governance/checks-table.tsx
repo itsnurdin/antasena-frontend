@@ -76,7 +76,9 @@ export function ChecksTable({
 							{check.query ? (
 								<details className="mt-1">
 									<summary className="cursor-pointer">SQL</summary>
-									<code className="block whitespace-pre-wrap">{check.query}</code>
+									<code className="mt-1 block whitespace-pre-wrap font-mono text-xs">
+										{check.query}
+									</code>
 								</details>
 							) : null}
 						</td>

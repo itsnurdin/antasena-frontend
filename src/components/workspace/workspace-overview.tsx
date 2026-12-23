@@ -112,7 +112,7 @@ export function WorkspaceOverview() {
 					</p>
 					<SearchTrigger className="mt-3 h-11 w-full max-w-xl" />
 				</div>
-				<label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-accent-ink/30 bg-surface px-4 text-sm text-ink shadow-sm hover:border-accent">
+				<label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-accent-ink/30 bg-surface px-4 text-sm text-ink shadow-sm hover:border-accent">
 					<input
 						type="checkbox"
 						className="size-4 accent-accent"

@@ -95,6 +95,7 @@
   --color-hero: var(--hero);
   --color-hero-ink: var(--hero-ink);
   --color-hl: var(--hl);
+  --color-focus: var(--focus);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
@@ -174,7 +175,7 @@ body {
   .btn-primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
   .btn-primary:hover:not(:disabled) { opacity: .9; }
   .field { min-height: 36px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: 6px 12px; color: var(--ink); font-size: 14px; }
-  .chip { display: inline-flex; height: 32px; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: 0 12px; font-size: 14px; }
+  .chip { display: inline-flex; height: 36px; white-space: nowrap; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: 0 10px; font-size: 14px; }
   .chip:hover { border-color: var(--accent); }
   .chip[aria-pressed="true"] { position: relative; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 }

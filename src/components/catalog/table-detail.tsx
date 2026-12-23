@@ -147,7 +147,7 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 					<thead>
 						<tr>
 							<th scope="col">Column</th>
-							<th scope="col">Spec (morax)</th>
+							<th scope="col">Spec (Morax)</th>
 							<th scope="col">Live (ClickHouse)</th>
 							<th scope="col">Status</th>
 						</tr>
@@ -385,7 +385,7 @@ export function TableDetail({
 				<Description text={entry.description || "No description in the spec."} />
 				<div className="flex flex-wrap gap-1.5 pt-1">
 					<TierTag tier={entry.tier} />
-					<Tag tone="info">{entry.kind.replaceAll("_", " ")}</Tag>
+					<Tag>{entry.kind.replaceAll("_", " ")}</Tag>
 					{entry.federated ? <Tag tone="info">federated</Tag> : null}
 					{entry.declared === false ? <UndeclaredTag /> : null}
 					{entry.has_pii ? <Tag tone="warn">PII</Tag> : null}

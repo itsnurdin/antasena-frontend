@@ -97,7 +97,7 @@ test("namespace denial hides request detail", async ({ page }) => {
 	);
 	await page.goto("/changes");
 	await page.getByRole("button", { name: /Read fixture dataset/ }).click();
-	await expect(page.getByText("Request detail unavailable or unauthorized.")).toBeVisible();
+	await expect(page.getByText("Request detail unavailable or unauthorized")).toBeVisible();
 	await expect(page.getByRole("region", { name: "Request record" })).toHaveCount(0);
 });
 

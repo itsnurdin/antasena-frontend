@@ -2,6 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Tag } from "@/components/catalog/badges";
+import { EpochTime } from "@/components/ui/epoch-time";
+import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { operationsApi, type Session } from "@/lib/operations-api";
@@ -12,20 +14,20 @@ function useSession() {
 	return useQuery({ queryKey: ["session"], queryFn: operationsApi.session, retry: false });
 }
 
-function SessionUnavailable({ onRetry }: { onRetry: () => void }) {
+function SessionUnavailable({ error, onRetry }: { error: unknown; onRetry: () => void }) {
 	return (
-		<div role="alert" className="rounded-md border border-bad bg-bad-soft p-3">
-			<p className="font-semibold">Session unavailable</p>
-			<p className="mt-1 text-sm">
-				Your permissions could not be read, so none are shown. This is not the same as
-				having none.
-			</p>
-			<button type="button" className="mt-2 link" onClick={onRetry}>
-				Retry
-			</button>
-		</div>
+		<LoadError
+			title="Session unavailable"
+			subject="your session"
+			error={error}
+			message="Your permissions could not be read, so none are shown. This is not the same as having none."
+			onRetry={onRetry}
+		/>
 	);
 }
+
+const POLICY_NOTE =
+	"Effective application policy only. These are not actual database, storage or BI grants, and there is no approve permission in Antasena.";
 
 /** Effective application policy: what the permissions mean, and the namespaces they apply to. */
 export function PermissionsView({ session }: { session: Session }) {
@@ -34,10 +36,6 @@ export function PermissionsView({ session }: { session: Session }) {
 	const namespaces = Array.isArray(session.namespaces) ? session.namespaces : [];
 	return (
 		<div className="space-y-4">
-			<p role="note" className="text-sm text-muted">
-				Effective application policy only. These are not actual database, storage or BI
-				grants, and there is no approve permission in Antasena.
-			</p>
 			<section>
 				<h2 className="mb-2">Permissions</h2>
 				{permissions.length ? (
@@ -95,10 +93,6 @@ export function PermissionsView({ session }: { session: Session }) {
 	);
 }
 
-function iso(epochSeconds: number): string {
-	return `${new Date(epochSeconds * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC`;
-}
-
 /** Settings > Profile & session. Read-only: the BFF stores no per-user settings. */
 export function ProfilePage() {
 	const session = useSession();
@@ -108,7 +102,7 @@ export function ProfilePage() {
 			{session.isPending ? (
 				<LoadingSkeleton label="Loading session…" />
 			) : session.isError ? (
-				<SessionUnavailable onRetry={() => void session.refetch()} />
+				<SessionUnavailable error={session.error} onRetry={() => void session.refetch()} />
 			) : (
 				<>
 					<dl className="grid grid-cols-1 gap-x-4 gap-y-3 card p-5 text-sm sm:grid-cols-[180px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words">
@@ -126,13 +120,21 @@ export function ProfilePage() {
 						</dd>
 						<dt className="text-muted">Access token ends</dt>
 						<dd>
-							{typeof session.data.access_expires_at === "number"
-								? `${iso(session.data.access_expires_at)}, refreshed automatically while you are active`
-								: "No expiry (preview identity)"}
+							{typeof session.data.access_expires_at === "number" ? (
+								<>
+									<EpochTime seconds={session.data.access_expires_at} />,
+									refreshed automatically while you are active
+								</>
+							) : (
+								"No expiry (preview identity)"
+							)}
 						</dd>
 						<dt className="text-muted">Record-only requests</dt>
 						<dd>{session.data.workflows_enabled ? "enabled" : "disabled"}</dd>
 					</dl>
+					<p role="note" className="text-muted">
+						{POLICY_NOTE}
+					</p>
 					<PermissionsView session={session.data} />
 					{session.data.permissions?.includes("audit:read") ? <FeedbackSummary /> : null}
 					<p className="text-sm text-muted">
@@ -150,11 +152,13 @@ export function PolicyPage() {
 	const session = useSession();
 	return (
 		<section className="space-y-4">
-			<PageTitle eyebrow="ACCESS" title="Roles & permissions" />
+			<PageTitle eyebrow="ACCESS" title="Roles & permissions">
+				<p role="note">{POLICY_NOTE}</p>
+			</PageTitle>
 			{session.isPending ? (
 				<LoadingSkeleton label="Loading policy…" />
 			) : session.isError ? (
-				<SessionUnavailable onRetry={() => void session.refetch()} />
+				<SessionUnavailable error={session.error} onRetry={() => void session.refetch()} />
 			) : (
 				<PermissionsView session={session.data} />
 			)}

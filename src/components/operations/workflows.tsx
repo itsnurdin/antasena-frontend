@@ -5,10 +5,11 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { Tag } from "@/components/catalog/badges";
 import { DataTable } from "@/components/ui/data-table";
+import { EpochTime } from "@/components/ui/epoch-time";
+import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { catalogApi } from "@/lib/api";
-import { formatTimestamp } from "@/lib/format";
 import {
 	type Draft,
 	type Kind,
@@ -44,10 +45,10 @@ function jsonAssets(text: string): Record<string, string> {
 
 /** What to do instead, while records are switched off. */
 const NEXT_STEP: Record<Kind, string> = {
-	job: "To add or change a job, open a merge request in morax. A maintainer reviews and merges it there.",
+	job: "To add or change a job, open a merge request in Morax. A maintainer reviews and merges it there.",
 	metadata:
-		"To change metadata, open a merge request in morax. A maintainer reviews and merges it there.",
-	access: "Access is decided in the rbac repository, so ask for it there.",
+		"To change metadata, open a merge request in Morax. A maintainer reviews and merges it there.",
+	access: "Access is decided in the RBAC repository, so ask for it there.",
 };
 
 function DisabledNotice({ children }: { children: ReactNode }) {
@@ -534,21 +535,9 @@ export function DecisionNote({ kind }: { kind: Kind }) {
 	return (
 		<p className="notice">
 			{kind === "access"
-				? "This is a record only. Access is decided in the rbac repository, not here, and nothing is granted by this page."
-				: "This is a record only. The real approval is the merge request in morax: a maintainer reviews and merges it there. Nothing is changed by this page."}
+				? "This is a record only. Access is decided in the RBAC repository, not here, and nothing is granted by this page."
+				: "This is a record only. The real approval is the merge request in Morax: a maintainer reviews and merges it there. Nothing is changed by this page."}
 		</p>
-	);
-}
-
-/** The backend counts seconds since 1970. */
-function EpochTime({ seconds }: { seconds: number }) {
-	const date = new Date(seconds * 1000);
-	if (Number.isNaN(date.getTime())) return "—";
-	const iso = date.toISOString();
-	return (
-		<time dateTime={iso} title={iso}>
-			{formatTimestamp(iso)}
-		</time>
 	);
 }
 
@@ -596,7 +585,7 @@ export function ReviewsPage() {
 				<PageTitle eyebrow="BATCH" title="Change requests" />
 				<DisabledNotice>
 					No requests are recorded while this is off. Job and metadata changes are
-					reviewed as merge requests in morax, and access in the rbac repository.
+					reviewed as merge requests in Morax, and access in the RBAC repository.
 				</DisabledNotice>
 			</div>
 		);
@@ -609,7 +598,15 @@ export function ReviewsPage() {
 				</p>
 			</PageTitle>
 			{list.isPending && <LoadingSkeleton label="Loading requests…" />}
-			{listFailed && <p role="alert">Requests unavailable or unauthorized.</p>}
+			{listFailed && (
+				<LoadError
+					title="Requests unavailable or unauthorized"
+					subject="these requests"
+					error={list.error}
+					message="Nothing is shown because it could not be read."
+					onRetry={() => void list.refetch()}
+				/>
+			)}
 			{records?.total === 0 && <p>No requests visible to your current policy.</p>}
 			{records && records.items.length > 0 && (
 				<DataTable label="Recorded requests">
@@ -666,7 +663,15 @@ export function ReviewsPage() {
 					{list.isFetchingNextPage ? "Loading older requests…" : "Load older requests"}
 				</button>
 			)}
-			{detail.isError && <p role="alert">Request detail unavailable or unauthorized.</p>}
+			{detail.isError && (
+				<LoadError
+					title="Request detail unavailable or unauthorized"
+					subject="this request"
+					error={detail.error}
+					message="Nothing is shown because it could not be read."
+					onRetry={() => void detail.refetch()}
+				/>
+			)}
 			{item && (
 				<section className="space-y-3 card p-5" aria-label="Request record">
 					<h2>{item.body.title}</h2>
@@ -736,7 +741,15 @@ export function AuditPage() {
 					are separate deployment requirements.
 				</p>
 			</PageTitle>
-			{auditFailed && <p role="alert">Audit records unavailable or unauthorized.</p>}
+			{auditFailed && (
+				<LoadError
+					title="Audit records unavailable or unauthorized"
+					subject="the audit log"
+					error={query.error}
+					message="Nothing is shown because it could not be read."
+					onRetry={() => void query.refetch()}
+				/>
+			)}
 			{query.isPending && <LoadingSkeleton label="Loading audit records…" />}
 			{events?.length === 0 && <p>No visible namespace events.</p>}
 			{events && events.length > 0 && (
