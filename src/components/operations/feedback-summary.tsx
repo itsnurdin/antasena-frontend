@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { assistantApi } from "@/lib/assistant-api";
 
@@ -29,16 +30,13 @@ export function FeedbackSummary() {
 			{query.isPending ? (
 				<LoadingSkeleton label="Loading ratings…" />
 			) : query.isError ? (
-				<div role="alert" className="rounded-md border border-bad bg-bad-soft p-3 text-sm">
-					<p>The ratings could not be loaded.</p>
-					<button
-						type="button"
-						className="mt-1 link"
-						onClick={() => void query.refetch()}
-					>
-						Retry
-					</button>
-				</div>
+				<LoadError
+					title="Ratings unavailable"
+					subject="the ratings"
+					error={query.error}
+					message="The ratings could not be loaded."
+					onRetry={() => void query.refetch()}
+				/>
 			) : query.data.total === 0 ? (
 				<p className="text-sm text-muted">No answers have been rated yet.</p>
 			) : (

@@ -135,6 +135,6 @@ it.each([
 	vi.mocked(catalogApi.lineage).mockRejectedValue(new ApiError(status, "raw detail"));
 	show();
 	const alert = await screen.findByRole("alert");
-	expect(alert.textContent).toBe(text);
+	expect(alert.textContent).toBe(`Lineage unavailable${text}`);
 	expect(screen.queryByRole("button", { name: "Retry lineage" })).toBeNull();
 });

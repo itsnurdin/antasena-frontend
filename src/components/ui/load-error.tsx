@@ -11,6 +11,7 @@ export function LoadError({
 	error,
 	message,
 	inPanel = false,
+	retryName,
 	onRetry,
 }: {
 	title: string;
@@ -19,12 +20,14 @@ export function LoadError({
 	error: unknown;
 	/** Said instead of the error's own text, when that text is not meant for the reader. */
 	message?: string;
-	/** Already inside a card, so it draws none of its own. */
+	/** Already inside a padded card, so it draws none of its own. */
 	inPanel?: boolean;
+	/** The button's name for a screen reader, where a page can show more than one Retry. */
+	retryName?: string;
 	onRetry: () => void;
 }) {
 	return (
-		<div role="alert" className={inPanel ? "p-5" : "card p-5"}>
+		<div role="alert" className={inPanel ? undefined : "card p-5"}>
 			<div className="flex items-center gap-2 font-semibold text-ink">
 				<AlertCircle size={18} className="shrink-0 text-bad" aria-hidden="true" />
 				{title}
@@ -35,7 +38,7 @@ export function LoadError({
 					(error instanceof Error ? error.message : "Unknown API error")}
 			</p>
 			{isRetryable(error) ? (
-				<button type="button" onClick={onRetry} className="btn mt-3">
+				<button type="button" onClick={onRetry} aria-label={retryName} className="btn mt-3">
 					Retry
 				</button>
 			) : null}

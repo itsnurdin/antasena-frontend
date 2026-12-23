@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { accessDeniedMessage, isNotFound, isRetryable } from "@/lib/access-error";
+import { isNotFound } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
@@ -338,25 +339,22 @@ export function TableDetail({
 					ref={(node) => {
 						target.current = node;
 					}}
-					role="alert"
 					tabIndex={-1}
 					className="min-w-0"
 				>
-					<p className={`break-words ${missing ? "text-ink" : "text-bad"}`}>
-						{missing
-							? `${id} is not in the catalog. It may have been renamed or removed.`
-							: (accessDeniedMessage(query.error, id) ??
-								`Could not load ${id}: ${query.error.message}`)}
-					</p>
-					{isRetryable(query.error) ? (
-						<button
-							type="button"
-							className="mt-2 link"
-							onClick={() => void query.refetch()}
-						>
-							Retry
-						</button>
-					) : null}
+					{missing ? (
+						<p role="alert" className="break-words">
+							{id} is not in the catalog. It may have been renamed or removed.
+						</p>
+					) : (
+						<LoadError
+							inPanel
+							title={`Unable to load ${id}`}
+							subject={id}
+							error={query.error}
+							onRetry={() => void query.refetch()}
+						/>
+					)}
 				</div>
 				{close}
 			</div>

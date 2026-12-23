@@ -2,7 +2,9 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
+import { isNotFound } from "@/lib/access-error";
 import { ApiError, jobsApi } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
 import type { JobRun } from "@/lib/types";
@@ -53,14 +55,23 @@ export function JobRuns({ jobId }: { jobId: string }) {
 
 			{isPending ? (
 				<LoadingSkeleton label="Loading Airflow runs..." />
+			) : isError && isNotFound(error) ? (
+				<p className="text-sm text-muted">
+					No matching Airflow DAG was found for this Morax job.
+				</p>
 			) : isError ? (
-				<output className="block text-sm text-muted">
-					{error instanceof ApiError && error.status === 404
-						? "No matching Airflow DAG was found for this Morax job."
-						: error instanceof ApiError && error.status === 503
+				<LoadError
+					inPanel
+					title="Execution history unavailable"
+					subject="run history"
+					error={error}
+					message={
+						error instanceof ApiError && error.status === 503
 							? "Airflow execution history is currently unavailable."
-							: "Unable to retrieve Airflow execution history."}
-				</output>
+							: "Airflow execution history could not be read."
+					}
+					onRetry={() => void refetch()}
+				/>
 			) : !data || data.runs.length === 0 ? (
 				<p className="text-sm text-muted">
 					No execution history is available for this DAG.

@@ -15,6 +15,7 @@ import Link from "next/link";
 import { InventoryNotice } from "@/components/catalog/inventory-notice";
 import { SearchTrigger } from "@/components/layout/search-trigger";
 import { Card } from "@/components/ui/card";
+import { LoadError } from "@/components/ui/load-error";
 import { StatSkeleton } from "@/components/ui/skeleton";
 import { inventoryQuery, jobsQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
@@ -74,14 +75,6 @@ function GroupBars({ heading, rows }: { heading: string; rows: ReturnType<typeof
 	);
 }
 
-function RetryButton({ onClick, label }: { onClick: () => void; label: string }) {
-	return (
-		<button type="button" className="btn" onClick={onClick}>
-			{label}
-		</button>
-	);
-}
-
 function CardLink({ href, children }: { href: string; children: React.ReactNode }) {
 	return (
 		<Link
@@ -135,10 +128,15 @@ export function WorkspaceOverview() {
 							<StatSkeleton />
 						</output>
 					) : catalog.isError ? (
-						<div role="alert" className="space-y-3">
-							<p>Catalog summary unavailable. No zero count is substituted.</p>
-							<RetryButton onClick={() => catalog.refetch()} label="Retry catalog" />
-						</div>
+						<LoadError
+							inPanel
+							title="Catalog summary unavailable"
+							subject="the catalog"
+							error={catalog.error}
+							message="No zero count is substituted."
+							retryName="Retry catalog"
+							onRetry={() => void catalog.refetch()}
+						/>
 					) : (
 						inventory &&
 						tables && (
@@ -208,10 +206,15 @@ export function WorkspaceOverview() {
 							<StatSkeleton count={2} />
 						</output>
 					) : jobs.isError ? (
-						<div role="alert" className="space-y-3">
-							<p>Job summary unavailable or unauthorized.</p>
-							<RetryButton onClick={() => jobs.refetch()} label="Retry jobs" />
-						</div>
+						<LoadError
+							inPanel
+							title="Job summary unavailable"
+							subject="jobs"
+							error={jobs.error}
+							message="No zero count is substituted."
+							retryName="Retry jobs"
+							onRetry={() => void jobs.refetch()}
+						/>
 					) : (
 						jobs.data && (
 							<>

@@ -369,18 +369,20 @@ export function CatalogView() {
 						</output>
 					) : null}
 					{list.isError && (
-						<LoadError
-							inPanel
-							title="Catalog unavailable"
-							subject="the catalog"
-							error={list.error}
-							message={
-								list.data && !updating
-									? "Previous results were hidden after the refresh failed."
-									: "The list of datasets could not be read."
-							}
-							onRetry={() => void list.refetch()}
-						/>
+						<div className="p-5">
+							<LoadError
+								inPanel
+								title="Catalog unavailable"
+								subject="the catalog"
+								error={list.error}
+								message={
+									list.data && !updating
+										? "Previous results were hidden after the refresh failed."
+										: "The list of datasets could not be read."
+								}
+								onRetry={() => void list.refetch()}
+							/>
+						</div>
 					)}
 					{inventory?.coverage === "partial" && (
 						<InventoryNotice inventory={inventory} refreshing={list.isFetching} />

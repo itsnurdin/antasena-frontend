@@ -3,8 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
 import { LineageGraph } from "./lineage-graph";
 
@@ -113,17 +113,15 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 			</dialog>
 			{query.isPending && <LoadingSkeleton label="Loading lineage…" />}
 			{query.isError && (
-				<div role="alert" className="rounded-md border border-line p-3">
-					<p>
-						{accessDeniedMessage(query.error, "this lineage") ??
-							"Lineage could not be loaded."}
-					</p>
-					{isRetryable(query.error) && (
-						<button type="button" className="link" onClick={() => void query.refetch()}>
-							Retry lineage
-						</button>
-					)}
-				</div>
+				<LoadError
+					inPanel
+					title="Lineage unavailable"
+					subject="this lineage"
+					error={query.error}
+					message="Lineage could not be loaded."
+					retryName="Retry lineage"
+					onRetry={() => void query.refetch()}
+				/>
 			)}
 			{lineage && (
 				<>

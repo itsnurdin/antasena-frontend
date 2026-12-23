@@ -245,7 +245,7 @@ it.each([
 		</QueryClientProvider>,
 	);
 	const alert = await screen.findByRole("alert");
-	expect(alert.textContent).toBe(text);
+	expect(alert.textContent).toBe(`Unable to load facility_silver.water_usage${text}`);
 });
 
 it("clamps a long description behind a More/Less toggle", async () => {

@@ -141,6 +141,7 @@ export function OverviewTab({ entry }: { entry: CatalogEntry }) {
 			{metadata.isPending && <LoadingSkeleton label="Loading semantic metadata…" />}
 			{metadata.isError && (
 				<MetadataRequestError
+					inPanel
 					title="Semantic metadata unavailable"
 					error={metadata.error}
 					retry={() => void metadata.refetch()}
@@ -225,9 +226,12 @@ export function CatalogMetadataTab({
 	if (query.isPending) return <LoadingSkeleton label="Loading metadata…" />;
 	if (query.isError)
 		return (
-			<Unavailable
+			<MetadataRequestError
+				inPanel
 				title="Metadata unavailable"
-				message="The metadata API could not be reached. Existing columns, lineage and drift remain available."
+				error={query.error}
+				message="This metadata could not be read. Existing columns, lineage and drift remain available."
+				retry={() => void query.refetch()}
 			/>
 		);
 	const data = query.data;

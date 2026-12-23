@@ -62,10 +62,14 @@ export function Unavailable({ title, message }: { title: string; message: string
 export function MetadataRequestError({
 	title,
 	error,
+	message = "This metadata could not be read.",
+	inPanel,
 	retry,
 }: {
 	title: string;
 	error: Error;
+	message?: string;
+	inPanel?: boolean;
 	retry: () => void;
 }) {
 	return (
@@ -73,7 +77,8 @@ export function MetadataRequestError({
 			title={title}
 			subject="this metadata"
 			error={error}
-			message="This metadata could not be read."
+			message={message}
+			inPanel={inPanel}
 			onRetry={retry}
 		/>
 	);

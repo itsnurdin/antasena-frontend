@@ -432,8 +432,8 @@ describe("focus after choosing a dataset", () => {
 		view(<CatalogView />);
 		fireEvent.click(await screen.findByRole("button", { name: tableFixture.id }));
 		const alert = await screen.findByRole("alert");
-		expect(alert.textContent).toContain(`Could not load ${tableFixture.id}`);
-		await waitFor(() => expect(document.activeElement).toBe(alert));
+		expect(alert.textContent).toContain(`Unable to load ${tableFixture.id}`);
+		await waitFor(() => expect(document.activeElement).toBe(alert.parentElement));
 	});
 
 	it("moves focus to the next dataset opened from the lineage relationships", async () => {

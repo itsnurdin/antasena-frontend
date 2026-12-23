@@ -5,7 +5,11 @@ import { catalogApi, jobsApi } from "@/lib/api";
 import { tableFixture } from "@/test/metadata-fixtures";
 import { WorkspaceOverview } from "./workspace-overview";
 
-vi.mock("@/lib/api", () => ({ catalogApi: { inventory: vi.fn() }, jobsApi: { list: vi.fn() } }));
+vi.mock("@/lib/api", async (original) => ({
+	...(await original<typeof import("@/lib/api")>()),
+	catalogApi: { inventory: vi.fn() },
+	jobsApi: { list: vi.fn() },
+}));
 const job = {
 	id: "db.job",
 	namespace: "operations",
@@ -64,7 +68,7 @@ it("summarizes returned definitions and explicitly requests examples only on opt
 it("keeps available jobs visible when catalog fails and recovers with retry", async () => {
 	vi.mocked(catalogApi.inventory).mockRejectedValueOnce(new Error("offline"));
 	view();
-	await screen.findByText("Catalog summary unavailable. No zero count is substituted.");
+	await screen.findByText("Catalog summary unavailable");
 	expect(await screen.findByText("Job definitions")).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: "Retry catalog" }));
 	expect(await screen.findByText("Datasets")).toBeTruthy();
@@ -73,7 +77,7 @@ it("keeps available jobs visible when catalog fails and recovers with retry", as
 it("keeps catalog available when jobs are unauthorized and supports recovery", async () => {
 	vi.mocked(jobsApi.list).mockRejectedValueOnce(new Error("unauthorized"));
 	view();
-	await screen.findByText("Job summary unavailable or unauthorized.");
+	await screen.findByText("Job summary unavailable");
 	expect(await screen.findByText("Datasets")).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: "Retry jobs" }));
 	expect(await screen.findByText("Job definitions")).toBeTruthy();

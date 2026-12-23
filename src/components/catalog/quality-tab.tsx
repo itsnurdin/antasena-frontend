@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ChecksTable } from "@/components/governance/checks-table";
 import { Unavailable } from "@/components/metadata/metadata-notice";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { ApiError, specsApi } from "@/lib/api";
 import type { DatasetMetadata } from "@/lib/metadata-types";
@@ -48,19 +49,14 @@ export function QualityTab({ id, durin }: { id: string; durin?: ContractInfo | n
 						message="Morax has no contract.yaml for it, so there are no declared quality rules to show."
 					/>
 				) : (
-					<div role="alert" className="rounded-md border border-bad bg-bad-soft p-3">
-						<p className="font-semibold">Declared quality rules could not be loaded</p>
-						<p className="mt-1 text-sm">
-							Existing columns, lineage and drift remain available.
-						</p>
-						<button
-							type="button"
-							className="mt-2 link"
-							onClick={() => void query.refetch()}
-						>
-							Retry
-						</button>
-					</div>
+					<LoadError
+						inPanel
+						title="Declared quality rules unavailable"
+						subject="the declared quality rules"
+						error={query.error}
+						message="The rules could not be read. Existing columns, lineage and drift remain available."
+						onRetry={() => void query.refetch()}
+					/>
 				)
 			) : (
 				<section className="space-y-3">

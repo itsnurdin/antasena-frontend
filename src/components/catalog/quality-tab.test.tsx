@@ -107,7 +107,7 @@ it("says plainly that no contract is declared when the BFF answers 404", async (
 it("shows a retryable error, not an empty or passing state, when the rules cannot be loaded", async () => {
 	vi.mocked(specsApi.contract).mockRejectedValue(new ApiError(503, "down"));
 	open();
-	expect(await screen.findByText("Declared quality rules could not be loaded")).toBeTruthy();
+	expect(await screen.findByText("Declared quality rules unavailable")).toBeTruthy();
 	expect(screen.queryByText("No data contract is declared for this dataset")).toBeNull();
 	vi.mocked(specsApi.contract).mockResolvedValue(contract);
 	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
