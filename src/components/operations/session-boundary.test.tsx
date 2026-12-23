@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, catalogApi, setUnauthorizedHandler } from "@/lib/api";
 import { operationsApi, type Session } from "@/lib/operations-api";
+import { AccountBar } from "./account-bar";
 import { SessionBoundary } from "./session-boundary";
 
 vi.mock("@/lib/operations-api", () => ({
@@ -40,7 +41,10 @@ function view(children: ReactNode) {
 	});
 	const ui = render(
 		<QueryClientProvider client={client}>
-			<SessionBoundary>{children}</SessionBoundary>
+			<SessionBoundary>
+				<AccountBar />
+				{children}
+			</SessionBoundary>
 		</QueryClientProvider>,
 	);
 	return { client, ...ui };

@@ -1,15 +1,29 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render as renderPlain, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell";
 import { currentHref, NAV_GROUPS } from "./nav-config";
 
 const mocks = vi.hoisted(() => ({ pathname: "/home" }));
-vi.mock("next/navigation", () => ({ usePathname: () => mocks.pathname }));
+vi.mock("next/navigation", () => ({
+	usePathname: () => mocks.pathname,
+	useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }));
 vi.mock("@/components/companion/lil-nurdin", () => ({ LilNurdinCompanion: () => null }));
 
 const items = NAV_GROUPS.flatMap((group) => group.items);
 const scrollIntoView = vi.fn();
+
+function render(ui: ReactNode) {
+	const client = new QueryClient();
+	return renderPlain(ui, {
+		wrapper: ({ children }) => (
+			<QueryClientProvider client={client}>{children}</QueryClientProvider>
+		),
+	});
+}
 
 beforeEach(() => {
 	mocks.pathname = "/home";

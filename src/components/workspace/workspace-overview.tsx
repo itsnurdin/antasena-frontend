@@ -13,9 +13,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { InventoryNotice } from "@/components/catalog/inventory-notice";
+import { SearchTrigger } from "@/components/layout/search-trigger";
 import { Card } from "@/components/ui/card";
 import { StatSkeleton } from "@/components/ui/skeleton";
-import { catalogApi, jobsApi } from "@/lib/api";
+import { inventoryQuery, jobsQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
 
 /** One count inside a card. The number is always the returned value, never a substitute. */
@@ -44,7 +45,7 @@ function topGroups(values: string[], unit: string) {
 	return rows.map(([name, count]) => ({ name, count, unit, width: (count / max) * 100 }));
 }
 
-/** Hatched bars sized relative to the largest group. Each row carries its real count. */
+/** Bars sized relative to the largest group. Each row carries its real count. */
 function GroupBars({ heading, rows }: { heading: string; rows: ReturnType<typeof topGroups> }) {
 	if (rows.length === 0) return null;
 	return (
@@ -99,37 +100,23 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
 
 export function WorkspaceOverview() {
 	const [examples, setExamples] = useShowExamples();
-	const catalog = useQuery({
-		queryKey: ["overview-catalog", examples],
-		queryFn: () => catalogApi.inventory({ includeExample: examples }),
-		retry: false,
-	});
-	const jobs = useQuery({
-		queryKey: ["overview-jobs", examples],
-		queryFn: () => jobsApi.list({ includeExample: examples }),
-		retry: false,
-	});
+	const catalog = useQuery(inventoryQuery({ includeExample: examples }));
+	const jobs = useQuery(jobsQuery(examples));
 	const inventory = catalog.isError ? undefined : catalog.data;
 	const tables = inventory?.items;
 	return (
 		<div className="space-y-6">
 			<header className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-hl/40 bg-hero p-6 text-hero-ink shadow-sm">
-				<div className="max-w-prose space-y-2">
+				<div className="w-full max-w-2xl space-y-2">
 					<p className="font-mono text-[11.5px] uppercase tracking-[0.1em] opacity-80">
 						Home
 					</p>
 					<h1 className="text-[28px] text-hero-ink">Welcome to Antasena</h1>
-					{inventory?.coverage === "complete" && tables ? (
-						<p className="text-2xl font-semibold tracking-tight">
-							{tables.length} datasets across{" "}
-							{new Set(tables.map((table) => table.database)).size} databases
-						</p>
-					) : null}
 					<p className="opacity-90">
 						Find datasets, understand their definitions and inspect job execution
-						history. Definitions visible to your session. Counts describe the returned
-						inventory, not pipeline health, data quality or access grants.
+						history.
 					</p>
+					<SearchTrigger className="mt-3 h-12 w-full max-w-xl text-base" />
 				</div>
 				<label className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full border border-accent-ink/30 bg-surface px-4 text-sm text-ink shadow-sm hover:border-accent">
 					<input
@@ -258,6 +245,10 @@ export function WorkspaceOverview() {
 					)}
 				</Card>
 			</div>
+			<p className="text-xs text-muted">
+				Counts describe the definitions visible to your session, not pipeline health, data
+				quality or access grants.
+			</p>
 		</div>
 	);
 }

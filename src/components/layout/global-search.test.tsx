@@ -1,0 +1,146 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ApiError, catalogApi, jobsApi, metadataApi, specsApi } from "@/lib/api";
+import type { GlossaryResponse } from "@/lib/metadata-types";
+import type { ContractSummary } from "@/lib/spec-types";
+import { tableFixture } from "@/test/metadata-fixtures";
+import { GlobalSearch } from "./global-search";
+import { SearchTrigger } from "./search-trigger";
+
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("@/lib/api", async (original) => ({
+	...(await original<typeof import("@/lib/api")>()),
+	catalogApi: { inventory: vi.fn() },
+	jobsApi: { list: vi.fn() },
+	specsApi: { contracts: vi.fn() },
+	metadataApi: { glossary: vi.fn() },
+}));
+
+const job = {
+	id: "ops.incident_load",
+	namespace: "operations",
+	tier: "silver",
+	owner: "fixture",
+	task: "ch-sql",
+	interval: "0 7 * * *",
+	output: null,
+	dependencies: [],
+	source_path: "jobs/x/job.yaml",
+};
+const contract = (dataset: string, example: boolean): ContractSummary => ({
+	dataset,
+	namespace: "operations",
+	version: "1.0.0",
+	status: "draft",
+	effective_from: null,
+	description: "",
+	check_count: 1,
+	enforced_by: [],
+	example,
+	source_path: "resources/x/contract.yaml",
+});
+
+function view() {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	return render(
+		<QueryClientProvider client={client}>
+			<SearchTrigger />
+			<GlobalSearch />
+		</QueryClientProvider>,
+	);
+}
+const press = (key: string, extra = {}) => fireEvent.keyDown(window, { key, ...extra });
+const type = (value: string) =>
+	fireEvent.change(screen.getByRole("combobox", { name: "Search everything" }), {
+		target: { value },
+	});
+const selected = () =>
+	screen.getAllByRole("option").find((node) => node.getAttribute("aria-selected") === "true");
+
+beforeEach(() => {
+	localStorage.clear();
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [tableFixture],
+		coverage: "complete",
+		source: "morax_preview",
+	});
+	vi.mocked(jobsApi.list).mockResolvedValue([job]);
+	vi.mocked(specsApi.contracts).mockResolvedValue([
+		contract("ops.incident_contract", false),
+		contract("_example.incident_contract", true),
+	]);
+	vi.mocked(metadataApi.glossary).mockResolvedValue({
+		terms: [{ id: "t1", name: "Incident", definition: "An event", synonyms: [] }],
+	} as unknown as GlossaryResponse);
+});
+afterEach(() => {
+	cleanup();
+	vi.resetAllMocks();
+});
+
+it("reads nothing until it is opened, then offers the pages", async () => {
+	view();
+	expect(catalogApi.inventory).not.toHaveBeenCalled();
+	press("k", { ctrlKey: true });
+	const pages = await screen.findByRole("group", { name: "Pages" });
+	expect(within(pages).getByText("Data catalog")).toBeTruthy();
+	// Pages that are not built are not offered.
+	expect(within(pages).queryByText("Streams")).toBeNull();
+	await waitFor(() => expect(catalogApi.inventory).toHaveBeenCalledTimes(1));
+	press("k", { ctrlKey: true });
+	await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+});
+
+it("finds datasets, jobs, contracts and terms, and opens the chosen one from the keyboard", async () => {
+	view();
+	fireEvent.click(screen.getByRole("button", { name: /Search datasets, jobs and pages/ }));
+	type("incident");
+	expect(await screen.findByRole("group", { name: "Datasets" })).toBeTruthy();
+	expect(await screen.findByRole("group", { name: "Jobs" })).toBeTruthy();
+	expect(screen.getByText("ch-sql · Daily at 07:00")).toBeTruthy();
+	expect(await screen.findByRole("group", { name: "Data contracts" })).toBeTruthy();
+	expect(await screen.findByRole("group", { name: "Business terms" })).toBeTruthy();
+	expect(screen.queryByText("_example.incident_contract")).toBeNull();
+
+	type("incident_load");
+	const box = screen.getByRole("combobox");
+	expect(selected()?.textContent).toContain(job.id);
+	expect(box.getAttribute("aria-activedescendant")).toBe(selected()?.id);
+	fireEvent.keyDown(box, { key: "Enter" });
+	expect(router.push).toHaveBeenCalledExactlyOnceWith("/jobs/ops.incident_load");
+	await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+});
+
+it("moves through the options and wraps, ending with a catalog search for the same words", async () => {
+	view();
+	press("k", { metaKey: true });
+	type("no such thing");
+	const box = await screen.findByRole("combobox");
+	expect(screen.getByText(/^0 matches/)).toBeTruthy();
+	expect(selected()?.textContent).toContain("Search columns and descriptions");
+	fireEvent.keyDown(box, { key: "ArrowDown" });
+	fireEvent.keyDown(box, { key: "Enter" });
+	expect(router.push).toHaveBeenCalledWith("/catalog?q=no%20such%20thing");
+});
+
+it("names the sources it could not search and still finds the rest", async () => {
+	vi.mocked(jobsApi.list).mockRejectedValue(new ApiError(403, "private sentinel"));
+	view();
+	press("k", { ctrlKey: true });
+	type("incident");
+	expect(await screen.findByText(/could not search jobs/)).toBeTruthy();
+	expect(screen.queryByText(/private sentinel/)).toBeNull();
+	expect(await screen.findByRole("group", { name: "Datasets" })).toBeTruthy();
+});
+
+it("leaves other shortcuts alone and stores nothing that was typed", async () => {
+	view();
+	act(() => void press("k"));
+	press("k", { ctrlKey: true, shiftKey: true });
+	expect(screen.queryByRole("combobox")).toBeNull();
+	press("k", { ctrlKey: true });
+	type("secret words");
+	expect(JSON.stringify({ ...localStorage })).not.toContain("secret words");
+});

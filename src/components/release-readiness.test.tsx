@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({ theme: "dark", setTheme: vi.fn(), pathname: "/
 vi.mock("next/navigation", async () => ({
 	...(await import("@/test/navigation")),
 	usePathname: () => mocks.pathname,
+	useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("next-themes", () => ({
 	useTheme: () => ({ resolvedTheme: mocks.theme, setTheme: mocks.setTheme }),
@@ -110,7 +111,9 @@ it("filters jobs by namespace and search, with examples hidden until asked for",
 	expect(screen.queryByRole("link", { name: job.id })).toBeNull();
 	fireEvent.click(screen.getByLabelText("Include examples"));
 	await screen.findByRole("link", { name: job.id });
-	expect(jobsApi.list).toHaveBeenLastCalledWith({ includeExample: false });
+	expect(screen.queryByText("No owner specified")).toBeNull();
+	// Switching back shows the list read a moment ago instead of asking again.
+	expect(jobsApi.list).toHaveBeenCalledTimes(2);
 	fireEvent.change(screen.getByLabelText("Search jobs"), {
 		target: { value: "  FACILITY_SILVER  " },
 	});

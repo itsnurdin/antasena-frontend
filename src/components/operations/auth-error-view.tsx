@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { API_URL } from "@/lib/api";
 import { describeAuthError } from "@/lib/auth-errors";
 import { loginUrl } from "@/lib/auth-routes";
+import { AuthCard, SIGN_IN_BUTTON } from "./auth-card";
 
 /** Shown at `/?auth_error=<code>` after a failed browser login. Outside the session boundary. */
 export function AuthErrorView({ code }: { code: string }) {
@@ -14,13 +15,12 @@ export function AuthErrorView({ code }: { code: string }) {
 	}, []);
 	if (!error) return null;
 	return (
-		<section className="m-8 max-w-xl space-y-3" aria-label="Sign-in problem">
-			<h1 className="text-xl font-semibold">{error.title}</h1>
+		<AuthCard label="Sign-in problem" title={error.title}>
 			<p role="alert">{error.message}</p>
 			{error.hint && <p>{error.hint}</p>}
-			<a className="text-accent underline" href={loginUrl(API_URL, "/catalog")}>
+			<a className={SIGN_IN_BUTTON} href={loginUrl(API_URL, "/catalog")}>
 				Try signing in again
 			</a>
-		</section>
+		</AuthCard>
 	);
 }

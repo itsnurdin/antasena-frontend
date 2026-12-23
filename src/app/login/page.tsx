@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthCard, SIGN_IN_BUTTON } from "@/components/operations/auth-card";
 import { loginUrl } from "@/lib/auth-routes";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -12,20 +13,20 @@ export default async function LoginPage({
 	const params = await searchParams;
 	const path = typeof params.return === "string" ? params.return : null;
 	return (
-		<main className="mx-auto max-w-xl space-y-4 px-5 py-16" aria-labelledby="login-title">
-			<h1 id="login-title" className="text-2xl font-semibold">
-				Sign in to Antasena
-			</h1>
-			<p>
-				Use your organization account. Access requires an administrator-managed membership.
-			</p>
-			<a className="text-accent underline focus-visible:outline-2" href={loginUrl("", path)}>
-				Sign in with organizational SSO
-			</a>
-			<p className="text-sm">
-				An expired session in another tab keeps its unsaved draft. Sign in here, then return
-				to that tab.
-			</p>
+		<main>
+			<AuthCard label="Sign in" title="Sign in to Antasena">
+				<p>
+					Use your organization account. Access requires an administrator-managed
+					membership.
+				</p>
+				<a className={SIGN_IN_BUTTON} href={loginUrl("", path)}>
+					Sign in with organizational SSO
+				</a>
+				<p className="text-sm text-muted">
+					An expired session in another tab keeps its unsaved draft. Sign in here, then
+					return to that tab.
+				</p>
+			</AuthCard>
 		</main>
 	);
 }

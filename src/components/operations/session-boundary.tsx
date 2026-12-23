@@ -1,11 +1,12 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { API_URL, ApiError, setUnauthorizedHandler } from "@/lib/api";
 import { loginUrl } from "@/lib/auth-routes";
 import { currentHostname, isLocalHostname } from "@/lib/local-host";
 import { operationsApi } from "@/lib/operations-api";
+import { AuthCard, SIGN_IN_BUTTON } from "./auth-card";
 
 /** Internal return path of the page the user is on, for the login link. */
 function currentPath(): string {
@@ -17,11 +18,11 @@ function currentPath(): string {
  * The app is blocked ONLY while there is no session data yet (checking, or the first answer was an
  * error). Once a session has been read, a failed background poll (503, network blip, BFF rollout, or
  * a real 401) keeps the children mounted, so unsaved drafts survive, and shows a banner instead.
- * A real 401 offers sign-in in a new tab so the draft on screen is not discarded.
+ * A real 401 offers sign-in in a new tab so the draft on screen is not discarded. Who is signed in,
+ * and Sign out, are in the top bar (AccountBar).
  */
 export function SessionBoundary({ children }: { children: ReactNode }) {
 	const client = useQueryClient();
-	const [message, setMessage] = useState("");
 	const session = useQuery({
 		queryKey: ["session"],
 		queryFn: operationsApi.session,
@@ -39,14 +40,17 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 	}, [client]);
 
 	const data = session.data;
-	const who = data?.display_name || data?.person_id || "";
 	const unauthorized = session.error instanceof ApiError && session.error.status === 401;
 	const forbidden = session.error instanceof ApiError && session.error.status === 403;
-	if (!data && session.isPending) return <output>Checking session…</output>;
+	if (!data && session.isPending)
+		return (
+			<output className="grid min-h-screen place-items-center text-muted">
+				Checking session…
+			</output>
+		);
 	if (!data)
 		return (
-			<section className="m-8 space-y-3" aria-label="Authentication">
-				<h1 className="text-xl font-semibold">Sign in to Antasena</h1>
+			<AuthCard label="Authentication" title="Sign in to Antasena">
 				<p className="max-w-prose text-muted">
 					Antasena is the self-service data platform: find datasets and their definitions,
 					and check job history. Sign in with your organization account to see what your
@@ -59,60 +63,26 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 							? "Your account does not have access. Contact the platform administrator."
 							: "Identity service unavailable. No local identity is substituted."}
 				</p>
-				<a
-					className="inline-flex min-h-11 items-center text-accent underline"
-					href={loginUrl(API_URL, currentPath())}
-				>
+				<a className={SIGN_IN_BUTTON} href={loginUrl(API_URL, currentPath())}>
 					Sign in with organizational SSO
 				</a>
 				<button type="button" onClick={() => session.refetch()} className="ml-4 underline">
 					Retry
 				</button>
-			</section>
+			</AuthCard>
 		);
 	// Fail closed: a BFF with authentication off is shown only on the local machine (BL-FE-8).
 	if (data.auth_mode === "disabled" && !isLocalHostname(currentHostname()))
 		return (
-			<section className="m-8 space-y-3" aria-label="Authentication">
-				<h1 className="text-xl font-semibold">Antasena is not available</h1>
+			<AuthCard label="Authentication" title="Antasena is not available">
 				<p role="alert">
 					Sign-in is switched off on this server, so no data is shown. Contact the
 					platform administrator.
 				</p>
-			</section>
+			</AuthCard>
 		);
 	return (
 		<>
-			<div className="flex flex-wrap items-center justify-end gap-3 border-b border-line px-5 py-1 text-xs">
-				<span>
-					{data.auth_mode === "disabled"
-						? "Preview · no sign-in"
-						: "Authenticated session"}
-				</span>
-				<span className="max-w-64 truncate" title={data.email || data.person_id}>
-					{who}
-				</span>
-				{data.auth_mode !== "disabled" && (
-					<button
-						type="button"
-						className="underline"
-						onClick={async () => {
-							try {
-								await operationsApi.logout();
-								client.clear();
-								window.location.assign("/catalog");
-							} catch {
-								setMessage(
-									"Logout failed. Retry; do not assume the session was revoked.",
-								);
-							}
-						}}
-					>
-						Sign out
-					</button>
-				)}
-				{message && <p role="alert">{message}</p>}
-			</div>
 			{session.isError && unauthorized && (
 				<div
 					role="alert"

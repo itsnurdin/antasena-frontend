@@ -6,7 +6,11 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { LilNurdinCompanion } from "@/components/companion/lil-nurdin";
+import { AccountBar } from "@/components/operations/account-bar";
+import { Logo } from "@/components/ui/logo";
+import { GlobalSearch } from "./global-search";
 import { currentHref, NAV_GROUPS, type NavItem } from "./nav-config";
+import { SearchTrigger } from "./search-trigger";
 
 const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 /** Pages designed but not built yet. They stay listed (see CLAUDE.md: Streams stays disabled) but folded away. */
@@ -21,34 +25,6 @@ function readCollapsed(): boolean {
 	}
 }
 
-function Logo() {
-	return (
-		<svg
-			width="30"
-			height="30"
-			viewBox="0 0 32 32"
-			fill="none"
-			aria-hidden="true"
-			className="shrink-0"
-		>
-			<rect width="32" height="32" rx="3" fill="#CAAA5B" />
-			<path
-				d="M6 25.5L16 6l10 19.5"
-				stroke="#121B14"
-				strokeWidth="3.4"
-				strokeLinecap="round"
-				strokeLinejoin="round"
-			/>
-			<path
-				d="M9.6 20.2c2.1-2.7 4.4-2.7 6.4 0s4.3 2.7 6.4 0"
-				stroke="#203D28"
-				strokeWidth="2.6"
-				strokeLinecap="round"
-			/>
-		</svg>
-	);
-}
-
 function ThemeToggle() {
 	const { resolvedTheme, setTheme } = useTheme();
 
@@ -59,7 +35,7 @@ function ThemeToggle() {
 			type="button"
 			onClick={() => setTheme(dark ? "light" : "dark")}
 			aria-label="Switch theme"
-			className="inline-flex size-11 items-center justify-center rounded-md border border-line bg-surface text-ink hover:border-accent"
+			className="inline-flex size-9 items-center justify-center rounded-md border border-line bg-surface text-ink hover:border-accent max-[900px]:size-11"
 		>
 			<span className="dark:hidden">
 				<Sun size={16} />
@@ -125,6 +101,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 		if (current)
 			mobileCurrent.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
 	}, [current]);
+	// The same for the sidebar, which scrolls on a short window. Only the sidebar moves.
+	const sidebar = useRef<HTMLElement>(null);
+	useEffect(() => {
+		const link = current && sidebar.current?.querySelector<HTMLElement>("[aria-current=page]");
+		if (!sidebar.current || !link) return;
+		const view = sidebar.current.getBoundingClientRect();
+		const box = link.getBoundingClientRect();
+		if (box.bottom > view.bottom) sidebar.current.scrollTop += box.bottom - view.bottom + 12;
+		else if (box.top < view.top) sidebar.current.scrollTop -= view.top - box.top + 12;
+	}, [current]);
 	const toggleButton = (
 		<button
 			type="button"
@@ -133,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 			aria-controls="main-navigation-list"
 			aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
 			title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-			className="inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-side-line text-side-fg hover:bg-side-hover"
+			className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-side-line text-side-fg hover:bg-side-hover"
 		>
 			{collapsed ? (
 				<ChevronRight size={18} aria-hidden="true" />
@@ -155,31 +141,29 @@ export function AppShell({ children }: { children: ReactNode }) {
 				Skip to main content
 			</a>
 			<aside
+				ref={sidebar}
 				aria-label="Main navigation"
 				data-collapsed={collapsed ? "true" : "false"}
-				className="sticky top-0 flex h-screen flex-col gap-2 overflow-y-auto overflow-x-hidden border-r border-side-line bg-side-bg px-2.5 py-3 text-side-fg max-[900px]:hidden"
+				className="sticky top-0 flex h-screen flex-col gap-1 overflow-y-auto overflow-x-hidden border-r border-side-line bg-side-bg px-2.5 py-2.5 text-side-fg max-[900px]:hidden"
 			>
 				<div
 					className={`flex items-center gap-1 ${collapsed ? "flex-col" : "justify-between"}`}
 				>
 					<Link
 						href="/home"
-						className={`flex min-w-0 items-center gap-2.5 px-1 pb-3 ${collapsed ? "justify-center" : ""}`}
+						className={`flex min-w-0 items-center gap-2.5 px-1 py-1 ${collapsed ? "justify-center" : ""}`}
 					>
 						<Logo />
 						<span className={collapsed ? "sr-only" : "flex flex-col leading-tight"}>
 							<b className="font-mono text-sm tracking-[0.14em]">ANTASENA</b>
-							<small className="text-xs text-side-mute">
-								DCI Indonesia · Data Platform
+							<small className="whitespace-nowrap text-xs text-side-mute">
+								DCI Data Platform
 							</small>
 						</span>
 					</Link>
 					{toggleButton}
 				</div>
-				<nav
-					id="main-navigation-list"
-					className={`flex flex-col ${collapsed ? "gap-2" : "gap-3"}`}
-				>
+				<nav id="main-navigation-list" className="flex flex-col gap-2">
 					{NAV_GROUPS.filter((group) => group.items.some((item) => item.ready)).map(
 						(group) => (
 							<div key={group.label} className="flex flex-col gap-0.5">
@@ -187,7 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 									className={
 										collapsed
 											? "mx-3 border-t border-side-line"
-											: "px-2.5 pb-0.5 font-mono text-[11px] uppercase tracking-[0.1em] text-side-mute"
+											: "px-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-side-mute"
 									}
 								>
 									<span className={collapsed ? "sr-only" : undefined}>
@@ -208,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 												className={`flex items-center rounded-md text-left font-medium hover:bg-side-hover ${
 													collapsed
 														? "mx-auto size-11 justify-center"
-														: "gap-2.5 px-2.5 py-1.5"
+														: "gap-2.5 px-2.5 py-1"
 												} ${active ? "bg-side-act font-bold text-side-act-fg" : ""}`}
 											>
 												<Icon
@@ -249,7 +233,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				)}
 			</aside>
 			<div className="flex min-w-0 flex-col">
-				<header className="sticky top-0 z-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-b border-line bg-bg px-5 py-2">
+				<header className="sticky top-0 z-10 flex min-h-14 flex-wrap items-center justify-end gap-x-3 gap-y-2 border-b border-line bg-bg px-5 py-2">
 					<button
 						ref={menuButton}
 						type="button"
@@ -265,9 +249,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 							<Menu size={18} aria-hidden="true" />
 						)}
 					</button>
-					<span className="mr-auto rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-muted">
-						Antasena workspace
-					</span>
+					<SearchTrigger className="mr-auto h-9 w-full max-w-md min-w-0 flex-1 max-[900px]:h-11" />
+					<AccountBar />
 					<ThemeToggle />
 					<LilNurdinCompanion />
 					<nav
@@ -313,6 +296,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 					{children}
 				</main>
 			</div>
+			<GlobalSearch />
 		</div>
 	);
 }

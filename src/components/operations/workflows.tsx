@@ -579,7 +579,7 @@ export function ReviewsPage() {
 	if (disabled)
 		return (
 			<div className="space-y-4">
-				<PageTitle eyebrow="GOVERNANCE" title="Change requests (records)" />
+				<PageTitle eyebrow="BATCH" title="Change requests (records)" />
 				<DisabledNotice>
 					No requests are recorded while this is off. Job and metadata changes are
 					reviewed as merge requests in morax, and access in the rbac repository.
@@ -588,7 +588,7 @@ export function ReviewsPage() {
 		);
 	return (
 		<div className="space-y-4">
-			<PageTitle eyebrow="GOVERNANCE" title="Change requests (records)" />
+			<PageTitle eyebrow="BATCH" title="Change requests (records)" />
 			<p>
 				Requests are kept here as records. Nothing is approved, rejected, applied or granted
 				from this page.
