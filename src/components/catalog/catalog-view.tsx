@@ -491,8 +491,8 @@ export function CatalogView() {
 											key={item.id}
 											className={item.id === selected ? "bg-accent-soft" : ""}
 										>
-											{/* Wide enough for all but the longest names on one line. */}
-											<td className={wide ? "min-w-96" : undefined}>
+											{/* Wide enough for most names on one line. */}
+											<td className={wide ? "min-w-80" : undefined}>
 												<button
 													type="button"
 													aria-label={item.id}
@@ -526,9 +526,10 @@ export function CatalogView() {
 												</td>
 											)}
 											{wide && (
-												<td className="max-w-xl text-muted">
+												<td className="min-w-48 max-w-xl text-muted">
+													{/* One long word must not push the other columns out. */}
 													<span
-														className="line-clamp-2"
+														className="line-clamp-2 wrap-anywhere"
 														title={item.description || undefined}
 													>
 														{item.description || "Not described"}
