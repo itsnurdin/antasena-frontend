@@ -30,6 +30,8 @@ export function drawable(
 
 export interface EntityEdge {
 	id: string;
+	source: string;
+	target: string;
 	name: string;
 	path: string;
 	/** Where the name goes: between columns or under the boxes, never on one. */
@@ -38,7 +40,8 @@ export interface EntityEdge {
 }
 
 export interface EntityLayout {
-	positions: Map<string, { x: number; y: number }>;
+	/** `column` counts from the left, in the direction of the relationships. */
+	positions: Map<string, { x: number; y: number; column: number }>;
 	edges: EntityEdge[];
 	width: number;
 	height: number;
@@ -163,12 +166,17 @@ export function layoutEntities(
 		const [from, to] = [at(r.source_entity), at(r.target_entity)];
 		const start = { x: left(from) + NODE_WIDTH, y: y(r.source_entity) + shift };
 		const end = { x: left(to), y: y(r.target_entity) + shift };
+		const ends = {
+			id: r.id,
+			source: r.source_entity as string,
+			target: r.target_entity as string,
+		};
 		const lane = backward.indexOf(r);
 		if (lane >= 0) {
 			const under = 20 + tallest + LANE * (lane + 1);
 			const x = (start.x + end.x) / 2;
 			return {
-				id: r.id,
+				...ends,
 				name: r.name,
 				path: `M ${start.x} ${start.y} C ${start.x + 50} ${start.y}, ${start.x + 50} ${under}, ${start.x} ${under} L ${end.x} ${under} C ${end.x - 50} ${under}, ${end.x - 50} ${end.y}, ${end.x} ${end.y}`,
 				x,
@@ -188,11 +196,14 @@ export function layoutEntities(
 			}
 		}
 		const x = (start.x + first.x) / 2;
-		return { id: r.id, name: r.name, path, x, y: free(x, (start.y + first.y) / 2 - 5) };
+		return { ...ends, name: r.name, path, x, y: free(x, (start.y + first.y) / 2 - 5) };
 	});
 
 	const positions = new Map(
-		entities.map(({ id }) => [id, { x: left(at(id)), y: y(id) - NODE_HEIGHT / 2 }]),
+		entities.map(({ id }) => [
+			id,
+			{ x: left(at(id)), y: y(id) - NODE_HEIGHT / 2, column: at(id) },
+		]),
 	);
 	return {
 		positions,

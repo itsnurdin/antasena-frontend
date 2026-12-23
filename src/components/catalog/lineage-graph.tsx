@@ -3,6 +3,9 @@
 import {
 	Background,
 	type Edge,
+	type EdgeProps,
+	EdgeText,
+	getBezierPath,
 	Handle,
 	type Node,
 	type NodeProps,
@@ -13,6 +16,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import Link from "next/link";
 import { useId, useMemo } from "react";
+import { Flow, FlowLine, useFlowBox } from "@/components/ui/flow";
 import { layoutLineage, ROW_HEIGHT } from "@/lib/lineage-layout";
 import type { Lineage, LineageNode } from "@/lib/types";
 import { TierDot } from "./badges";
@@ -39,47 +43,69 @@ function describe(node: LineageNode): string {
 
 function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 	const { node, root, onOpen } = data;
+	const flow = useFlowBox(node.id, Math.abs(node.depth));
 	const external = node.kind === "external";
 	const position = lineagePosition(node, root);
 	const openable = !external && !root && node.kind !== "unknown" && node.kind !== "job";
 	return (
-		<div
-			className={`w-[240px] rounded-md border px-2.5 py-1.5 ${
-				root ? "border-hl bg-accent-soft" : "border-line bg-surface"
-			}`}
-		>
+		<>
+			{/* Beside the box, not in it: lines are measured from here while the box still moves. */}
 			<Handle type="target" position={Position.Left} className="!bg-muted" />
-			{node.kind === "job" ? (
-				<Link
-					className="nopan block truncate link"
-					href={`/jobs/${encodeURIComponent(node.id)}`}
-					aria-label={`Job ${node.id}, ${position}`}
-				>
-					{node.label}
-				</Link>
-			) : openable ? (
-				<button
-					type="button"
-					onClick={() => onOpen(node.id)}
-					className="nopan block w-full truncate text-left text-xs font-semibold hover:underline"
-					title={node.id}
-					aria-label={`Open ${node.id}, ${position}, ${describe(node)}`}
-				>
-					{node.label}
-				</button>
-			) : (
-				// Not openable: plain text, so it is neither a tab stop nor a dimmed control.
-				<span className="block truncate text-xs font-semibold" title={node.id}>
-					{node.label}
-					<span className="sr-only">, {position}</span>
-				</span>
-			)}
-			<div className="flex items-center gap-1 text-xs text-muted">
-				{node.tier ? <TierDot tier={node.tier} /> : null}
-				{describe(node)}
+			<div
+				{...flow}
+				className={`flow-box w-[240px] rounded-md border px-2.5 py-1.5 ${
+					root ? "border-hl bg-accent-soft" : "border-line bg-surface hover:border-accent"
+				}`}
+			>
+				{node.kind === "job" ? (
+					<Link
+						className="nopan block truncate link"
+						href={`/jobs/${encodeURIComponent(node.id)}`}
+						aria-label={`Job ${node.id}, ${position}`}
+					>
+						{node.label}
+					</Link>
+				) : openable ? (
+					<button
+						type="button"
+						onClick={() => onOpen(node.id)}
+						className="nopan block w-full truncate text-left text-xs font-semibold hover:underline"
+						title={node.id}
+						aria-label={`Open ${node.id}, ${position}, ${describe(node)}`}
+					>
+						{node.label}
+					</button>
+				) : (
+					// Not openable: plain text, so it is neither a tab stop nor a dimmed control.
+					<span className="block truncate text-xs font-semibold" title={node.id}>
+						{node.label}
+						<span className="sr-only">, {position}</span>
+					</span>
+				)}
+				<div className="flex items-center gap-1 text-xs text-muted">
+					{node.tier ? <TierDot tier={node.tier} /> : null}
+					{describe(node)}
+				</div>
 			</div>
 			<Handle type="source" position={Position.Right} className="!bg-muted" />
-		</div>
+		</>
+	);
+}
+
+function LineageLine(props: EdgeProps<Edge<{ step: number }>>) {
+	const [path, x, y] = getBezierPath(props);
+	return (
+		<FlowLine id={props.id} path={path} step={props.data?.step ?? 0}>
+			{props.label ? (
+				<EdgeText
+					x={x}
+					y={y}
+					label={props.label}
+					labelStyle={props.labelStyle}
+					labelBgStyle={props.labelBgStyle}
+				/>
+			) : null}
+		</FlowLine>
 	);
 }
 
@@ -89,6 +115,7 @@ function shorten(text: string): string {
 }
 
 const NODE_TYPES = { box: LineageBox };
+const EDGE_TYPES = { flow: LineageLine };
 
 export function LineageGraph({
 	lineage,
@@ -105,7 +132,8 @@ export function LineageGraph({
 }) {
 	const flowId = useId();
 	const fitViewOptions = { padding: 0.1, minZoom: minFitZoom, maxZoom: 1 };
-	const { nodes, edges } = useMemo(() => {
+	const { nodes, edges, steps } = useMemo(() => {
+		const depths = new Map(lineage.nodes.map((node) => [node.id, Math.abs(node.depth)]));
 		const positions = new Map(layoutLineage(lineage.nodes).map((p) => [p.id, p]));
 		const flowNodes: Node<FlowData>[] = lineage.nodes.map((node) => ({
 			id: node.id,
@@ -120,12 +148,14 @@ export function LineageGraph({
 			id: `${edge.source}>${edge.target}>${edge.via ?? ""}`,
 			source: edge.source,
 			target: edge.target,
+			type: "flow",
+			data: { step: Math.min(depths.get(edge.source) ?? 0, depths.get(edge.target) ?? 0) },
 			// Most jobs carry the name of the dataset they write; repeating it says nothing.
 			label: edge.via && edge.via !== edge.target ? shorten(edge.via) : undefined,
 			labelStyle: { fontSize: 11, fontFamily: "var(--font-sans)", fill: "var(--ink)" },
 			labelBgStyle: { fill: "var(--surface)" },
 		}));
-		return { nodes: flowNodes, edges: flowEdges };
+		return { nodes: flowNodes, edges: flowEdges, steps: Math.max(0, ...depths.values()) };
 	}, [lineage, onOpen]);
 
 	const upstream = lineage.nodes.filter((node) => node.depth < 0).length;
@@ -151,7 +181,16 @@ export function LineageGraph({
 	// Read-only picture: React Flow's own node/edge focus, selection and "press delete"
 	// hints are off, so the only tab stops are datasets a user can actually open.
 	return (
-		<figure className="flex flex-col gap-1">
+		<Flow
+			links={edges}
+			steps={steps}
+			caption={
+				<span>
+					{upstream} upstream · {downstream} downstream · {relationships}{" "}
+					{relationships === 1 ? "relationship" : "relationships"}
+				</span>
+			}
+		>
 			<div
 				className={`rounded-lg border border-line bg-surface2 ${className ?? "max-h-[min(65dvh,600px)]"}`}
 				style={className ? undefined : { height }}
@@ -162,6 +201,7 @@ export function LineageGraph({
 					nodes={nodes}
 					edges={edges}
 					nodeTypes={NODE_TYPES}
+					edgeTypes={EDGE_TYPES}
 					fitView
 					fitViewOptions={fitViewOptions}
 					nodesConnectable={false}
@@ -175,10 +215,6 @@ export function LineageGraph({
 					<Background gap={20} />
 				</ReactFlow>
 			</div>
-			<figcaption className="text-xs text-muted">
-				{upstream} upstream · {downstream} downstream · {relationships}{" "}
-				{relationships === 1 ? "relationship" : "relationships"}
-			</figcaption>
-		</figure>
+		</Flow>
 	);
 }

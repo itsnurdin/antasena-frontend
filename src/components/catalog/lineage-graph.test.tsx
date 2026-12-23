@@ -75,7 +75,9 @@ it("keeps React Flow's own focus, selection and delete hints off the read-only g
 it("makes only openable datasets tab stops, each with a full spoken label", () => {
 	const onOpen = vi.fn();
 	render(<LineageGraph lineage={lineage} onOpen={onOpen} />);
-	const names = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+	const names = screen
+		.getAllByRole("button", { name: /^Open/ })
+		.map((button) => button.getAttribute("aria-label"));
 	expect(names).toEqual([
 		"Open ops.raw, upstream, 2 levels, view · -",
 		"Open ops.daily, downstream, 1 level, materialized view · gold",
@@ -92,7 +94,7 @@ it("makes only openable datasets tab stops, each with a full spoken label", () =
 it("summarises the graph in a caption", () => {
 	render(<LineageGraph lineage={lineage} onOpen={vi.fn()} />);
 	const figure = screen.getByRole("figure");
-	expect(figure.querySelector("figcaption")?.textContent).toBe(
+	expect(figure.querySelector("figcaption > span")?.textContent).toBe(
 		"2 upstream · 3 downstream · 2 relationships",
 	);
 	cleanup();

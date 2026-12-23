@@ -206,3 +206,32 @@ body {
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes chat-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Flow diagrams (ui/flow.tsx). The box and its lines arrive one step at a time; then dashes and a
+   dot run along each line. Paused or with reduced motion, plain solid lines are left. */
+.flow { --flow-ready: calc(var(--flow-steps, 0) * 120ms + 500ms); }
+.flow-box { transition: opacity 200ms ease, border-color 200ms ease, box-shadow 200ms ease, translate 200ms ease; }
+.flow-box:hover { translate: 0 -1px; @apply shadow-md; }
+.flow-line, .flow-name { transition: opacity 200ms ease; }
+.flow-base { fill: none; stroke: var(--muted); stroke-width: 1.5; transition: stroke 200ms ease; }
+.flow-dash { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 12; }
+.flow-dot { fill: var(--hl); stroke: var(--hl); stroke-width: 9; stroke-opacity: .3; offset-rotate: 0deg; }
+[data-flow="off"] { opacity: .3; }
+.flow-line[data-flow="on"] :is(.flow-base, .flow-dash) { stroke-width: 3; }
+.flow[data-still] :is(.flow-dash, .flow-dot) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .flow-dash, .flow-dot { display: none; }
+  .flow-box:hover { translate: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flow:not([data-still]) .flow-box { animation: flow-arrive 420ms cubic-bezier(.2, .8, .2, 1) calc(var(--flow-step) * 120ms) backwards; }
+  .flow:not([data-still]) .flow-base { stroke-dasharray: 1; animation: flow-draw 480ms ease-out calc(var(--flow-step) * 120ms + 100ms) backwards; }
+  .flow:not([data-still]) .flow-name { animation: fade-in 400ms ease calc(var(--flow-step) * 120ms + 300ms) backwards; }
+  .flow:not([data-still]) .flow-base { stroke: color-mix(in srgb, var(--muted) 45%, transparent); }
+  .flow-dash { animation: fade-in 400ms ease var(--flow-ready) backwards, flow-march 900ms linear infinite; }
+  .flow-dot { animation: flow-travel 2.2s linear var(--flow-ready) infinite backwards; }
+}
+@keyframes flow-arrive { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes flow-draw { from { stroke-dashoffset: 1; opacity: 0; } to { stroke-dashoffset: 0; } }
+@keyframes flow-march { to { stroke-dashoffset: -16; } }
+@keyframes flow-travel { 0% { offset-distance: 0%; opacity: 0; } 12%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }

@@ -228,7 +228,9 @@ it("renders lineage provenance and opens only an internal non-root dataset", () 
 	const onOpen = vi.fn();
 	render(<LineageGraph lineage={lineage} onOpen={onOpen} />);
 	// The root and an external reference cannot be opened, so they are text, not controls.
-	expect(screen.getAllByRole("button")).toHaveLength(1);
+	expect(
+		screen.getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent),
+	).toEqual([expect.stringMatching(/^Open upstream,/), "Pause motion"]);
 	for (const name of ["Root", "External"]) {
 		fireEvent.click(screen.getByText(name));
 	}
