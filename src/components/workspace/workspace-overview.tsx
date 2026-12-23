@@ -1,85 +1,25 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import {
-	ArrowRight,
-	Database,
-	Eye,
-	FolderTree,
-	Layers,
-	type LucideIcon,
-	Table2,
-	Workflow,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { InventoryNotice } from "@/components/catalog/inventory-notice";
-import { SearchTrigger } from "@/components/layout/search-trigger";
 import { Card } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
-import { StatSkeleton } from "@/components/ui/skeleton";
+import { PageTitle } from "@/components/ui/page-title";
+import { LoadingSkeleton, Skeleton } from "@/components/ui/skeleton";
+import { catalogHref } from "@/lib/catalog-url";
 import { inventoryQuery, jobsQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
+import type { CatalogSummary } from "@/lib/types";
+import { TierFlow } from "./tier-flow";
 
-/** One count inside a card. The number is always the returned value, never a substitute. */
-function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
-	return (
-		<div className="group flex items-center gap-3 rounded-md border border-line bg-surface2 p-3 transition motion-safe:hover:-translate-y-0.5 hover:border-accent hover:shadow-sm">
-			<span className="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-accent">
-				<Icon size={18} aria-hidden="true" />
-			</span>
-			<div className="min-w-0">
-				<dt className="truncate text-xs text-muted">{label}</dt>
-				<dd className="text-2xl font-semibold tabular-nums">{value}</dd>
-			</div>
-		</div>
-	);
-}
-
-/** Counts per group, largest first, top five only. Groups with zero members are never shown. */
-function topGroups(values: string[], unit: string) {
-	const counts = new Map<string, number>();
-	for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
-	const rows = [...counts.entries()]
-		.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-		.slice(0, 5);
-	const max = rows[0]?.[1] ?? 1;
-	return rows.map(([name, count]) => ({ name, count, unit, width: (count / max) * 100 }));
-}
-
-/** Bars sized relative to the largest group. Each row carries its real count. */
-function GroupBars({ heading, rows }: { heading: string; rows: ReturnType<typeof topGroups> }) {
-	if (rows.length === 0) return null;
-	return (
-		<div className="space-y-3">
-			<h3 className="text-muted">{heading}</h3>
-			<ul className="space-y-2.5">
-				{rows.map((row) => (
-					<li
-						key={row.name}
-						className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1"
-					>
-						<span className="truncate text-sm">{row.name}</span>
-						<span className="text-xs tabular-nums text-muted">
-							{row.count} {row.unit}
-						</span>
-						<span className="col-span-2 block h-1.5 overflow-hidden rounded-full bg-surface2">
-							<span
-								className="block h-full rounded-full bg-accent/75"
-								style={{ width: `${row.width}%` }}
-							/>
-						</span>
-					</li>
-				))}
-			</ul>
-		</div>
-	);
-}
-
-function CardLink({ href, children }: { href: string; children: React.ReactNode }) {
+function CardLink({ href, children }: { href: string; children: string }) {
 	return (
 		<Link
 			href={href}
-			className="inline-flex min-h-9 items-center gap-1.5 font-medium text-accent hover:underline"
+			className="inline-flex items-center gap-2 font-medium text-accent underline-offset-4 hover:underline"
 		>
 			{children}
 			<ArrowRight size={16} aria-hidden="true" />
@@ -87,124 +27,126 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
 	);
 }
 
-export function WorkspaceOverview() {
+/** A named count that opens what it counted. The number is always the returned value. */
+function CountRow({ href, label, value }: { href: string; label: ReactNode; value: number }) {
+	return (
+		<li>
+			<Link
+				href={href}
+				className="-mx-2 flex items-baseline justify-between gap-3 rounded-sm px-2 py-1.5 hover:bg-accent-soft"
+			>
+				<span className="min-w-0 truncate">{label}</span>
+				<span className="font-semibold tabular-nums">{value}</span>
+			</Link>
+		</li>
+	);
+}
+
+/** Totals in one sentence: the shape of the catalog before its parts. */
+function Totals({ tables }: { tables: CatalogSummary[] }) {
+	const views = tables.filter((t) => ["view", "materialized_view"].includes(t.kind)).length;
+	const parts: [string, number][] = [
+		["Datasets", tables.length],
+		["Databases", new Set(tables.map((table) => table.database)).size],
+		["Tables", tables.filter((table) => table.kind === "table").length],
+		["Views", views],
+	];
+	return (
+		<dl className="flex flex-wrap gap-x-6 gap-y-1">
+			{parts.map(([label, value]) => (
+				<div key={label} className="flex items-baseline gap-1.5">
+					<dt className="text-muted">{label}</dt>
+					<dd className="font-semibold tabular-nums">{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+function countBy(values: string[]): [string, number][] {
+	const counts = new Map<string, number>();
+	for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+	return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+/** `children` is the last card of the lower row. */
+export function WorkspaceOverview({ children }: { children?: ReactNode }) {
 	const [examples, setExamples] = useShowExamples();
 	const catalog = useQuery(inventoryQuery({ includeExample: examples }));
 	const jobs = useQuery(jobsQuery(examples));
 	const inventory = catalog.isError ? undefined : catalog.data;
 	const tables = inventory?.items;
+	const complete = inventory?.coverage === "complete";
+	const undeclared = tables?.filter((table) => table.declared === false).length ?? 0;
 	return (
 		<div className="space-y-4">
-			<header className="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-hl/40 bg-hero p-6 text-hero-ink shadow-sm">
-				<div className="w-full max-w-2xl space-y-2">
-					<p className="eyebrow text-hero-ink! opacity-80">Home</p>
-					<h1 className="text-hero-ink">Welcome to Antasena</h1>
-					<p className="opacity-90">
-						Find datasets, understand their definitions and inspect job execution
-						history.
-					</p>
-					<SearchTrigger className="mt-3 h-11 w-full max-w-xl" />
-				</div>
-				<label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-accent-ink/30 bg-surface px-4 text-sm text-ink shadow-sm hover:border-accent">
-					<input
-						type="checkbox"
-						className="size-4 accent-accent"
-						checked={examples}
-						onChange={(event) => setExamples(event.target.checked)}
-					/>
-					Include example definitions
-				</label>
-			</header>
-			<div className="grid gap-4 lg:grid-cols-3">
-				<Card
-					label="Catalog summary"
-					className="lg:col-span-2"
-					title="Catalog"
-					footer={<CardLink href="/catalog">Explore datasets</CardLink>}
-				>
-					{catalog.isPending ? (
-						<output className="block text-sm text-muted">
-							<span className="sr-only">Loading catalog summary…</span>
-							<StatSkeleton />
-						</output>
-					) : catalog.isError ? (
-						<LoadError
-							inPanel
-							title="Catalog summary unavailable"
-							subject="the catalog"
-							error={catalog.error}
-							message="No zero count is substituted."
-							retryName="Retry catalog"
-							onRetry={() => void catalog.refetch()}
+			<PageTitle
+				title="Welcome to Antasena"
+				aside={
+					<label className="flex min-h-9 cursor-pointer items-center gap-2 text-muted hover:text-ink">
+						<input
+							type="checkbox"
+							className="size-4 accent-accent"
+							checked={examples}
+							onChange={(event) => setExamples(event.target.checked)}
 						/>
-					) : (
-						inventory &&
-						tables && (
+						Include example definitions
+					</label>
+				}
+			>
+				<p>
+					Find datasets, understand their definitions and inspect job execution history.
+				</p>
+			</PageTitle>
+			<Card
+				label="Catalog summary"
+				title="Data catalog"
+				footer={<CardLink href="/catalog">Explore datasets</CardLink>}
+			>
+				{catalog.isPending ? (
+					<output className="block space-y-4">
+						<span className="sr-only">Loading catalog summary…</span>
+						<Skeleton className="h-5 w-80" />
+						<Skeleton className="h-2 w-full" />
+						<Skeleton className="h-48 w-full" />
+					</output>
+				) : catalog.isError ? (
+					<LoadError
+						inPanel
+						title="Catalog summary unavailable"
+						subject="the catalog"
+						error={catalog.error}
+						message="No zero count is substituted."
+						retryName="Retry catalog"
+						onRetry={() => void catalog.refetch()}
+					/>
+				) : inventory && tables ? (
+					<>
+						{/* A partial snapshot gets no totals: they would read as the whole catalog. */}
+						{complete ? (
 							<>
-								{/* No side padding, so it lines up with the heading. */}
-								<InventoryNotice
-									inventory={inventory}
-									refreshing={catalog.isFetching}
-									className="block py-2 text-xs"
-								/>
-								{inventory.coverage === "complete" ? (
-									<dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-										<Stat
-											icon={Database}
-											label="Datasets"
-											value={tables.length}
-										/>
-										<Stat
-											icon={Layers}
-											label="Databases"
-											value={
-												new Set(tables.map((table) => table.database)).size
-											}
-										/>
-										<Stat
-											icon={Table2}
-											label="Tables"
-											value={
-												tables.filter((table) => table.kind === "table")
-													.length
-											}
-										/>
-										<Stat
-											icon={Eye}
-											label="Views and materialized views"
-											value={
-												tables.filter((table) =>
-													["view", "materialized_view"].includes(
-														table.kind,
-													),
-												).length
-											}
-										/>
-									</dl>
-								) : null}
-								{inventory.coverage === "complete" && (
-									<GroupBars
-										heading="By database"
-										rows={topGroups(
-											tables.map((table) => table.database),
-											"datasets",
-										)}
-									/>
-								)}
+								<Totals tables={tables} />
+								<TierFlow items={tables} />
 							</>
-						)
-					)}
-				</Card>
+						) : null}
+						<InventoryNotice
+							inventory={inventory}
+							refreshing={catalog.isFetching}
+							className={
+								complete ? "flex flex-wrap gap-x-2 text-xs text-muted" : "block"
+							}
+						/>
+					</>
+				) : null}
+			</Card>
+			<div className="grid gap-4 lg:grid-cols-3">
 				<Card
 					label="Job summary"
 					title="Jobs"
 					footer={<CardLink href="/jobs">Inspect jobs and history</CardLink>}
 				>
 					{jobs.isPending ? (
-						<output className="block">
-							<span className="sr-only">Loading job summary…</span>
-							<StatSkeleton count={2} />
-						</output>
+						<LoadingSkeleton label="Loading job summary…" />
 					) : jobs.isError ? (
 						<LoadError
 							inPanel
@@ -216,35 +158,50 @@ export function WorkspaceOverview() {
 							onRetry={() => void jobs.refetch()}
 						/>
 					) : (
-						jobs.data && (
-							<>
-								<dl className="grid grid-cols-1 gap-3">
-									<Stat
-										icon={Workflow}
-										label="Job definitions"
-										value={jobs.data.length}
-									/>
-									<Stat
-										icon={FolderTree}
-										label="Namespaces with jobs"
-										value={new Set(jobs.data.map((job) => job.namespace)).size}
-									/>
-								</dl>
-								<GroupBars
-									heading="By namespace"
-									rows={topGroups(
-										jobs.data.map((job) => job.namespace),
-										"jobs",
-									)}
+						<ul>
+							<CountRow
+								href="/jobs"
+								label="Job definitions"
+								value={jobs.data.length}
+							/>
+							{countBy(jobs.data.map((job) => job.namespace)).map(([name, count]) => (
+								<CountRow
+									key={name}
+									href={`/jobs?namespace=${encodeURIComponent(name)}`}
+									label={<span className="text-muted">in {name}</span>}
+									value={count}
 								/>
-							</>
-						)
+							))}
+						</ul>
 					)}
 				</Card>
+				{complete && tables ? (
+					<Card label="Handle with care" title="Handle with care">
+						<ul>
+							<CountRow
+								href={catalogHref(new URLSearchParams(), { pii: "true" })}
+								label="Datasets with personal data (PII)"
+								value={tables.filter((table) => table.has_pii).length}
+							/>
+							<CountRow
+								href={catalogHref(new URLSearchParams(), { federated: "true" })}
+								label="Fed by a spreadsheet or by hand"
+								value={tables.filter((table) => table.federated).length}
+							/>
+						</ul>
+						{undeclared ? (
+							<p className="text-muted">
+								{undeclared} found in ClickHouse but not declared in Morax.
+							</p>
+						) : null}
+					</Card>
+				) : null}
+				{children}
 			</div>
 			<p className="text-xs text-muted">
 				Counts describe the definitions visible to your session, not pipeline health, data
-				quality or access grants.
+				quality or access grants. A tier is a declared label; it does not establish quality
+				or approval.
 			</p>
 		</div>
 	);

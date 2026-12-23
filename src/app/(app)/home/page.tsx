@@ -1,60 +1,54 @@
-import { ArrowRight, BookOpen, FolderTree, type LucideIcon, Network } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Card } from "@/components/ui/card";
 import { WorkspaceOverview } from "@/components/workspace/workspace-overview";
 
 export const metadata: Metadata = { title: "Home" };
 
-const SHORTCUTS: { href: string; title: string; description: string; icon: LucideIcon }[] = [
+const SHORTCUTS = [
 	{
 		href: "/ontology",
 		title: "Browse the ontology",
 		description: "Business entities, canonical keys and declared relationships.",
-		icon: Network,
 	},
 	{
 		href: "/products",
 		title: "Domains & products",
 		description: "Who owns each domain and which datasets form a data product.",
-		icon: FolderTree,
 	},
 	{
 		href: "/guidelines",
 		title: "Read the guidelines",
-		description: "Understand local preview, missing metadata and request boundaries.",
-		icon: BookOpen,
+		description: "Local preview, missing metadata and request boundaries.",
 	},
 ];
 
 export default function HomePage() {
 	return (
-		<div className="space-y-4">
-			<WorkspaceOverview />
-			<section aria-label="Shortcuts" className="grid gap-4 md:grid-cols-3">
-				{SHORTCUTS.map(({ href, title, description, icon: Icon }) => (
-					<Link
-						key={href}
-						href={href}
-						className="group flex flex-col gap-4 card p-5 transition motion-safe:hover:-translate-y-0.5 hover:border-accent"
-					>
-						<span className="grid size-10 place-items-center rounded-md bg-accent-soft text-accent">
-							<Icon size={20} aria-hidden="true" />
-						</span>
-						<span className="space-y-1">
-							<h2 className="text-accent">{title}</h2>
-							<p className="text-sm text-muted">{description}</p>
-						</span>
-						<span className="mt-auto inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-							Open
-							<ArrowRight
-								size={16}
-								aria-hidden="true"
-								className="transition motion-safe:group-hover:translate-x-0.5"
-							/>
-						</span>
-					</Link>
-				))}
-			</section>
-		</div>
+		<WorkspaceOverview>
+			<Card label="Shortcuts" title="Learn the data">
+				<ul>
+					{SHORTCUTS.map(({ href, title, description }) => (
+						<li key={href}>
+							<Link
+								href={href}
+								className="group -mx-2 flex items-center justify-between gap-3 rounded-sm px-2 py-1.5 hover:bg-accent-soft"
+							>
+								<span className="min-w-0">
+									<span className="block font-medium">{title}</span>
+									<span className="block text-xs text-muted">{description}</span>
+								</span>
+								<ArrowRight
+									size={16}
+									aria-hidden="true"
+									className="shrink-0 text-muted transition motion-safe:group-hover:translate-x-0.5"
+								/>
+							</Link>
+						</li>
+					))}
+				</ul>
+			</Card>
+		</WorkspaceOverview>
 	);
 }

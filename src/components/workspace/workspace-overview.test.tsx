@@ -49,20 +49,58 @@ it("shows loading states instead of inventing zero counts", () => {
 	expect(screen.getByText("Loading catalog summary…")).toBeTruthy();
 	expect(screen.getByText("Loading job summary…")).toBeTruthy();
 	expect(screen.queryByText("Datasets")).toBeNull();
+	expect(screen.queryByText("0")).toBeNull();
 });
 
 it("summarizes returned definitions and explicitly requests examples only on opt-in", async () => {
 	view();
 	const catalog = within(screen.getByRole("region", { name: "Catalog summary" }));
-	await catalog.findByText("Datasets");
-	expect(catalog.getByText("2")).toBeTruthy();
-	expect(await screen.findByText("Namespaces with jobs")).toBeTruthy();
+	expect((await catalog.findByText("Datasets")).nextElementSibling?.textContent).toBe("2");
+	expect(catalog.getByText("Views").nextElementSibling?.textContent).toBe("1");
+	expect(await screen.findByRole("link", { name: /Job definitions/ })).toBeTruthy();
 	expect(catalogApi.inventory).toHaveBeenCalledWith({ includeExample: false });
 	fireEvent.click(screen.getByRole("checkbox", { name: "Include example definitions" }));
 	await waitFor(() =>
 		expect(catalogApi.inventory).toHaveBeenCalledWith({ includeExample: true }),
 	);
 	expect(jobsApi.list).toHaveBeenCalledWith({ includeExample: true });
+});
+
+it("counts each tier and database, and links every count to exactly those datasets", async () => {
+	const row = (id: string, tier: string, extra = {}) => ({
+		...tableFixture,
+		id,
+		database: id.split(".")[0],
+		tier,
+		has_pii: false,
+		federated: false,
+		...extra,
+	});
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [
+			row("a_bronze.one", "bronze", { has_pii: true }),
+			row("a_bronze.two", "bronze"),
+			row("b_bronze.one", "bronze", { federated: true }),
+			row("a_gold.one", "gold"),
+			row("loose.one", ""),
+		],
+		coverage: "complete",
+		source: "morax_preview",
+	});
+	view();
+	const link = async (name: string | RegExp) =>
+		(await screen.findByRole("link", { name })).getAttribute("href");
+	expect(await link(/^3\s*bronze/)).toBe("/catalog?tier=bronze");
+	expect(await link("a_bronze, 2 bronze datasets")).toBe(
+		"/catalog?tier=bronze&database=a_bronze",
+	);
+	expect(await link("a_gold, 1 gold dataset")).toBe("/catalog?tier=gold&database=a_gold");
+	expect(screen.getByText("No silver datasets are visible to you.")).toBeTruthy();
+	// A dataset without a tier is not dropped from sight.
+	expect(screen.getByText(/1 more dataset without a bronze, silver or gold tier/)).toBeTruthy();
+	expect(await link(/personal data \(PII\)\s*1/)).toBe("/catalog?pii=true");
+	expect(await link(/spreadsheet or by hand\s*1/)).toBe("/catalog?federated=true");
+	expect(await link(/in operations\s*1/)).toBe("/jobs?namespace=operations");
 });
 
 it("keeps available jobs visible when catalog fails and recovers with retry", async () => {
@@ -93,7 +131,8 @@ it("displays real empty responses as zero definitions", async () => {
 	view();
 	await screen.findByText("Datasets");
 	await screen.findByText("Job definitions");
-	expect(screen.getAllByText("0")).toHaveLength(6);
+	for (const total of ["Datasets", "Databases", "Tables", "Views"])
+		expect(screen.getByText(total).nextElementSibling?.textContent).toBe("0");
 	expect(screen.getByRole("link", { name: "Explore datasets" }).getAttribute("href")).toBe(
 		"/catalog",
 	);
@@ -108,4 +147,6 @@ it("labels a partial snapshot without displaying comprehensive totals", async ()
 	view();
 	expect(await screen.findByText(/Partial catalog/)).toBeTruthy();
 	expect(screen.queryByText("Datasets")).toBeNull();
+	expect(screen.queryByText("Handle with care")).toBeNull();
+	expect(screen.queryByRole("link", { name: /bronze/ })).toBeNull();
 });
