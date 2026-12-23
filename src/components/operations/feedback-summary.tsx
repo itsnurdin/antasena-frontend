@@ -47,27 +47,21 @@ export function FeedbackSummary() {
 						{`${query.data.up} helpful, ${query.data.down} not helpful (${query.data.total} ratings)`}
 					</p>
 					<div className="overflow-x-auto rounded-lg border border-line bg-surface">
-						<table
-							aria-label="Ratings by provider"
-							className="w-full text-left text-sm"
-						>
-							<thead className="border-b border-line text-accent">
+						<table aria-label="Ratings by provider" className="metadata-table">
+							<thead>
 								<tr>
-									<th className="px-4 py-2 font-medium">Provider</th>
-									<th className="px-4 py-2 font-medium">Helpful</th>
-									<th className="px-4 py-2 font-medium">Not helpful</th>
+									<th scope="col">Provider</th>
+									<th scope="col">Helpful</th>
+									<th scope="col">Not helpful</th>
 								</tr>
 							</thead>
 							<tbody>
 								{Object.entries(query.data.by_provider).map(
 									([provider, counts]) => (
-										<tr
-											key={provider}
-											className="border-b border-line last:border-0"
-										>
-											<td className="px-4 py-2">{provider}</td>
-											<td className="px-4 py-2">{counts.up}</td>
-											<td className="px-4 py-2">{counts.down}</td>
+										<tr key={provider}>
+											<td>{provider}</td>
+											<td>{counts.up}</td>
+											<td>{counts.down}</td>
 										</tr>
 									),
 								)}

@@ -1,5 +1,16 @@
 # Progress log: antasena-frontend
 
+## 2026-12-23: search, linked pages and one list style (branch feat/ui-revamp)
+
+Global search on Ctrl+K. One top bar (search, account, theme) replaces the session strip and the workspace
+bar. The catalog list uses the full width until a dataset is open; the open tab and the sort order are in the
+address. Jobs, datasets, contracts and definitions link to each other, only for ids that exist. Schedules are
+shown in words beside the cron text, runs show their duration, records and audit events are tables. Contracts,
+quality and privacy have a search box. Home and the list pages share one cached read. Two e2e specs that had
+gone stale (catalog endpoint, hidden pet at 390 px) are fixed and `e2e/global-search.spec.ts` is new.
+Populated runs, records, audit and the request forms were checked with fixtures, not a live Airflow or OIDC
+session (Docker was not running). No push.
+
 ## 2026-11-17: chat panel polish for local providers (branch feat/assistant-local-providers)
 
 Shows which provider/model answered (header, intro, per answer), the pending question with a

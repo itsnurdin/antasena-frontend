@@ -81,41 +81,33 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 
 					<Section title={`Columns (${data.columns.length})`}>
 						{data.columns.length ? (
-							<div className="overflow-x-auto">
-								<table
-									aria-label="Declared columns"
-									className="w-full text-left text-sm"
-								>
-									<thead className="border-b border-line text-accent">
+							<div className="overflow-x-auto rounded-md border border-line">
+								<table aria-label="Declared columns" className="metadata-table">
+									<thead>
 										<tr>
-											<th className="py-2 pr-4 font-medium">Name</th>
-											<th className="py-2 pr-4 font-medium">Type</th>
-											<th className="py-2 pr-4 font-medium">Labels</th>
-											<th className="py-2 font-medium">Comment</th>
+											<th scope="col">Name</th>
+											<th scope="col">Type</th>
+											<th scope="col">Labels</th>
+											<th scope="col">Comment</th>
 										</tr>
 									</thead>
 									<tbody>
 										{data.columns.map((column) => (
-											<tr
-												key={column.name}
-												className="border-b border-line last:border-0"
-											>
-												<td className="py-2 pr-4 font-mono text-ink">
+											<tr key={column.name}>
+												<td className="font-mono text-ink">
 													{column.name}
 												</td>
-												<td className="py-2 pr-4 font-mono text-muted">
+												<td className="font-mono text-muted">
 													{column.type || "—"}
 												</td>
-												<td className="py-2 pr-4">
+												<td>
 													<div className="flex flex-wrap gap-1">
 														{column.labels.map((label) => (
 															<Tag key={label}>{label}</Tag>
 														))}
 													</div>
 												</td>
-												<td className="py-2 text-muted">
-													{column.comment}
-												</td>
+												<td className="text-muted">{column.comment}</td>
 											</tr>
 										))}
 									</tbody>

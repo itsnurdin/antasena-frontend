@@ -41,22 +41,19 @@ export function PermissionsView({ session }: { session: Session }) {
 				<h2 className="mb-2 text-lg font-semibold">Permissions</h2>
 				{permissions.length ? (
 					<div className="overflow-x-auto rounded-lg border border-line bg-surface">
-						<table aria-label="Your permissions" className="w-full text-left text-sm">
-							<thead className="border-b border-line text-accent">
+						<table aria-label="Your permissions" className="metadata-table">
+							<thead>
 								<tr>
-									<th className="px-4 py-3 font-medium">Permission</th>
-									<th className="px-4 py-3 font-medium">What it lets you do</th>
+									<th scope="col">Permission</th>
+									<th scope="col">What it lets you do</th>
 								</tr>
 							</thead>
 							<tbody>
 								{permissions.map((permission) => {
 									const info = describePermission(permission);
 									return (
-										<tr
-											key={permission}
-											className="border-b border-line align-top last:border-0"
-										>
-											<td className="px-4 py-3">
+										<tr key={permission}>
+											<td>
 												<div className="font-mono text-ink">
 													{permission}
 												</div>
@@ -66,7 +63,7 @@ export function PermissionsView({ session }: { session: Session }) {
 													</div>
 												) : null}
 											</td>
-											<td className="px-4 py-3">{info.meaning}</td>
+											<td>{info.meaning}</td>
 										</tr>
 									);
 								})}
@@ -118,7 +115,7 @@ export function ProfilePage() {
 				<SessionUnavailable onRetry={() => void session.refetch()} />
 			) : (
 				<>
-					<dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-line p-4 text-sm sm:grid-cols-[180px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words">
+					<dl className="grid grid-cols-1 gap-x-4 gap-y-3 rounded-lg border border-line bg-surface p-5 text-sm sm:grid-cols-[180px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words">
 						<dt className="text-muted">Name</dt>
 						<dd>{session.data.display_name || "Not provided"}</dd>
 						<dt className="text-muted">E-mail</dt>

@@ -185,7 +185,7 @@ function SearchPanel({ close }: { close: () => void }) {
 					autoComplete="off"
 					spellCheck={false}
 					placeholder="Dataset, job, contract, term or page"
-					className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none"
+					className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none!"
 					value={query}
 					onChange={(event) => {
 						setQuery(event.target.value);

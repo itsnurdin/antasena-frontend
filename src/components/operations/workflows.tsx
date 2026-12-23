@@ -3,9 +3,12 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import { Tag } from "@/components/catalog/badges";
+import { DataTable } from "@/components/ui/data-table";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { catalogApi } from "@/lib/api";
+import { formatTimestamp } from "@/lib/format";
 import {
 	type Draft,
 	type Kind,
@@ -530,11 +533,23 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 /** Where the real decision for a record happens. Antasena only keeps the record (IP-2). */
 export function DecisionNote({ kind }: { kind: Kind }) {
 	return (
-		<p className="rounded-md border border-line p-3 text-sm">
+		<p className="rounded-md border border-line bg-surface2 p-3 text-sm">
 			{kind === "access"
 				? "This is a record only. Access is decided in the rbac repository, not here, and nothing is granted by this page."
 				: "This is a record only. The real approval is the merge request in morax: a maintainer reviews and merges it there. Nothing is changed by this page."}
 		</p>
+	);
+}
+
+/** The backend counts seconds since 1970. */
+function EpochTime({ seconds }: { seconds: number }) {
+	const date = new Date(seconds * 1000);
+	if (Number.isNaN(date.getTime())) return "—";
+	const iso = date.toISOString();
+	return (
+		<time dateTime={iso} title={iso}>
+			{formatTimestamp(iso)}
+		</time>
 	);
 }
 
@@ -589,7 +604,7 @@ export function ReviewsPage() {
 	return (
 		<div className="space-y-4">
 			<PageTitle eyebrow="BATCH" title="Change requests (records)" />
-			<p>
+			<p className="text-muted">
 				Requests are kept here as records. Nothing is approved, rejected, applied or granted
 				from this page.
 			</p>
@@ -601,19 +616,45 @@ export function ReviewsPage() {
 					Showing {records.items.length} of {records.total} requests, newest first.
 				</p>
 			)}
-			<ul className="space-y-2">
-				{records?.items.map((r) => (
-					<li key={r.id}>
-						<button
-							type="button"
-							className={`${buttonClass} w-full text-left`}
-							onClick={() => setSelected(r.id)}
-						>
-							{r.body.title} · {r.kind} · {r.namespace} · {r.status}
-						</button>
-					</li>
-				))}
-			</ul>
+			{records && records.items.length > 0 && (
+				<DataTable label="Recorded requests">
+					<thead>
+						<tr>
+							<th scope="col">Request</th>
+							<th scope="col">Kind</th>
+							<th scope="col">Namespace</th>
+							<th scope="col">Requested by</th>
+							<th scope="col">Status</th>
+							<th scope="col">Recorded</th>
+						</tr>
+					</thead>
+					<tbody>
+						{records.items.map((r) => (
+							<tr key={r.id}>
+								<td>
+									<button
+										type="button"
+										aria-expanded={r.id === selected}
+										className="text-left font-semibold text-accent hover:underline"
+										onClick={() => setSelected(r.id)}
+									>
+										{r.body.title}
+									</button>
+								</td>
+								<td className="text-muted">{r.kind}</td>
+								<td className="text-muted">{r.namespace}</td>
+								<td className="text-muted">{r.actor}</td>
+								<td>
+									<Tag>{r.status}</Tag>
+								</td>
+								<td className="whitespace-nowrap text-muted tabular-nums">
+									<EpochTime seconds={r.created_at} />
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</DataTable>
+			)}
 			{list.isFetchNextPageError && <p role="alert">Older requests could not be loaded.</p>}
 			{list.hasNextPage && (
 				<button
@@ -628,14 +669,13 @@ export function ReviewsPage() {
 			{detail.isError && <p role="alert">Request detail unavailable or unauthorized.</p>}
 			{item && (
 				<section
-					className="space-y-3 rounded-lg border border-line p-4"
+					className="space-y-3 rounded-lg border border-line bg-surface p-5"
 					aria-label="Request record"
 				>
 					<h2 className="text-lg font-semibold">{item.body.title}</h2>
 					<DecisionNote kind={item.kind} />
 					<p>
-						{item.id} · {item.status} · recorded{" "}
-						{new Date(item.created_at * 1000).toLocaleString()}
+						{item.id} · {item.status} · recorded <EpochTime seconds={item.created_at} />
 					</p>
 					<p>
 						Applied: {item.applied ? "yes" : "no"} · Execution: {item.execution}
@@ -694,21 +734,39 @@ export function AuditPage() {
 	return (
 		<section className="space-y-3">
 			<PageTitle eyebrow="ACCESS" title="Audit log" />
-			<p>
+			<p className="text-muted">
 				Namespace-scoped operational events, newest first. Central retention and archive are
 				separate deployment requirements.
 			</p>
 			{auditFailed && <p role="alert">Audit records unavailable or unauthorized.</p>}
 			{query.isPending && <LoadingSkeleton label="Loading audit records…" />}
 			{events?.length === 0 && <p>No visible namespace events.</p>}
-			<ol aria-label="Audit events, newest first">
-				{events?.map((e) => (
-					<li className="break-words border-b border-line py-2 text-sm" key={e.seq}>
-						{new Date(e.at * 1000).toLocaleString()} · {e.actor} · {e.action} ·{" "}
-						{e.namespace} · {e.resource}
-					</li>
-				))}
-			</ol>
+			{events && events.length > 0 && (
+				<DataTable label="Audit events, newest first">
+					<thead>
+						<tr>
+							<th scope="col">Time</th>
+							<th scope="col">Actor</th>
+							<th scope="col">Action</th>
+							<th scope="col">Namespace</th>
+							<th scope="col">Resource</th>
+						</tr>
+					</thead>
+					<tbody>
+						{events.map((e) => (
+							<tr key={e.seq}>
+								<td className="whitespace-nowrap text-muted tabular-nums">
+									<EpochTime seconds={e.at} />
+								</td>
+								<td>{e.actor}</td>
+								<td className="font-mono text-xs">{e.action}</td>
+								<td className="text-muted">{e.namespace}</td>
+								<td className="break-all font-mono text-xs">{e.resource}</td>
+							</tr>
+						))}
+					</tbody>
+				</DataTable>
+			)}
 			{query.isFetchNextPageError && <p role="alert">Older events could not be loaded.</p>}
 			{query.hasNextPage && (
 				<button

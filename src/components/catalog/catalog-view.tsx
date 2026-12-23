@@ -214,10 +214,7 @@ export function CatalogView() {
 		<>
 			<div className={`flex flex-col gap-4 ${behindDetail}`}>
 				<PageTitle eyebrow="Catalog" title="Data catalog">
-					<p>
-						Tables and views in the configured catalog. Open one for its columns,
-						lineage, ontology and governance.
-					</p>
+					<p>Tables and views in the configured catalog. Open one to see its details.</p>
 				</PageTitle>
 				{facets.data?.coverage === "complete" && facetItems.length > 0 && (
 					<CatalogSummary items={facetItems} />

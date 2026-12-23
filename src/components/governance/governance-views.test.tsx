@@ -248,3 +248,62 @@ it("groups PII declarations by classification and hides examples by default", as
 	expect(screen.queryByText("a.none")).toBeNull();
 	expect(screen.getByText("odoo_pii_reader")).toBeTruthy();
 });
+
+const contract = (dataset: string, status: string | null, checks: number) => ({
+	dataset,
+	namespace: "operations",
+	version: "1.0.0",
+	status,
+	effective_from: null,
+	description: "",
+	check_count: checks,
+	enforced_by: [`${dataset}_job`],
+	example: false,
+	source_path: "resources/x/contract.yaml",
+});
+
+it("searches, filters and sorts contracts, kept in the address", async () => {
+	vi.mocked(specsApi.contracts).mockResolvedValue([
+		contract("a.pue", "draft", 2),
+		contract("b.wue", "active", 9),
+		contract("c.wue", null, 5),
+	]);
+	show(<ContractsView />);
+	const table = await screen.findByRole("table", { name: "Data contracts" });
+	const names = () =>
+		[...table.querySelectorAll("tbody tr td:first-child a")].map((a) =>
+			a.getAttribute("aria-label"),
+		);
+	expect(screen.getByRole("link", { name: "a.pue_job" }).getAttribute("href")).toBe(
+		"/jobs/a.pue_job",
+	);
+	fireEvent.change(screen.getByRole("searchbox", { name: "Search contracts" }), {
+		target: { value: "WUE" },
+	});
+	expect(names()).toEqual(["b.wue", "c.wue"]);
+	fireEvent.click(screen.getByRole("button", { name: "Declared checks" }));
+	expect(names()).toEqual(["c.wue", "b.wue"]);
+	expect(window.location.search).toBe("?q=WUE&sort=checks");
+	fireEvent.change(screen.getByRole("combobox", { name: "Filter status" }), {
+		target: { value: "not stated" },
+	});
+	expect(names()).toEqual(["c.wue"]);
+	expect(screen.getByText("Showing 1 of 3 data contracts")).toBeTruthy();
+	fireEvent.change(screen.getByRole("combobox", { name: "Filter status" }), {
+		target: { value: "draft" },
+	});
+	expect(screen.getByText("No contracts found")).toBeTruthy();
+});
+
+it("searches declared rules by check, dataset or column", async () => {
+	vi.mocked(specsApi.quality).mockResolvedValue({
+		checks: [check, { ...check, name: "level_known", table: "other.table", column: "level" }],
+		results_connected: false,
+		note: "Declared rules only.",
+	});
+	show(<QualityView />);
+	const box = await screen.findByRole("searchbox", { name: "Search rules" });
+	fireEvent.change(box, { target: { value: "level" } });
+	expect(screen.queryByText("rows_present")).toBeNull();
+	expect(screen.getByText("1 declared rules on 1 datasets")).toBeTruthy();
+});

@@ -439,13 +439,13 @@ it("shows audit events newest first and loads older ones with the server's curso
 				: Promise.reject(new Error("unexpected cursor")),
 	);
 	view(<AuditPage />);
-	const list = await screen.findByRole("list", { name: "Audit events, newest first" });
+	const list = await screen.findByRole("table", { name: "Audit events, newest first" });
 	await waitFor(() => expect(list.textContent).toContain("op.9"));
 	fireEvent.click(screen.getByRole("button", { name: "Load older events" }));
 	await waitFor(() => expect(list.textContent).toContain("op.5"));
 	expect(operationsApi.audit).toHaveBeenLastCalledWith(8);
-	const actions = [...list.querySelectorAll("li")].map(
-		(li) => li.textContent?.match(/op\.\d/)?.[0],
+	const actions = [...list.querySelectorAll("tbody tr")].map(
+		(row) => row.textContent?.match(/op\.\d/)?.[0],
 	);
 	expect(actions).toEqual(["op.9", "op.8", "op.5"]);
 	expect(screen.queryByRole("button", { name: "Load older events" })).toBeNull();
@@ -473,4 +473,17 @@ it("replaces the form with a next step when records are switched off", async () 
 	view(<WorkflowPage kind="access" />);
 	expect(await screen.findByText(/Access is decided in the rbac repository/)).toBeTruthy();
 	expect(screen.queryByRole("button", { name: "Save record" })).toBeNull();
+});
+
+it("lists a record without a readable time instead of failing", async () => {
+	vi.mocked(operationsApi.session).mockResolvedValue(session);
+	vi.mocked(operationsApi.list).mockResolvedValue({
+		items: [{ ...request("r1", "Undated"), created_at: undefined as unknown as number }],
+		total: 1,
+		execution: "disabled",
+	});
+	view(<ReviewsPage />);
+	expect(await screen.findByRole("button", { name: "Undated" })).toBeTruthy();
+	expect(screen.getByRole("table", { name: "Recorded requests" }).textContent).toContain("—");
+	expect(screen.queryByText(/Invalid Date/)).toBeNull();
 });
