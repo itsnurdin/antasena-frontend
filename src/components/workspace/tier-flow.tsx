@@ -33,9 +33,10 @@ function byDatabase(items: CatalogSummary[]) {
 export function TierFlow({ items }: { items: CatalogSummary[] }) {
 	const tiers = CATALOG_TIERS.map((tier) => {
 		const own = items.filter((item) => item.tier === tier);
-		const databases = byDatabase(own);
-		return { tier, own, databases, most: databases[0]?.[1] ?? 1 };
+		return { tier, own, databases: byDatabase(own) };
 	});
+	// One scale for all three columns: a bar of the same length is the same number of datasets.
+	const most = Math.max(1, ...tiers.map(({ databases }) => databases[0]?.[1] ?? 0));
 	const tiered = tiers.reduce((sum, { own }) => sum + own.length, 0);
 	return (
 		<div className="space-y-4">
@@ -53,7 +54,7 @@ export function TierFlow({ items }: { items: CatalogSummary[] }) {
 				</div>
 			) : null}
 			<ol className="grid gap-x-10 gap-y-6 md:grid-cols-3">
-				{tiers.map(({ tier, own, databases, most }, index) => (
+				{tiers.map(({ tier, own, databases }, index) => (
 					<li key={tier} className="relative min-w-0">
 						{index ? (
 							<ArrowRight
@@ -86,6 +87,7 @@ export function TierFlow({ items }: { items: CatalogSummary[] }) {
 									>
 										<span
 											aria-hidden="true"
+											data-bar={database}
 											className={`absolute inset-y-0 left-0 rounded-sm ${LOOK[tier].bar}`}
 											style={{ width: `${(count / most) * 100}%` }}
 										/>
@@ -100,7 +102,7 @@ export function TierFlow({ items }: { items: CatalogSummary[] }) {
 						{databases.length > DATABASES_SHOWN ? (
 							<Link
 								href={href({ tier })}
-								className="mt-1 inline-block px-2 text-xs text-muted hover:text-accent hover:underline"
+								className="link mt-1 ml-2 inline-block text-xs"
 							>
 								{plural(databases.length - DATABASES_SHOWN, "more database")}
 							</Link>

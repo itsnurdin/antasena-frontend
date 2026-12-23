@@ -95,6 +95,12 @@ it("counts each tier and database, and links every count to exactly those datase
 		"/catalog?tier=bronze&database=a_bronze",
 	);
 	expect(await link("a_gold, 1 gold dataset")).toBe("/catalog?tier=gold&database=a_gold");
+	// Bars share one scale, so one gold dataset is as long as one bronze dataset.
+	const width = (database: string) =>
+		document.querySelector<HTMLElement>(`[data-bar="${database}"]`)?.style.width;
+	expect(width("a_bronze")).toBe("100%");
+	expect(width("b_bronze")).toBe("50%");
+	expect(width("a_gold")).toBe("50%");
 	expect(screen.getByText("No silver datasets are visible to you.")).toBeTruthy();
 	// A dataset without a tier is not dropped from sight.
 	expect(screen.getByText(/1 more dataset without a bronze, silver or gold tier/)).toBeTruthy();
