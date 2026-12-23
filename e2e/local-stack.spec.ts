@@ -8,7 +8,7 @@ test.beforeEach(async ({ baseURL }) => {
 
 test("pet uses directional looks and expression sprites while honoring motion controls", async ({ page }, info) => {
 	await page.goto("/home");
-	const pet = page.getByRole("button", { name: /^Ask Lil Nurdin/ });
+	const pet = page.getByRole("button", { name: /^Ask Lil Nurdin\./ });
 	await expect(pet).toBeVisible();
 	const box = await pet.boundingBox();
 	if (!box) throw new Error("Pet is not positioned");
@@ -42,7 +42,9 @@ for (const width of [1280, 390]) {
 		page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/v1/assistant")) assistantRequests.push(request.url()); });
 		const table = "example_gold.summary_widget__daily";
 		await page.goto(`/catalog?table=${table}`);
-		await page.getByRole("button", { name: /^Ask Lil Nurdin/ }).click();
+		// Narrow windows start with the pet hidden; the top bar brings it back.
+		if (width < 640) await page.getByRole("button", { name: "Show Lil Nurdin" }).click();
+		await page.getByRole("button", { name: /^Ask Lil Nurdin\./ }).click();
 		const dialog = page.getByRole("dialog", { name: "Lil Nurdin" });
 		await expect(dialog).toContainText("Built-in local help");
 		await expect(dialog).toContainText(`Selected dataset: ${table}`);
@@ -80,7 +82,6 @@ test("workspace pages use real inventory and explain local boundaries", async ({
 	test.setTimeout(120_000);
 	await page.goto("/home");
 	await expect(page.getByRole("heading", { name: "Welcome to Antasena" })).toBeVisible();
-	await page.getByRole("link", { name: /Workspace overview See counts/ }).click();
 	await expect(page.getByText("Datasets", { exact: true })).toBeVisible({ timeout: 60_000 });
 	await expect(page.getByText("Job definitions", { exact: true })).toBeVisible({ timeout: 60_000 });
 	await page.getByRole("checkbox", { name: "Include example definitions" }).check();
@@ -102,14 +103,14 @@ for (const width of [1280, 390]) {
 		page.on("pageerror", (error) => errors.push(error.message));
 		// Example datasets are off by default.
 		await page.goto("/catalog?examples=true");
-		await expect(page.getByText("Isolated development preview")).toBeVisible();
 		const table = page.getByRole("table", { name: "Catalog tables" });
 		await expect(table).toBeVisible({ timeout: 60_000 });
 		const dataset = "example_gold.summary_widget__daily";
 		await page.getByRole("textbox", { name: "Search the catalog" }).fill(dataset);
 		await expect(table.getByRole("button", { name: dataset, exact: true })).toBeVisible();
 		await table.getByRole("button", { name: dataset, exact: true }).click();
-		await expect(page.getByRole("heading", { name: dataset, exact: true })).toBeVisible();
+		await expect(page.getByRole("heading", { name: dataset, exact: true })).toBeVisible({ timeout: 60_000 });
+		await expect(page.getByText(/^Development preview · local Morax compilation/)).toBeVisible();
 		await page.getByRole("tab", { name: "Columns", exact: true }).click();
 		await expect(page.getByRole("tabpanel")).toContainText("widget_id");
 		await page.getByRole("tab", { name: "Lineage", exact: true }).click();
@@ -130,14 +131,14 @@ test("real job definitions and existing Airflow execution history", async ({ pag
 test("local preview serves metadata and explains unavailable workflows and AI", async ({ page }) => {
 	for (const route of ["/ontology", "/glossary", "/products"]) {
 		await page.goto(route);
-		await expect(page.getByText("Isolated development preview")).toBeVisible();
+		await expect(page.getByText(/^Development preview · local Morax compilation/)).toBeVisible();
 		await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
 		await expect(page.getByRole("main")).not.toContainText("Could not reach");
 	}
 	await page.goto("/jobs/new");
 	await expect(page.getByText("Workflow records are disabled by the operator.")).toBeVisible();
-	await expect(page.getByRole("button", { name: "Save record", exact: true })).toBeDisabled();
-	await page.getByRole("button", { name: /^Ask Lil Nurdin/ }).click();
+	await expect(page.getByRole("button", { name: "Save record", exact: true })).toHaveCount(0);
+	await page.getByRole("button", { name: /^Ask Lil Nurdin\./ }).click();
 	await page.getByRole("button", { name: "AI chat", exact: true }).click();
 	await expect(page.getByRole("dialog", { name: "Lil Nurdin" })).toContainText("An active organizational session is required.");
 	await expect(page.getByRole("button", { name: "Send question", exact: true })).toBeDisabled();

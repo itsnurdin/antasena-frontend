@@ -11,7 +11,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 		await page.setViewportSize(viewport);
 		await page.goto("http://localhost:18001/__fixture__/signin");
 		await expect(page).toHaveURL(/localhost:3002\/catalog/);
-		const pet = page.getByRole("button", { name: /^Ask Lil Nurdin/ });
+		// Narrow windows start with the pet hidden; the top bar brings it back.
+		if (viewport.width < 640) await page.getByRole("button", { name: "Show Lil Nurdin" }).click();
+		const pet = page.getByRole("button", { name: /^Ask Lil Nurdin\./ });
 		await pet.click();
 		await page.getByRole("button", { name: "AI chat", exact: true }).click();
 		await page.getByRole("checkbox", { name: "Share one dataset’s metadata with the AI" }).check();

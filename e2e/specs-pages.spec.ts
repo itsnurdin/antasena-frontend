@@ -11,7 +11,7 @@ const PUE = "facility_silver.federated_pue_weekly";
 test("table definitions list opens a spec with its contract", async ({ page }) => {
 	await page.goto("/tables");
 	const table = page.getByRole("table", { name: "Table definitions" });
-	await page.getByRole("textbox", { name: "Search definitions" }).fill("federated_pue_weekly");
+	await page.getByRole("searchbox", { name: "Search definitions" }).fill("federated_pue_weekly");
 	await table.getByRole("link", { name: PUE }).click();
 	await expect(page.getByRole("heading", { name: PUE })).toBeVisible();
 	await expect(page.getByRole("figure", { name: "Specification source" })).toContainText(
@@ -37,6 +37,7 @@ test("quality and privacy show declarations, never results", async ({ page }) =>
 // Profile & session page, so it is an enabled link (nav-config.ts, governance-views.test.tsx).
 test("streams stay disabled and settings opens the profile page", async ({ page }) => {
 	await page.goto("/home");
+	await page.getByText(/^Not built yet \(/).click();
 	for (const name of ["Streams", "Create stream"]) {
 		await expect(page.getByRole("link", { name })).toHaveCount(0);
 		await expect(page.getByText(name, { exact: true }).first()).toBeVisible();

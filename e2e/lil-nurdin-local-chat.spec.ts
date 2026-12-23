@@ -8,7 +8,10 @@ const mode = process.env.ANTASENA_LOCAL_CHAT_E2E;
 async function openChat(page: Page, baseURL: string | undefined) {
 	await page.goto(`${baseURL}/api/local-chat`);
 	await page.getByRole("button", { name: "Start local chat test" }).click();
-	await page.getByRole("button", { name: /^Ask Lil Nurdin/ }).click();
+	// Narrow windows start with the pet hidden; the top bar brings it back.
+	if ((page.viewportSize()?.width ?? 1280) < 640)
+		await page.getByRole("button", { name: "Show Lil Nurdin" }).click();
+	await page.getByRole("button", { name: /^Ask Lil Nurdin\./ }).click();
 	await page.getByRole("button", { name: "AI chat", exact: true }).click();
 	await expect(page.getByLabel("Ask Lil Nurdin", { exact: true })).toBeEnabled();
 }
