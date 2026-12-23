@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { operationsApi } from "@/lib/operations-api";
+import { forgetUnsaved, mayLeave } from "@/lib/unsaved";
 
 /** Who is signed in, and Sign out. It reads the session that SessionBoundary keeps fresh. */
 export function AccountBar() {
@@ -33,8 +34,11 @@ export function AccountBar() {
 					type="button"
 					className="btn"
 					onClick={async () => {
+						// Asked first: once the session is gone the draft could not be saved.
+						if (!mayLeave()) return;
 						try {
 							await operationsApi.logout();
+							forgetUnsaved();
 							client.clear();
 							window.location.assign("/catalog");
 						} catch {

@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Tag } from "@/components/catalog/badges";
 import { DataTable } from "@/components/ui/data-table";
 import { EpochTime } from "@/components/ui/epoch-time";
@@ -19,6 +19,7 @@ import {
 	type Validation,
 	type WorkflowRequest,
 } from "@/lib/operations-api";
+import { useUnsavedGuard } from "@/lib/unsaved";
 
 /** The backend answers 404 for every workflow route while the operator has them switched off. */
 const DISABLED_MESSAGE = "Workflow records are disabled by the operator.";
@@ -115,12 +116,7 @@ export function DraftEditor({
 		setSaved(null);
 		setMessage("");
 	}
-	useEffect(() => {
-		if (!dirty) return;
-		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-		window.addEventListener("beforeunload", warn);
-		return () => window.removeEventListener("beforeunload", warn);
-	}, [dirty]);
+	useUnsavedGuard(dirty);
 	const schemas = useQuery({
 		queryKey: ["job-schemas"],
 		queryFn: operationsApi.schemas,
