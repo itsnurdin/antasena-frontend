@@ -2,12 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { FilterSelect, SearchBox } from "@/components/ui/filters";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import type { CheckOrigin } from "@/lib/spec-types";
-import { useUrlFilters } from "@/lib/use-url-filters";
+import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
 import { ChecksTable, ORIGIN_LABEL } from "./checks-table";
-import { Empty, LoadError, PageHeader } from "./shared";
+import { Empty, PageHeader } from "./shared";
 
 const SEVERITIES = ["error", "warning", "not stated"];
 
@@ -22,6 +24,8 @@ export function QualityHeader() {
 
 export function QualityView() {
 	const { get, set } = useUrlFilters();
+	const [search, setSearch] = useUrlSearch();
+	const query = search.trim().toLowerCase();
 	// Only offered values count; anything else in the address means no filter.
 	const origin = Object.hasOwn(ORIGIN_LABEL, get("origin")) ? (get("origin") as CheckOrigin) : "";
 	const severity = SEVERITIES.includes(get("severity")) ? get("severity") : "";
@@ -35,9 +39,12 @@ export function QualityView() {
 			(data?.checks ?? []).filter(
 				(check) =>
 					(!origin || check.origin === origin) &&
-					(!severity || (check.severity ?? "not stated") === severity),
+					(!severity || (check.severity ?? "not stated") === severity) &&
+					[check.name, check.table, check.column, check.type, check.description].some(
+						(value) => value?.toLowerCase().includes(query),
+					),
 			),
-		[data, origin, severity],
+		[data, origin, severity, query],
 	);
 	const datasets = new Set(checks.map((check) => check.table ?? ""));
 
@@ -49,6 +56,7 @@ export function QualityView() {
 			) : isError ? (
 				<LoadError
 					title="Unable to load quality rules"
+					subject="Morax metadata"
 					error={error}
 					onRetry={() => void refetch()}
 				/>
@@ -61,30 +69,29 @@ export function QualityView() {
 						{data.note}
 					</div>
 					<div className="flex flex-wrap items-center gap-3">
-						<select
-							aria-label="Filter origin"
-							className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
+						<SearchBox
+							label="Search rules"
+							placeholder="Search checks, datasets or columns…"
+							value={search}
+							onChange={setSearch}
+						/>
+						<FilterSelect
+							label="Filter origin"
+							all="All origins"
 							value={origin}
-							onChange={(event) => set({ origin: event.target.value })}
-						>
-							<option value="">All origins</option>
-							{(Object.keys(ORIGIN_LABEL) as CheckOrigin[]).map((value) => (
-								<option key={value} value={value}>
-									{ORIGIN_LABEL[value]}
-								</option>
-							))}
-						</select>
-						<select
-							aria-label="Filter severity"
-							className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
+							options={(Object.keys(ORIGIN_LABEL) as CheckOrigin[]).map((value) => ({
+								value,
+								label: ORIGIN_LABEL[value],
+							}))}
+							onChange={(value) => set({ origin: value })}
+						/>
+						<FilterSelect
+							label="Filter severity"
+							all="All severities"
 							value={severity}
-							onChange={(event) => set({ severity: event.target.value })}
-						>
-							<option value="">All severities</option>
-							<option value="error">error</option>
-							<option value="warning">warning</option>
-							<option value="not stated">not stated</option>
-						</select>
+							options={SEVERITIES}
+							onChange={(value) => set({ severity: value })}
+						/>
 					</div>
 					{checks.length === 0 ? (
 						<Empty title="No declared rules">

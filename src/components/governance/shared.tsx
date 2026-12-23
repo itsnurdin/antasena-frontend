@@ -1,13 +1,20 @@
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageTitle } from "@/components/ui/page-title";
-import { ApiError } from "@/lib/api";
 import type { JsonValue } from "@/lib/spec-types";
 
-export function PageHeader({ title, children }: { title: string; children: ReactNode }) {
+export function PageHeader({
+	title,
+	eyebrow = "GOVERNANCE",
+	children,
+}: {
+	title: string;
+	eyebrow?: string;
+	children: ReactNode;
+}) {
 	return (
-		<PageTitle eyebrow="GOVERNANCE" title={title}>
+		<PageTitle eyebrow={eyebrow} title={title}>
 			<p>{children}</p>
 		</PageTitle>
 	);
@@ -22,39 +29,6 @@ export function BackLink({ href, label }: { href: string; label: string }) {
 			<ArrowLeft size={16} />
 			{label}
 		</Link>
-	);
-}
-
-function errorText(error: unknown): string {
-	if (error instanceof ApiError && error.status === 403)
-		return "You do not have permission to read Morax metadata.";
-	return error instanceof Error ? error.message : "Unknown API error";
-}
-
-export function LoadError({
-	title,
-	error,
-	onRetry,
-}: {
-	title: string;
-	error: unknown;
-	onRetry: () => void;
-}) {
-	return (
-		<div role="alert" className="rounded-lg border border-line bg-surface p-4">
-			<div className="flex items-center gap-2 text-sm font-semibold text-ink">
-				<AlertCircle size={18} />
-				{title}
-			</div>
-			<p className="mt-2 text-sm text-muted">{errorText(error)}</p>
-			<button
-				type="button"
-				onClick={onRetry}
-				className="mt-3 rounded-md border border-line px-3 py-2 text-sm text-ink"
-			>
-				Retry
-			</button>
-		</div>
 	);
 }
 

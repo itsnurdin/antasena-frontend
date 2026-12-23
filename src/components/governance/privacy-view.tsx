@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { Tag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
+import { DataTable } from "@/components/ui/data-table";
+import { ExamplesToggle, SearchBox } from "@/components/ui/filters";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import { useShowExamples } from "@/lib/show-examples";
-import { useUrlFilters } from "@/lib/use-url-filters";
-import { Empty, LoadError, PageHeader } from "./shared";
+import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
+import { Empty, PageHeader } from "./shared";
 
 const UNDECLARED = "not declared";
 
@@ -24,6 +27,8 @@ export function PrivacyHeader() {
 
 export function PrivacyView() {
 	const { get, set } = useUrlFilters();
+	const [search, setSearch] = useUrlSearch();
+	const query = search.trim().toLowerCase();
 	const classification = get("classification");
 	const setClassification = (value: string) => set({ classification: value });
 	const [storedExample, setStoredExample] = useShowExamples();
@@ -47,7 +52,11 @@ export function PrivacyView() {
 		return [...found.entries()].sort(([a], [b]) => a.localeCompare(b));
 	}, [visible]);
 	const rows = visible.filter(
-		(entry) => !classification || (entry.classification ?? UNDECLARED) === classification,
+		(entry) =>
+			(!classification || (entry.classification ?? UNDECLARED) === classification) &&
+			[entry.id, entry.namespace, entry.reader_role, ...entry.pii_columns].some((value) =>
+				value?.toLowerCase().includes(query),
+			),
 	);
 
 	return (
@@ -58,6 +67,7 @@ export function PrivacyView() {
 			) : isError ? (
 				<LoadError
 					title="Unable to load PII declarations"
+					subject="Morax metadata"
 					error={error}
 					onRetry={() => void refetch()}
 				/>
@@ -69,12 +79,28 @@ export function PrivacyView() {
 					>
 						{data.note}
 					</div>
+					<div className="flex flex-wrap items-center gap-3">
+						<SearchBox
+							label="Search resources"
+							placeholder="Search resources, PII columns or reader roles…"
+							value={search}
+							onChange={setSearch}
+						/>
+						<ExamplesToggle
+							checked={includeExample}
+							onChange={(checked) => {
+								setStoredExample(checked);
+								set({ examples: checked ? "true" : "" });
+								setClassification("");
+							}}
+						/>
+					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						<button
 							type="button"
 							aria-pressed={classification === ""}
 							onClick={() => setClassification("")}
-							className="rounded-md border border-line px-3 py-1 text-sm text-ink aria-pressed:bg-accent-soft"
+							className="rounded-md border border-line bg-surface px-3 py-1 text-sm text-ink hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold"
 						>
 							All ({visible.length})
 						</button>
@@ -84,97 +110,79 @@ export function PrivacyView() {
 								type="button"
 								aria-pressed={classification === key}
 								onClick={() => setClassification(key)}
-								className="rounded-md border border-line px-3 py-1 text-sm text-ink aria-pressed:bg-accent-soft"
+								className="rounded-md border border-line bg-surface px-3 py-1 text-sm text-ink hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold"
 							>
 								{key} ({count})
 							</button>
 						))}
-						<label className="ml-auto flex items-center gap-2 text-sm text-muted">
-							<input
-								type="checkbox"
-								checked={includeExample}
-								onChange={(event) => {
-									setStoredExample(event.target.checked);
-									set({ examples: event.target.checked ? "true" : "" });
-									setClassification("");
-								}}
-							/>
-							Include examples
-						</label>
 					</div>
 					{rows.length === 0 ? (
-						<Empty title="No resources">No resource matches this classification.</Empty>
+						<Empty title="No resources">
+							No resource matches this search and classification.
+						</Empty>
 					) : (
-						<div className="data-scroll rounded-lg border border-line bg-surface">
-							<table
-								aria-label="PII declarations"
-								className="w-full text-left text-sm"
-							>
-								<thead className="border-b border-line text-accent">
-									<tr>
-										<th className="px-4 py-3 font-medium">Resource</th>
-										<th className="px-4 py-3 font-medium">Classification</th>
-										<th className="px-4 py-3 font-medium">PII columns</th>
-										<th className="px-4 py-3 font-medium">Reader role</th>
-										<th className="px-4 py-3 font-medium">Retention</th>
+						<DataTable label="PII declarations">
+							<thead>
+								<tr>
+									<th scope="col">Resource</th>
+									<th scope="col">Classification</th>
+									<th scope="col">PII columns</th>
+									<th scope="col">Reader role</th>
+									<th scope="col">Retention</th>
+								</tr>
+							</thead>
+							<tbody>
+								{rows.map((entry) => (
+									<tr key={entry.id}>
+										<td className="min-w-80">
+											<Link
+												href={`/tables/${encodeURIComponent(entry.id)}`}
+												aria-label={entry.id}
+												className="font-mono text-[13px] font-medium text-accent break-words hover:underline"
+											>
+												<Breakable text={entry.id} />
+											</Link>
+											<div className="mt-1 text-xs text-muted">
+												{entry.namespace} / {entry.kind}
+												{entry.labeled_columns.length
+													? ` / ${entry.labeled_columns.length} labeled columns`
+													: ""}
+											</div>
+											{entry.rationale ? (
+												<details className="mt-1 max-w-md text-xs text-muted">
+													<summary className="cursor-pointer">
+														Rationale
+													</summary>
+													<p className="mt-1">{entry.rationale}</p>
+												</details>
+											) : null}
+										</td>
+										<td>
+											<Tag
+												tone={
+													!entry.classification
+														? "neutral"
+														: entry.classification === "none"
+															? "ok"
+															: "warn"
+												}
+											>
+												{entry.classification ?? UNDECLARED}
+											</Tag>
+										</td>
+										<td className="font-mono text-xs">
+											{entry.pii_columns.join(", ") || "—"}
+										</td>
+										<td className="font-mono text-xs">
+											{entry.reader_role ?? "—"}
+										</td>
+										<td className="font-mono text-xs text-muted">
+											{entry.ttl_rule ?? "—"}
+										</td>
 									</tr>
-								</thead>
-								<tbody>
-									{rows.map((entry) => (
-										<tr
-											key={entry.id}
-											className="border-b border-line align-top last:border-0"
-										>
-											<td className="min-w-80 px-4 py-3">
-												<Link
-													href={`/tables/${encodeURIComponent(entry.id)}`}
-													aria-label={entry.id}
-													className="font-mono font-medium text-accent break-words hover:underline"
-												>
-													<Breakable text={entry.id} />
-												</Link>
-												<div className="mt-1 text-xs text-muted">
-													{entry.namespace} / {entry.kind}
-													{entry.labeled_columns.length
-														? ` / ${entry.labeled_columns.length} labeled columns`
-														: ""}
-												</div>
-												{entry.rationale ? (
-													<details className="mt-1 max-w-md text-xs text-muted">
-														<summary className="cursor-pointer">
-															Rationale
-														</summary>
-														<p className="mt-1">{entry.rationale}</p>
-													</details>
-												) : null}
-											</td>
-											<td className="px-4 py-3">
-												<Tag
-													tone={
-														!entry.classification
-															? "neutral"
-															: entry.classification === "none"
-																? "ok"
-																: "warn"
-													}
-												>
-													{entry.classification ?? UNDECLARED}
-												</Tag>
-											</td>
-											<td className="px-4 py-3 font-mono text-xs text-ink">
-												{entry.pii_columns.join(", ") || "—"}
-											</td>
-											<td className="px-4 py-3 font-mono text-xs text-ink">
-												{entry.reader_role ?? "—"}
-											</td>
-											<td className="px-4 py-3 font-mono text-xs text-muted">
-												{entry.ttl_rule ?? "—"}
-											</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
+								))}
+							</tbody>
+						</DataTable>
 					)}
 				</>
 			)}

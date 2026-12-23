@@ -12,6 +12,7 @@ import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { metadataApi } from "@/lib/api";
 import { entityHref, glossaryHref, type MetadataStatus, productHref } from "@/lib/metadata-types";
+import { glossaryQuery } from "@/lib/queries";
 import { EntityGraph } from "./entity-graph";
 
 /** True when both responses would put the same text in their metadata notice. */
@@ -28,7 +29,7 @@ function sameNotice(a: MetadataStatus, b: MetadataStatus) {
 }
 
 function EntityGlossary({ entityId, shown }: { entityId: string; shown: MetadataStatus }) {
-	const query = useQuery({ queryKey: ["glossary"], queryFn: () => metadataApi.glossary() });
+	const query = useQuery(glossaryQuery());
 	const terms = query.data?.terms.filter((term) => term.entity_id === entityId) ?? [];
 	return (
 		<section className="mt-4 border-t border-line pt-3" aria-label="Linked glossary terms">

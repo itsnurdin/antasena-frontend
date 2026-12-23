@@ -2,12 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import type { JsonValue } from "@/lib/spec-types";
 import { ChecksTable } from "./checks-table";
-import { BackLink, Code, Field, jsonText, LoadError, Section } from "./shared";
+import { BackLink, Code, Field, jsonText, Section } from "./shared";
 
 function JsonList({ items, empty }: { items: JsonValue[]; empty: string }) {
 	if (!items.length) return <p className="text-sm text-muted">{empty}</p>;
@@ -35,6 +36,7 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 			) : isError ? (
 				<LoadError
 					title="Unable to load the contract"
+					subject="Morax metadata"
 					error={error}
 					onRetry={() => void refetch()}
 				/>

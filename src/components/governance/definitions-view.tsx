@@ -1,20 +1,32 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Tag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
+import { DataTable, SortableTh } from "@/components/ui/data-table";
+import { ExamplesToggle, FilterSelect, SearchBox } from "@/components/ui/filters";
+import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { specsApi } from "@/lib/api";
+import { definitionsQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
+import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
+import type { DefinitionSummary } from "@/lib/spec-types";
 import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
-import { Empty, LoadError, PageHeader } from "./shared";
+import { Empty, PageHeader } from "./shared";
+
+const SORT_COLUMNS: SortColumns<DefinitionSummary> = {
+	id: (row) => row.id,
+	kind: (row) => row.kind,
+	namespace: (row) => row.namespace,
+	engine: (row) => row.engine,
+	columns: (row) => (row.kind === "database" ? null : row.column_count),
+};
 
 export function DefinitionsHeader() {
 	return (
-		<PageHeader title="Table definitions">
+		<PageHeader title="Table definitions" eyebrow="BATCH">
 			Resource specifications declared in Morax (tables, views, databases), read-only. A
 			change to a definition is a merge request to Morax, not an edit here.
 		</PageHeader>
@@ -30,10 +42,9 @@ export function DefinitionsView() {
 	// A link that states it wins; otherwise the reader's own choice applies.
 	const includeExample = get("examples") === "true" || storedExample;
 
-	const { data, isPending, isError, error, refetch } = useQuery({
-		queryKey: ["definitions", { includeExample }],
-		queryFn: () => specsApi.definitions({ includeExample }),
-	});
+	const { data, isPending, isError, error, refetch } = useQuery(definitionsQuery(includeExample));
+	const sort = parseSort(get("sort"), SORT_COLUMNS);
+	const setSort = (value: string) => set({ sort: value });
 
 	const namespaces = useMemo(
 		() =>
@@ -58,63 +69,40 @@ export function DefinitionsView() {
 			);
 		});
 	}, [data, namespace, kind, search]);
+	const rows = sortRows(filtered, sort, SORT_COLUMNS);
 
 	return (
 		<div className="flex flex-col gap-5">
 			<DefinitionsHeader />
 
 			<div className="flex flex-wrap items-center gap-3">
-				<div className="flex min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 py-2">
-					<Search size={16} className="text-muted" />
-					<input
-						aria-label="Search definitions"
-						className="w-full bg-transparent text-sm text-ink outline-none"
-						placeholder="Search definitions, owners or engines…"
-						value={search}
-						onChange={(event) => setSearch(event.target.value)}
-					/>
-				</div>
-				<select
-					aria-label="Filter namespace"
-					className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
+				<SearchBox
+					label="Search definitions"
+					placeholder="Search definitions, owners or engines…"
+					value={search}
+					onChange={setSearch}
+				/>
+				<FilterSelect
+					label="Filter namespace"
+					all="All namespaces"
 					value={namespace}
-					onChange={(event) => set({ namespace: event.target.value })}
-				>
-					<option value="">All namespaces</option>
-					{namespaces.map((value) => (
-						<option key={value} value={value}>
-							{value}
-						</option>
-					))}
-				</select>
-				<select
-					aria-label="Filter kind"
-					className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
+					options={namespaces}
+					onChange={(value) => set({ namespace: value })}
+				/>
+				<FilterSelect
+					label="Filter kind"
+					all="All kinds"
 					value={kind}
-					onChange={(event) => set({ kind: event.target.value })}
-				>
-					<option value="">All kinds</option>
-					{kinds.map((value) => (
-						<option key={value} value={value}>
-							{value}
-						</option>
-					))}
-				</select>
-				<label className="flex items-center gap-2 text-sm text-muted">
-					<input
-						type="checkbox"
-						checked={includeExample}
-						onChange={(event) => {
-							setStoredExample(event.target.checked);
-							set({
-								examples: event.target.checked ? "true" : "",
-								namespace: "",
-								kind: "",
-							});
-						}}
-					/>
-					Include examples
-				</label>
+					options={kinds}
+					onChange={(value) => set({ kind: value })}
+				/>
+				<ExamplesToggle
+					checked={includeExample}
+					onChange={(checked) => {
+						setStoredExample(checked);
+						set({ examples: checked ? "true" : "", namespace: "", kind: "" });
+					}}
+				/>
 			</div>
 
 			{isPending ? (
@@ -122,69 +110,76 @@ export function DefinitionsView() {
 			) : isError ? (
 				<LoadError
 					title="Unable to load table definitions"
+					subject="Morax metadata"
 					error={error}
 					onRetry={() => void refetch()}
 				/>
 			) : filtered.length === 0 ? (
 				<Empty title="No definitions found">Try changing your search or filters.</Empty>
 			) : (
-				<div className="data-scroll rounded-lg border border-line bg-surface">
-					<table aria-label="Table definitions" className="w-full text-left text-sm">
-						<thead className="border-b border-line text-accent">
-							<tr>
-								<th className="px-4 py-3 font-medium">Definition</th>
-								<th className="px-4 py-3 font-medium">Kind</th>
-								<th className="px-4 py-3 font-medium">Namespace</th>
-								<th className="px-4 py-3 font-medium">Engine</th>
-								<th className="px-4 py-3 font-medium">Columns</th>
-								<th className="px-4 py-3 font-medium">Declared</th>
+				<DataTable label="Table definitions">
+					<thead>
+						<tr>
+							<SortableTh column="id" sort={sort} onSort={setSort}>
+								Definition
+							</SortableTh>
+							<SortableTh column="kind" sort={sort} onSort={setSort}>
+								Kind
+							</SortableTh>
+							<SortableTh column="namespace" sort={sort} onSort={setSort}>
+								Namespace
+							</SortableTh>
+							<SortableTh column="engine" sort={sort} onSort={setSort}>
+								Engine
+							</SortableTh>
+							<SortableTh column="columns" sort={sort} onSort={setSort} align="right">
+								Columns
+							</SortableTh>
+							<th scope="col">Declared</th>
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((row) => (
+							<tr key={row.id}>
+								<td>
+									<Link
+										href={`/tables/${encodeURIComponent(row.id)}`}
+										aria-label={row.id}
+										className="font-mono text-[13px] font-medium text-accent break-words hover:underline"
+									>
+										<Breakable text={row.id} />
+									</Link>
+									<div className="mt-1 text-xs text-muted">
+										{row.owner || "No owner declared"}
+									</div>
+								</td>
+								<td>{row.kind}</td>
+								<td>{row.namespace}</td>
+								<td className="font-mono text-muted">{row.engine || "—"}</td>
+								<td className="text-right tabular-nums text-muted">
+									{row.kind === "database" ? "—" : row.column_count}
+								</td>
+								<td>
+									<div className="flex flex-wrap gap-1">
+										{row.pii_classification ? (
+											<Tag
+												tone={
+													row.pii_classification === "none"
+														? "neutral"
+														: "warn"
+												}
+											>
+												pii: {row.pii_classification}
+											</Tag>
+										) : null}
+										{row.has_contract ? <Tag tone="info">contract</Tag> : null}
+										{row.example ? <Tag>example</Tag> : null}
+									</div>
+								</td>
 							</tr>
-						</thead>
-						<tbody>
-							{filtered.map((row) => (
-								<tr key={row.id} className="border-b border-line last:border-0">
-									<td className="px-4 py-3">
-										<Link
-											href={`/tables/${encodeURIComponent(row.id)}`}
-											aria-label={row.id}
-											className="font-mono font-medium text-accent break-words hover:underline"
-										>
-											<Breakable text={row.id} />
-										</Link>
-										<div className="mt-1 text-xs text-muted">
-											{row.owner || "No owner declared"}
-										</div>
-									</td>
-									<td className="px-4 py-3 text-ink">{row.kind}</td>
-									<td className="px-4 py-3 text-ink">{row.namespace}</td>
-									<td className="px-4 py-3 font-mono text-muted">
-										{row.engine || "—"}
-									</td>
-									<td className="px-4 py-3 text-muted">{row.column_count}</td>
-									<td className="px-4 py-3">
-										<div className="flex flex-wrap gap-1">
-											{row.pii_classification ? (
-												<Tag
-													tone={
-														row.pii_classification === "none"
-															? "neutral"
-															: "warn"
-													}
-												>
-													pii: {row.pii_classification}
-												</Tag>
-											) : null}
-											{row.has_contract ? (
-												<Tag tone="info">contract</Tag>
-											) : null}
-											{row.example ? <Tag>example</Tag> : null}
-										</div>
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+						))}
+					</tbody>
+				</DataTable>
 			)}
 
 			{!isPending && !isError && (

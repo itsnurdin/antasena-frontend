@@ -6,8 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { metadataApi } from "@/lib/api";
 import { entityHref, glossaryHref } from "@/lib/metadata-types";
+import { glossaryQuery } from "@/lib/queries";
 import { MetadataNotice, MetadataRequestError } from "./metadata-notice";
 import { DatasetLink } from "./relationships";
 
@@ -22,7 +22,7 @@ export function GlossaryHeader() {
 export function GlossaryView() {
 	const params = useSearchParams();
 	const [search, setSearch] = useState("");
-	const query = useQuery({ queryKey: ["glossary"], queryFn: () => metadataApi.glossary() });
+	const query = useQuery(glossaryQuery());
 	if (query.isPending)
 		return (
 			<>

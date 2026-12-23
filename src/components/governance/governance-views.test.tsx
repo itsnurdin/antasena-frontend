@@ -116,7 +116,7 @@ it("lists definitions, links details and filters by kind", async () => {
 it("explains a missing permission instead of showing an empty list", async () => {
 	vi.mocked(specsApi.definitions).mockRejectedValue(new ApiError(403, "Forbidden"));
 	show(<DefinitionsView />);
-	expect(await screen.findByText(/do not have permission/)).toBeTruthy();
+	expect(await screen.findByText(/do not allow access to Morax metadata/)).toBeTruthy();
 });
 
 it("shows the spec as written and labels the DDL as local only", async () => {

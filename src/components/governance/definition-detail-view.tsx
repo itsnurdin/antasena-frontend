@@ -3,10 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
+import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
-import { BackLink, Code, Field, LoadError, Section } from "./shared";
+import { BackLink, Code, Field, Section } from "./shared";
 
 export function DefinitionDetailView({ tableId }: { tableId: string }) {
 	const { data, isPending, isError, error, refetch } = useQuery({
@@ -23,6 +24,7 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 			) : isError ? (
 				<LoadError
 					title="Unable to load the definition"
+					subject="Morax metadata"
 					error={error}
 					onRetry={() => void refetch()}
 				/>
