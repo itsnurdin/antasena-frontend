@@ -5,6 +5,7 @@ import { Tag } from "@/components/catalog/badges";
 import { EpochTime } from "@/components/ui/epoch-time";
 import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { operationsApi, type Session } from "@/lib/operations-api";
 import { describePermission } from "@/lib/permissions";
@@ -39,7 +40,7 @@ export function PermissionsView({ session }: { session: Session }) {
 			<section>
 				<h2 className="mb-2">Permissions</h2>
 				{permissions.length ? (
-					<div className="overflow-x-auto card">
+					<ScrollArea label="Your permissions, scrollable" className="card">
 						<table aria-label="Your permissions" className="metadata-table">
 							<thead>
 								<tr>
@@ -66,7 +67,7 @@ export function PermissionsView({ session }: { session: Session }) {
 								})}
 							</tbody>
 						</table>
-					</div>
+					</ScrollArea>
 				) : (
 					<p className="text-sm text-muted">
 						No permissions are granted to this identity.
@@ -98,7 +99,7 @@ export function ProfilePage() {
 	const session = useSession();
 	return (
 		<section className="space-y-4">
-			<PageTitle eyebrow="MORE" title="Profile & session" />
+			<PageTitle title="Profile & session" />
 			{session.isPending ? (
 				<LoadingSkeleton label="Loading session…" />
 			) : session.isError ? (
@@ -152,7 +153,7 @@ export function PolicyPage() {
 	const session = useSession();
 	return (
 		<section className="space-y-4">
-			<PageTitle eyebrow="ACCESS" title="Roles & permissions">
+			<PageTitle title="Roles & permissions">
 				<p role="note">{POLICY_NOTE}</p>
 			</PageTitle>
 			{session.isPending ? (

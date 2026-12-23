@@ -487,3 +487,74 @@ it("lists a record without a readable time instead of failing", async () => {
 	expect(screen.getByRole("table", { name: "Recorded requests" }).textContent).toContain("—");
 	expect(screen.queryByText(/Invalid Date/)).toBeNull();
 });
+
+it("withdraws a validation result and a saved record as soon as the draft is edited", async () => {
+	vi.mocked(operationsApi.validateJob).mockResolvedValue({
+		valid: true,
+		errors: [],
+		yaml: "x",
+		warnings: [],
+	});
+	vi.mocked(operationsApi.save).mockResolvedValue(item);
+	view(<DraftEditor kind="job" session={session} />);
+	await screen.findByRole("option", { name: "fixture" });
+	expect(screen.getByText("Choose a namespace to continue.")).toBeTruthy();
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
+	fireEvent.click(screen.getByRole("button", { name: "Validate and preview YAML" }));
+	await screen.findByText(/Schema checks passed/);
+	fireEvent.change(screen.getByLabelText("Owner"), { target: { value: "someone" } });
+	expect(screen.queryByText(/Schema checks passed/)).toBeNull();
+
+	const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save record" });
+	fireEvent.click(save);
+	await screen.findByText(/Record saved/);
+	// The same draft cannot be recorded twice by a second click.
+	expect(save.disabled).toBe(true);
+	fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Corrected" } });
+	expect(save.disabled).toBe(false);
+	expect(screen.queryByText(/Record saved/)).toBeNull();
+});
+
+it("does not keep a dataset of the namespace chosen before", async () => {
+	const dataset = (id: string, namespace: string) =>
+		({ id, namespace }) as Awaited<ReturnType<typeof catalogApi.list>>[number];
+	vi.mocked(catalogApi.list).mockResolvedValue([
+		dataset("a.one", "fixture"),
+		dataset("b.two", "other"),
+	]);
+	vi.mocked(operationsApi.save).mockResolvedValue(item);
+	view(<DraftEditor kind="access" session={{ ...session, namespaces: ["fixture", "other"] }} />);
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
+	await screen.findByRole("option", { name: "a.one" });
+	fireEvent.change(screen.getByLabelText("Dataset"), { target: { value: "a.one" } });
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "other" } });
+	fireEvent.click(screen.getByRole("button", { name: "Save record" }));
+	await screen.findByText(/Record saved/);
+	expect(vi.mocked(operationsApi.save).mock.calls[0][0].dataset).toBeNull();
+});
+
+it("names the JSON box that has to be corrected and sends nothing", async () => {
+	view(<DraftEditor kind="job" session={session} />);
+	await screen.findByRole("option", { name: "fixture" });
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
+	fireEvent.change(screen.getByLabelText(/^Assets/), { target: { value: "{oops" } });
+	fireEvent.click(screen.getByRole("button", { name: "Save record" }));
+	expect(await screen.findByText(/^Assets is not valid JSON/)).toBeTruthy();
+	expect(operationsApi.save).not.toHaveBeenCalled();
+});
+
+it("asks before the page is closed only while something is unsaved", async () => {
+	vi.mocked(operationsApi.save).mockResolvedValue(item);
+	view(<DraftEditor kind="access" session={session} />);
+	const leaving = () => {
+		const event = new Event("beforeunload", { cancelable: true });
+		window.dispatchEvent(event);
+		return event.defaultPrevented;
+	};
+	expect(leaving()).toBe(false);
+	fireEvent.change(screen.getByLabelText("Namespace"), { target: { value: "fixture" } });
+	expect(leaving()).toBe(true);
+	fireEvent.click(screen.getByRole("button", { name: "Save record" }));
+	await screen.findByText(/Record saved/);
+	expect(leaving()).toBe(false);
+});

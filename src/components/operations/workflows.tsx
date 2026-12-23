@@ -2,12 +2,13 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Tag } from "@/components/catalog/badges";
 import { DataTable } from "@/components/ui/data-table";
 import { EpochTime } from "@/components/ui/epoch-time";
 import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { catalogApi } from "@/lib/api";
 import {
@@ -30,14 +31,20 @@ function can(session: Session, action: string, namespace: string) {
 		(session.namespaces ?? []).includes(namespace)
 	);
 }
-function jsonObject(text: string): Record<string, unknown> {
-	const parsed: unknown = JSON.parse(text);
+/** `field` names the box to correct: a form with three JSON boxes cannot just say "invalid". */
+function jsonObject(text: string, field: string): Record<string, unknown> {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(text);
+	} catch (error) {
+		throw new Error(`${field} is not valid JSON: ${(error as Error).message}`);
+	}
 	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
-		throw new Error("Expected a JSON object");
+		throw new Error(`${field} must be a JSON object, such as {"key": "value"}`);
 	return parsed as Record<string, unknown>;
 }
 function jsonAssets(text: string): Record<string, string> {
-	const value = jsonObject(text);
+	const value = jsonObject(text, "Assets");
 	if (Object.values(value).some((v) => typeof v !== "string"))
 		throw new Error("Every asset must contain text");
 	return value as Record<string, string>;
@@ -97,6 +104,23 @@ export function DraftEditor({
 	const [message, setMessage] = useState("");
 	const [preview, setPreview] = useState<Validation | null>(null);
 	const [busy, setBusy] = useState(false);
+	/** Something is typed that no record holds yet. */
+	const [dirty, setDirty] = useState(false);
+	const edits = useRef(0);
+	/** A result describes the draft it was given, so any edit withdraws it. */
+	function edited() {
+		edits.current += 1;
+		setDirty(true);
+		setPreview(null);
+		setSaved(null);
+		setMessage("");
+	}
+	useEffect(() => {
+		if (!dirty) return;
+		const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+		window.addEventListener("beforeunload", warn);
+		return () => window.removeEventListener("beforeunload", warn);
+	}, [dirty]);
 	const schemas = useQuery({
 		queryKey: ["job-schemas"],
 		queryFn: operationsApi.schemas,
@@ -113,7 +137,7 @@ export function DraftEditor({
 	const namespaceAllowed = namespaces.includes(namespace) && (kind !== "job" || !schemas.isError);
 	function draft(): Draft {
 		const spec = advanced.trim()
-			? jsonObject(advanced)
+			? jsonObject(advanced, "Complete job JSON")
 			: {
 					version: 3,
 					name,
@@ -123,7 +147,7 @@ export function DraftEditor({
 					task: {
 						name: task,
 						version: taskVersion,
-						config: jsonObject(config),
+						config: jsonObject(config, "Task config"),
 						window: { size: windowSize },
 					},
 				};
@@ -145,14 +169,24 @@ export function DraftEditor({
 		if (!session.workflows_enabled || !namespaceAllowed) return;
 		setBusy(true);
 		setMessage("");
+		const sent = edits.current;
 		try {
-			if (action === "validate") setPreview(await operationsApi.validateJob(draft()));
-			else {
+			if (action === "validate") {
+				const result = await operationsApi.validateJob(draft());
+				if (edits.current === sent) setPreview(result);
+			} else {
 				const result = await operationsApi.save(draft());
-				setSaved(result);
-				setPreview(result.body.validation);
 				onSaved?.(result);
-				setMessage("Record saved. No upstream change was made.");
+				if (edits.current === sent) {
+					setSaved(result);
+					setPreview(result.body.validation);
+					setDirty(false);
+					setMessage("Record saved. No upstream change was made.");
+				} else {
+					setMessage(
+						"Record saved without your latest edits. Save again to record them.",
+					);
+				}
 			}
 		} catch (error) {
 			setMessage(error instanceof Error ? error.message : "Operation failed");
@@ -176,6 +210,7 @@ export function DraftEditor({
 			)}
 			<fieldset
 				disabled={!session.workflows_enabled}
+				onChange={edited}
 				className="m-0 min-w-0 space-y-4 border-0 p-0 disabled:opacity-60"
 			>
 				<div className="grid gap-3 md:grid-cols-2">
@@ -188,7 +223,7 @@ export function DraftEditor({
 							onChange={(e) => {
 								setNamespace(e.target.value);
 								setPlacement("");
-								setPreview(null);
+								setDataset("");
 							}}
 						>
 							<option value="">Select an authorized namespace</option>
@@ -236,9 +271,9 @@ export function DraftEditor({
 								setMessage("");
 								try {
 									const source = await operationsApi.jobSource(sourceJob);
+									edited();
 									setNamespace(source.namespace);
 									setPlacement(source.placement_database);
-									setPreview(null);
 									setAdvanced(JSON.stringify(source.spec, null, 2));
 									setAssets(JSON.stringify(source.assets, null, 2));
 									setIntent("modify");
@@ -453,17 +488,28 @@ export function DraftEditor({
 					<button
 						type="button"
 						className="btn btn-primary"
-						disabled={busy || !session.workflows_enabled || !namespaceAllowed}
+						disabled={
+							busy ||
+							!session.workflows_enabled ||
+							!namespaceAllowed ||
+							saved !== null
+						}
 						onClick={() => run("save")}
 					>
 						Save record
 					</button>
 				</div>
-				{message && <output className="whitespace-pre-wrap">{message}</output>}
+				{session.workflows_enabled && !namespace ? (
+					<p className="text-xs text-muted">Choose a namespace to continue.</p>
+				) : null}
+				{message && <output className="block whitespace-pre-wrap">{message}</output>}
 				{saved && (
 					<p>
 						Record {saved.id} · {saved.status} · Applied: {saved.applied ? "yes" : "no"}{" "}
-						· Execution: {saved.execution}
+						· Execution: {saved.execution} ·{" "}
+						<Link href="/changes" className="link">
+							See all requests
+						</Link>
 					</p>
 				)}
 			</fieldset>
@@ -479,15 +525,23 @@ export function DraftEditor({
 							<li key={error}>{error}</li>
 						))}
 					</ul>
-					<pre className="max-h-96 overflow-auto rounded-md border border-line p-3 text-xs">
+					<ScrollArea
+						as="pre"
+						label="Generated text"
+						className="max-h-96 rounded-md border border-line p-3 text-xs"
+					>
 						{preview.yaml}
-					</pre>
+					</ScrollArea>
 					{preview.diff && (
 						<details>
 							<summary>Proposed file changes</summary>
-							<pre className="max-h-96 overflow-auto rounded-md border border-line p-3 text-xs">
+							<ScrollArea
+								as="pre"
+								label="Generated text"
+								className="max-h-96 rounded-md border border-line p-3 text-xs"
+							>
 								{preview.diff}
-							</pre>
+							</ScrollArea>
 						</details>
 					)}
 					{preview.warnings.map((w) => (
@@ -504,7 +558,6 @@ export function WorkflowPage({ kind }: { kind: Kind }) {
 	return (
 		<div className="space-y-4">
 			<PageTitle
-				eyebrow={kind === "job" ? "BATCH" : kind === "access" ? "ACCESS" : "GOVERNANCE"}
 				title={
 					kind === "job"
 						? "Record a job request"
@@ -582,7 +635,7 @@ export function ReviewsPage() {
 	if (disabled)
 		return (
 			<div className="space-y-4">
-				<PageTitle eyebrow="BATCH" title="Change requests" />
+				<PageTitle title="Change requests" />
 				<DisabledNotice>
 					No requests are recorded while this is off. Job and metadata changes are
 					reviewed as merge requests in Morax, and access in the RBAC repository.
@@ -591,7 +644,7 @@ export function ReviewsPage() {
 		);
 	return (
 		<div className="space-y-4">
-			<PageTitle eyebrow="BATCH" title="Change requests">
+			<PageTitle title="Change requests">
 				<p>
 					Requests are kept here as records. Nothing is approved, rejected, applied or
 					granted from this page.
@@ -684,7 +737,7 @@ export function ReviewsPage() {
 					</p>
 					{item.note && <p className="text-sm">{item.note}</p>}
 					<p>{item.body.justification}</p>
-					<pre className="max-h-96 overflow-auto text-xs">
+					<ScrollArea as="pre" label="Requested change" className="max-h-96 text-xs">
 						{item.kind === "job"
 							? item.body.validation?.yaml
 							: JSON.stringify(
@@ -696,14 +749,18 @@ export function ReviewsPage() {
 									null,
 									2,
 								)}
-					</pre>
+					</ScrollArea>
 					{item.kind === "job" && (
 						<details open>
 							<summary>Proposed YAML and asset changes</summary>
-							<pre className="max-h-96 overflow-auto rounded-md border border-line p-3 text-xs">
+							<ScrollArea
+								as="pre"
+								label="Generated text"
+								className="max-h-96 rounded-md border border-line p-3 text-xs"
+							>
 								{item.body.validation?.diff ??
 									JSON.stringify(item.body.assets, null, 2)}
-							</pre>
+							</ScrollArea>
 						</details>
 					)}
 				</section>
@@ -727,7 +784,7 @@ export function AuditPage() {
 	if (disabled)
 		return (
 			<section className="space-y-4">
-				<PageTitle eyebrow="ACCESS" title="Audit log" />
+				<PageTitle title="Audit log" />
 				<DisabledNotice>
 					There are no record events to show while this is off.
 				</DisabledNotice>
@@ -735,7 +792,7 @@ export function AuditPage() {
 		);
 	return (
 		<section className="space-y-4">
-			<PageTitle eyebrow="ACCESS" title="Audit log">
+			<PageTitle title="Audit log">
 				<p>
 					Namespace-scoped operational events, newest first. Central retention and archive
 					are separate deployment requirements.

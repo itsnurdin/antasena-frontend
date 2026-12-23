@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { assistantApi } from "@/lib/assistant-api";
 
@@ -44,7 +45,7 @@ export function FeedbackSummary() {
 					<p className="text-sm">
 						{`${query.data.up} helpful, ${query.data.down} not helpful (${query.data.total} ratings)`}
 					</p>
-					<div className="overflow-x-auto card">
+					<ScrollArea label="Ratings by provider, scrollable" className="card">
 						<table aria-label="Ratings by provider" className="metadata-table">
 							<thead>
 								<tr>
@@ -65,7 +66,7 @@ export function FeedbackSummary() {
 								)}
 							</tbody>
 						</table>
-					</div>
+					</ScrollArea>
 					{Object.keys(query.data.by_reason).length ? (
 						<ul aria-label="Reasons given" className="text-sm">
 							{Object.entries(query.data.by_reason).map(([reason, count]) => (
