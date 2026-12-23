@@ -127,7 +127,7 @@ export function LineageGraph({
 	lineage,
 	onOpen,
 	className,
-	minFitZoom = 0.8,
+	minFitZoom = 0.7,
 }: {
 	lineage: Lineage;
 	onOpen: (id: string) => void;

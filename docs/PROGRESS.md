@@ -1,5 +1,22 @@
 # Progress log: antasena-frontend
 
+## 2026-12-23: a settled look, a database filter and safer request forms (branch feat/ui-hardening)
+
+Look: green navigation, record names that lead with the table, sentence-case labels, fewer boxes. Home shows
+the catalog from bronze to gold and every count links to those datasets. The catalog has a database filter and
+its totals moved into the filters (`catalog-summary.tsx` is removed). Jobs have a tier column; quality rules and
+privacy entries sort. A 404 on a job, contract or definition is a page with a heading instead of an alarm, and
+render errors have their own pages. An Airflow sign-in failure (502) says that an operator has to fix it.
+
+Request forms: an edit withdraws the old validation result, a second click cannot record the same draft twice,
+a dataset of the previous namespace is no longer kept, invalid JSON names its box, and closing the page with
+unsaved input asks first.
+
+The lineage graph is loaded only on its tab: script for `/catalog` 292.7 kB to 243.0 kB gzip (other pages grew
+by about 5 kB). New `e2e/security-policy.spec.ts` fails on any message about the content security policy.
+Accessibility (axe, both themes, 31 pages and 42 states on the production build): no violations. Runs, records,
+audit and the request forms were checked with fixtures, not a live Airflow or OIDC session. No push.
+
 ## 2026-12-23: search, linked pages and one list style (branch feat/ui-revamp)
 
 Global search on Ctrl+K. One top bar (search, account, theme) replaces the session strip and the workspace
