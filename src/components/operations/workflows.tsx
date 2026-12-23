@@ -510,13 +510,13 @@ export function DraftEditor({
 				)}
 			</fieldset>
 			{preview && (
-				<section aria-label="Validation results">
-					<p>
+				<section aria-label="Validation results" className="space-y-2 pt-4">
+					<p className="font-semibold">
 						{preview.valid
 							? "Schema checks passed; execution is not authorized."
 							: "Validation failed"}
 					</p>
-					<ul>
+					<ul className="list-disc pl-5">
 						{preview.errors.map((error) => (
 							<li key={error}>{error}</li>
 						))}

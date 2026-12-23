@@ -28,7 +28,16 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
 						Something went wrong while loading the app. Nothing was sent or changed by
 						this error.
 					</p>
-					<button type="button" onClick={retry} style={{ padding: "8px 16px" }}>
+					<button
+						type="button"
+						onClick={retry}
+						style={{
+							marginTop: "16px",
+							padding: "8px 16px",
+							border: "1px solid",
+							borderRadius: "8px",
+						}}
+					>
 						Try again
 					</button>
 				</main>
