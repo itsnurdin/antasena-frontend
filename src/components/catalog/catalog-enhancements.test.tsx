@@ -16,6 +16,7 @@ const navigation = vi.hoisted(() => {
 		for (const listener of listeners) listener();
 	};
 	const state = {
+		go,
 		params: new URLSearchParams(),
 		listeners,
 		entries: [] as string[],
@@ -42,6 +43,12 @@ vi.mock("next/navigation", async () => {
 			),
 	};
 });
+// A tab change writes the address directly; Next.js passes that on to useSearchParams.
+const replaceState = window.history.replaceState.bind(window.history);
+window.history.replaceState = (data, title, href) => {
+	replaceState(data, title, href);
+	navigation.go(String(href));
+};
 vi.mock("./lineage-graph", () => ({ LineageGraph: () => <p>Lineage diagram</p> }));
 vi.mock("@/lib/api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/api")>()),
@@ -451,4 +458,89 @@ it("puts the complete-coverage notice in the list footer and a partial warning a
 	expect(partial.closest("footer")).toBeNull();
 	const table = screen.getByRole("table", { name: "Catalog tables" });
 	expect(partial.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+describe("list layout, sorting and tabs in the URL", () => {
+	const other = { ...tableFixture, id: "a_gold.ledger", column_count: 99, rows: null };
+	const rowIds = () =>
+		[...document.querySelectorAll<HTMLElement>("[data-dataset]")].map(
+			(node) => node.dataset.dataset,
+		);
+	beforeEach(() => {
+		vi.mocked(catalogApi.inventory).mockResolvedValue({
+			items: [{ ...tableFixture, column_count: 3, rows: null }, other],
+			coverage: "complete",
+			source: "metadata_service",
+		});
+	});
+
+	it("uses the full width with more columns until a dataset is open, and Close returns to it", async () => {
+		view(<CatalogView />);
+		expect(await screen.findByRole("columnheader", { name: "Description" })).toBeTruthy();
+		// No row count is known, so there is no column of dashes.
+		expect(screen.queryByRole("columnheader", { name: "Rows" })).toBeNull();
+		fireEvent.click(await screen.findByRole("button", { name: other.id }));
+		expect(screen.queryByRole("columnheader", { name: "Description" })).toBeNull();
+		fireEvent.click(await screen.findByRole("button", { name: "Close dataset" }));
+		expect(await screen.findByRole("columnheader", { name: "Description" })).toBeTruthy();
+		expect(navigation.params.get("table")).toBeNull();
+	});
+
+	it("sorts by a header, keeps the order in the address and clears it on the third click", async () => {
+		view(<CatalogView />);
+		const header = await screen.findByRole("button", { name: "Columns" });
+		expect(await screen.findByRole("button", { name: other.id })).toBeTruthy();
+		fireEvent.click(header);
+		expect(navigation.params.get("sort")).toBe("columns");
+		expect(rowIds()).toEqual([tableFixture.id, other.id]);
+		fireEvent.click(header);
+		expect(rowIds()).toEqual([other.id, tableFixture.id]);
+		expect(header.closest("th")?.getAttribute("aria-sort")).toBe("descending");
+		fireEvent.click(header);
+		expect(navigation.params.get("sort")).toBeNull();
+	});
+
+	it("keeps the open tab in the address, without a history entry, and keeps keyboard focus", async () => {
+		navigation.params = new URLSearchParams({ table: tableFixture.id, tab: "columns" });
+		view(<CatalogView />);
+		const columns = await screen.findByRole("tab", { name: "Columns" });
+		expect(columns.getAttribute("aria-selected")).toBe("true");
+		columns.focus();
+		fireEvent.keyDown(columns, { key: "ArrowRight" });
+		expect(navigation.params.get("tab")).toBe("lineage");
+		const lineage = screen.getByRole("tab", { name: "Lineage" });
+		expect(lineage.getAttribute("aria-selected")).toBe("true");
+		expect(document.activeElement).toBe(lineage);
+		fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
+		expect(navigation.params.get("tab")).toBeNull();
+		expect(navigation.push).not.toHaveBeenCalled();
+	});
+
+	it("marks the old rows as updating and never counts them as the new result", async () => {
+		view(<CatalogView />);
+		await screen.findByText("2 table(s)");
+		vi.mocked(catalogApi.inventory).mockReturnValue(new Promise(() => {}));
+		fireEvent.click(screen.getByRole("button", { name: "gold" }));
+		expect(await screen.findByText("Updating…")).toBeTruthy();
+		expect(screen.queryByText("2 table(s)")).toBeNull();
+		expect(document.querySelector("[aria-busy=true]")).toBeTruthy();
+	});
+});
+
+it("offers Retry when a dataset fails to load, and links its job and definition when it loads", async () => {
+	vi.mocked(catalogApi.table)
+		.mockRejectedValueOnce(new ApiError(503, "metadata offline"))
+		.mockResolvedValue({
+			...tableFixture,
+			producer: "ops.load",
+			source_path: "resources/ops/resource.yaml",
+		});
+	view(<TableDetail id={tableFixture.id} onOpen={vi.fn()} />);
+	fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+	expect((await screen.findByRole("link", { name: "Producer job" })).getAttribute("href")).toBe(
+		"/jobs/ops.load",
+	);
+	expect(screen.getByRole("link", { name: "Table definition" }).getAttribute("href")).toBe(
+		`/tables/${encodeURIComponent(tableFixture.id)}`,
+	);
 });

@@ -1,13 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Breakable } from "@/components/ui/breakable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
-import { catalogApi } from "@/lib/api";
 import {
 	CATALOG_TIERS,
 	CLEAR_FILTERS,
@@ -16,7 +15,11 @@ import {
 	readCatalogFilters,
 } from "@/lib/catalog-url";
 import { formatCount } from "@/lib/format";
+import { inventoryQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
+import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
+import type { CatalogSummary as CatalogRow } from "@/lib/types";
+import { SortableTh } from "../ui/data-table";
 import { PageTitle } from "../ui/page-title";
 import { Tag, TierDot, TierTag, UndeclaredTag } from "./badges";
 import { CatalogSummary } from "./catalog-summary";
@@ -61,6 +64,13 @@ function kindLabel(kind: string): string {
 	return kind.replaceAll("_", " ");
 }
 
+const SORT_COLUMNS: SortColumns<CatalogRow> = {
+	id: (row) => row.id,
+	owner: (row) => row.owner,
+	columns: (row) => row.column_count,
+	rows: (row) => row.rows,
+};
+
 export function CatalogView() {
 	const router = useRouter();
 	const params = useSearchParams();
@@ -100,19 +110,23 @@ export function CatalogView() {
 	useEffect(() => () => clearTimeout(timer.current), []);
 
 	const list = useQuery({
-		queryKey: ["catalog-inventory", filters],
-		queryFn: () => catalogApi.inventory(filters),
-		retry: false,
+		...inventoryQuery(filters),
+		// The old rows stay, marked as updating, while a changed filter loads.
+		placeholderData: keepPreviousData,
 	});
 	const inventory = list.isError ? undefined : list.data;
+	const updating = list.isPlaceholderData;
+	const sort = parseSort(params.get("sort") ?? "", SORT_COLUMNS);
+	const items = sortRows(inventory?.items ?? [], sort, SORT_COLUMNS);
+	const setSort = (value: string) => update({ sort: value || undefined });
+	// With nothing open the list has the whole page, and room for more columns.
+	const wide = !selected;
+	const hasRowCounts = items.some((item) => item.rows !== null && item.rows !== undefined);
+	const columnCount = 2 + (wide ? 2 : 0) + (hasRowCounts ? 1 : 0);
 
 	// Options come from the unfiltered inventory (same cache entry as the default view).
 	const facetFilters = { includeExample: filters.includeExample };
-	const facets = useQuery({
-		queryKey: ["catalog-inventory", facetFilters],
-		queryFn: () => catalogApi.inventory(facetFilters),
-		retry: false,
-	});
+	const facets = useQuery(inventoryQuery(facetFilters));
 	const facetItems = facets.isError ? [] : (facets.data?.items ?? []);
 	const namespaces = uniqueSorted(
 		facetItems.map((item) => item.namespace),
@@ -172,6 +186,28 @@ export function CatalogView() {
 		if (selected) window.scrollTo(0, 0);
 		else if (listScroll.current !== null) window.scrollTo(0, listScroll.current);
 	}, [selected]);
+	// Opening a dataset narrows the list, so bring its row back into view. Only the list scrolls.
+	const listBox = useRef<HTMLDivElement>(null);
+	const listReady = Boolean(inventory);
+	useEffect(() => {
+		const box = listBox.current;
+		if (!selected || !listReady || !box) return;
+		const rows = box.querySelectorAll<HTMLElement>("[data-dataset]");
+		const row = [...rows].find((node) => node.dataset.dataset === selected)?.closest("tr");
+		if (!row) return;
+		const view = box.getBoundingClientRect();
+		const place = row.getBoundingClientRect();
+		if (place.top < view.top + 40 || place.bottom > view.bottom)
+			box.scrollTop += place.top - view.top - 80;
+	}, [selected, listReady]);
+	const setTab = (tab: string) =>
+		// replaceState, not the router: the tab changes at once and without a new history entry.
+		window.history.replaceState(
+			null,
+			"",
+			catalogHref(latest.current, { tab: tab === "overview" ? undefined : tab }),
+		);
+	const filterLabel = wide ? "flex items-center gap-1.5" : "flex min-w-0 flex-col gap-1";
 	const behindDetail = selected ? "max-[1100px]:hidden" : "";
 
 	return (
@@ -179,20 +215,26 @@ export function CatalogView() {
 			<div className={`flex flex-col gap-4 ${behindDetail}`}>
 				<PageTitle eyebrow="Catalog" title="Data catalog">
 					<p>
-						Browse tables and views in the configured catalog. Coverage reflects the
-						catalog source.
+						Tables and views in the configured catalog. Open one for its columns,
+						lineage, ontology and governance.
 					</p>
 				</PageTitle>
 				{facets.data?.coverage === "complete" && facetItems.length > 0 && (
 					<CatalogSummary items={facetItems} />
 				)}
 			</div>
-			<div className="grid min-w-0 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-start gap-5 max-[1100px]:grid-cols-1">
+			<div
+				className={`grid min-w-0 items-start gap-5 max-[1100px]:grid-cols-1 ${wide ? "grid-cols-1" : "grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"}`}
+			>
 				<section
 					className={`flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-sm split:sticky split:top-20 split:max-h-[calc(100dvh-6rem)] ${behindDetail}`}
 				>
-					<header className="flex flex-col gap-2.5 border-b border-line p-3">
-						<label className="flex items-center gap-2 rounded-md border border-line bg-bg px-2.5 py-1.5">
+					<header
+						className={`flex gap-2.5 border-b border-line p-3 ${wide ? "flex-wrap items-center gap-x-4" : "flex-col"}`}
+					>
+						<label
+							className={`flex items-center gap-2 rounded-md border border-line bg-bg px-2.5 py-1.5 focus-within:border-accent ${wide ? "min-w-72 flex-1" : ""}`}
+						>
 							<Search size={15} className="text-muted" aria-hidden="true" />
 							<input
 								value={text}
@@ -202,13 +244,15 @@ export function CatalogView() {
 								className="min-w-0 flex-1 bg-transparent outline-none"
 							/>
 						</label>
-						<div className="flex flex-wrap items-center gap-2 text-xs">
-							<label className="flex items-center gap-1.5">
+						<div
+							className={`text-xs ${wide ? "flex flex-wrap items-center gap-3" : "grid grid-cols-2 gap-2"}`}
+						>
+							<label className={filterLabel}>
 								Namespace
 								<select
 									value={filters.namespace ?? ""}
 									onChange={(event) => update({ namespace: event.target.value })}
-									className="min-h-9 rounded-md border border-line bg-surface px-2 font-mono"
+									className="min-h-9 min-w-0 rounded-md border border-line bg-surface px-2 font-mono"
 								>
 									<option value="">all namespaces</option>
 									{namespaces.map((name) => (
@@ -218,12 +262,12 @@ export function CatalogView() {
 									))}
 								</select>
 							</label>
-							<label className="flex items-center gap-1.5">
+							<label className={filterLabel}>
 								Kind
 								<select
 									value={filters.kind ?? ""}
 									onChange={(event) => update({ kind: event.target.value })}
-									className="min-h-9 rounded-md border border-line bg-surface px-2 font-mono"
+									className="min-h-9 min-w-0 rounded-md border border-line bg-surface px-2 font-mono"
 								>
 									<option value="">all kinds</option>
 									{kinds.map((name) => (
@@ -320,6 +364,7 @@ export function CatalogView() {
 								{accessDeniedMessage(list.error, "the catalog") ??
 									"Catalog unavailable."}
 								{list.data &&
+									!updating &&
 									" Previous results were hidden after the refresh failed."}
 							</p>
 							{isRetryable(list.error) && (
@@ -337,26 +382,54 @@ export function CatalogView() {
 						<InventoryNotice inventory={inventory} refreshing={list.isFetching} />
 					)}
 					{inventory ? (
-						<div className="overflow-x-auto split:min-h-0 split:flex-1 split:overflow-y-auto split:[&_thead_th]:sticky split:[&_thead_th]:top-0">
+						<div
+							ref={listBox}
+							aria-busy={updating}
+							className={`overflow-x-auto split:min-h-0 split:flex-1 split:overflow-y-auto split:[&_thead_th]:sticky split:[&_thead_th]:top-0 ${updating ? "opacity-60" : ""}`}
+						>
 							<table className="metadata-table" aria-label="Catalog tables">
 								<thead>
 									<tr>
-										<th>Dataset</th>
-										<th>Owner</th>
-										<th>Rows</th>
+										<SortableTh column="id" sort={sort} onSort={setSort}>
+											Dataset
+										</SortableTh>
+										{wide && <th scope="col">Description</th>}
+										<SortableTh column="owner" sort={sort} onSort={setSort}>
+											Owner
+										</SortableTh>
+										{wide && (
+											<SortableTh
+												column="columns"
+												sort={sort}
+												onSort={setSort}
+												align="right"
+											>
+												Columns
+											</SortableTh>
+										)}
+										{hasRowCounts && (
+											<SortableTh
+												column="rows"
+												sort={sort}
+												onSort={setSort}
+												align="right"
+											>
+												Rows
+											</SortableTh>
+										)}
 									</tr>
 								</thead>
 								<tbody>
 									{inventory.items.length === 0 && (
 										<tr>
-											<td colSpan={3} className="text-muted">
+											<td colSpan={columnCount} className="text-muted">
 												{inventory.coverage === "partial"
 													? "No matches in the available results. Other tables may be missing."
 													: "No table matches these filters."}
 											</td>
 										</tr>
 									)}
-									{inventory.items.map((item) => (
+									{items.map((item) => (
 										<tr
 											key={item.id}
 											className={item.id === selected ? "bg-accent-soft" : ""}
@@ -385,12 +458,29 @@ export function CatalogView() {
 													{item.example && <Tag>example</Tag>}
 												</div>
 											</td>
+											{wide && (
+												<td className="max-w-xl text-muted">
+													<span
+														className="line-clamp-2"
+														title={item.description || undefined}
+													>
+														{item.description || "Not described"}
+													</span>
+												</td>
+											)}
 											<td className="text-xs text-muted">
 												{item.owner || "Not declared"}
 											</td>
-											<td className="whitespace-nowrap font-mono text-xs text-muted">
-												{formatCount(item.rows)}
-											</td>
+											{wide && (
+												<td className="text-right tabular-nums text-muted">
+													{item.column_count || "—"}
+												</td>
+											)}
+											{hasRowCounts && (
+												<td className="whitespace-nowrap text-right font-mono text-xs text-muted">
+													{formatCount(item.rows)}
+												</td>
+											)}
 										</tr>
 									))}
 								</tbody>
@@ -401,15 +491,14 @@ export function CatalogView() {
 					(inventory.coverage === "complete" || inventory.items.length > 0) ? (
 						<footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted">
 							<span className="font-mono">
-								{inventory.items.length}{" "}
-								{inventory.coverage === "partial"
-									? "available match(es)"
-									: "table(s)"}
+								{updating
+									? "Updating…"
+									: `${inventory.items.length} ${inventory.coverage === "partial" ? "available match(es)" : "table(s)"}`}
 							</span>
 							{inventory.coverage === "complete" && (
 								<InventoryNotice
 									inventory={inventory}
-									refreshing={list.isFetching}
+									refreshing={list.isFetching && !updating}
 									className="flex flex-wrap gap-x-2 text-xs"
 								/>
 							)}
@@ -430,18 +519,15 @@ export function CatalogView() {
 							Back to results
 						</button>
 						<TableDetail
-							key={`${selected}:${params.get("tab") ?? "overview"}`}
 							id={selected}
 							onOpen={open}
-							initialTab={params.get("tab")}
+							tab={params.get("tab")}
+							onTab={setTab}
+							onClose={closeDetail}
 							focusOnLoad={chosen === selected}
 						/>
 					</div>
-				) : (
-					<section className="rounded-lg border border-dashed border-line bg-surface2 p-10 text-center text-muted">
-						Select a table to inspect its overview, schema, ontology and governance.
-					</section>
-				)}
+				) : null}
 			</div>
 		</>
 	);

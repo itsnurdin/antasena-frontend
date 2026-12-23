@@ -1,17 +1,30 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, BriefcaseBusiness, Search } from "lucide-react";
+import { BriefcaseBusiness } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { TierTag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
+import { DataTable, SortableTh } from "@/components/ui/data-table";
+import { ExamplesToggle, FilterSelect, SearchBox } from "@/components/ui/filters";
+import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
-import { jobsApi } from "@/lib/api";
+import { describeCron } from "@/lib/cron";
+import { jobsQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
+import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
+import type { JobSummary } from "@/lib/types";
 import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
+import { Schedule } from "./schedule";
+
+const SORT_COLUMNS: SortColumns<JobSummary> = {
+	id: (job) => job.id,
+	namespace: (job) => job.namespace,
+	task: (job) => job.task,
+	output: (job) => job.output,
+};
 
 export function JobsHeader() {
 	return (
@@ -32,10 +45,10 @@ export function JobsView() {
 	// A link that states it wins; otherwise the reader's own choice applies.
 	const includeExample = get("examples") === "true" || storedExample;
 
-	const { data, isPending, isError, error, refetch } = useQuery({
-		queryKey: ["jobs", { includeExample }],
-		queryFn: () => jobsApi.list({ includeExample }),
-	});
+	const { data, isPending, isError, error, refetch } = useQuery(jobsQuery(includeExample));
+	const task = get("task");
+	const sort = parseSort(get("sort"), SORT_COLUMNS);
+	const setSort = (value: string) => set({ sort: value });
 
 	const namespaces = useMemo(
 		() =>
@@ -46,138 +59,126 @@ export function JobsView() {
 		[data, namespace],
 	);
 
+	const tasks = useMemo(
+		() => [...new Set([...(data ?? []).map((job) => job.task), task])].filter(Boolean).sort(),
+		[data, task],
+	);
+
 	const filtered = useMemo(() => {
 		const query = search.trim().toLowerCase();
 		return (data ?? []).filter((job) => {
 			if (namespace && job.namespace !== namespace) return false;
+			if (task && job.task !== task) return false;
 			if (!query) return true;
-			return [job.id, job.namespace, job.owner, job.task, job.output ?? ""].some((value) =>
-				value.toLowerCase().includes(query),
-			);
+			return [
+				job.id,
+				job.namespace,
+				job.owner,
+				job.task,
+				job.output ?? "",
+				job.interval ?? "manual",
+				describeCron(job.interval) ?? "",
+			].some((value) => value.toLowerCase().includes(query));
 		});
-	}, [data, namespace, search]);
+	}, [data, namespace, task, search]);
+	const rows = sortRows(filtered, sort, SORT_COLUMNS);
 
 	return (
 		<div className="flex flex-col gap-5">
 			<JobsHeader />
 
 			<div className="flex flex-wrap items-center gap-3">
-				<div className="flex min-w-56 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-3 py-2">
-					<Search size={16} className="text-muted" />
-					<input
-						aria-label="Search jobs"
-						className="w-full bg-transparent text-sm text-ink outline-none"
-						placeholder="Search jobs, tasks or owners…"
-						value={search}
-						onChange={(event) => setSearch(event.target.value)}
-					/>
-				</div>
-
-				<select
-					aria-label="Filter namespace"
-					className="rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
+				<SearchBox
+					label="Search jobs"
+					placeholder="Search jobs, tasks, schedules or owners…"
+					value={search}
+					onChange={setSearch}
+				/>
+				<FilterSelect
+					label="Filter namespace"
+					all="All namespaces"
 					value={namespace}
-					onChange={(event) => set({ namespace: event.target.value })}
-				>
-					<option value="">All namespaces</option>
-					{namespaces.map((value) => (
-						<option key={value} value={value}>
-							{value}
-						</option>
-					))}
-				</select>
-
-				<label className="flex items-center gap-2 text-sm text-muted">
-					<input
-						type="checkbox"
-						checked={includeExample}
-						onChange={(event) => {
-							setStoredExample(event.target.checked);
-							set({
-								examples: event.target.checked ? "true" : "",
-								namespace: "",
-							});
-						}}
-					/>
-					Include examples
-				</label>
+					options={namespaces}
+					onChange={(value) => set({ namespace: value })}
+				/>
+				<FilterSelect
+					label="Filter task"
+					all="All tasks"
+					value={task}
+					options={tasks}
+					onChange={(value) => set({ task: value })}
+				/>
+				<ExamplesToggle
+					checked={includeExample}
+					onChange={(checked) => {
+						setStoredExample(checked);
+						set({ examples: checked ? "true" : "", namespace: "", task: "" });
+					}}
+				/>
 			</div>
 
 			{isPending ? (
 				<LoadingSkeleton label="Loading Morax jobs..." />
 			) : isError ? (
-				<div role="alert" className="rounded-lg border border-line bg-surface p-4">
-					<div className="flex items-center gap-2 text-sm font-semibold text-ink">
-						<AlertCircle size={18} />
-						Unable to load jobs
-					</div>
-					<p className="mt-2 text-sm text-muted">
-						{accessDeniedMessage(error, "Morax jobs") ??
-							(error instanceof Error ? error.message : "Unknown API error")}
-					</p>
-					<button
-						type="button"
-						hidden={!isRetryable(error)}
-						onClick={() => void refetch()}
-						className="mt-3 rounded-md border border-line px-3 py-2 text-sm text-ink"
-					>
-						Retry
-					</button>
-				</div>
+				<LoadError
+					title="Unable to load jobs"
+					subject="Morax jobs"
+					error={error}
+					onRetry={() => void refetch()}
+				/>
 			) : filtered.length === 0 ? (
 				<div className="rounded-lg border border-line bg-surface p-8 text-center">
 					<BriefcaseBusiness className="mx-auto mb-3 text-muted" size={26} />
 					<p className="font-medium text-ink">No jobs found</p>
-					<p className="mt-1 text-sm text-muted">
-						Try changing your search or namespace filter.
-					</p>
+					<p className="mt-1 text-sm text-muted">Try changing your search or filters.</p>
 				</div>
 			) : (
-				<div className="data-scroll rounded-lg border border-line bg-surface">
-					<table className="w-full text-left text-sm">
-						<thead className="border-b border-line text-accent">
-							<tr>
-								<th className="px-4 py-3 font-medium">Job</th>
-								<th className="px-4 py-3 font-medium">Namespace</th>
-								<th className="px-4 py-3 font-medium">Task</th>
-								<th className="px-4 py-3 font-medium">Schedule</th>
-								<th className="px-4 py-3 font-medium">Output</th>
+				<DataTable label="Jobs">
+					<thead>
+						<tr>
+							<SortableTh column="id" sort={sort} onSort={setSort}>
+								Job
+							</SortableTh>
+							<SortableTh column="namespace" sort={sort} onSort={setSort}>
+								Namespace
+							</SortableTh>
+							<SortableTh column="task" sort={sort} onSort={setSort}>
+								Task
+							</SortableTh>
+							<th scope="col">Schedule</th>
+							<SortableTh column="output" sort={sort} onSort={setSort}>
+								Output
+							</SortableTh>
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((job) => (
+							<tr key={job.id}>
+								<td>
+									<Link
+										href={`/jobs/${encodeURIComponent(job.id)}`}
+										aria-label={job.id}
+										className="font-mono font-medium text-[13px] text-accent break-words hover:underline"
+									>
+										<Breakable text={job.id} />
+									</Link>
+									<div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+										<TierTag tier={job.tier} />
+										<span>{job.owner || "No owner specified"}</span>
+									</div>
+								</td>
+								<td className="text-muted">{job.namespace}</td>
+								<td className="whitespace-nowrap text-muted">{job.task || "—"}</td>
+								<td className="whitespace-nowrap">
+									<Schedule interval={job.interval} />
+								</td>
+								<td className="font-mono text-xs text-muted break-words">
+									<Breakable text={job.output || "—"} />
+								</td>
 							</tr>
-						</thead>
-						<tbody>
-							{filtered.map((job) => (
-								<tr
-									key={job.id}
-									className="border-b border-line transition-colors hover:bg-surface2 last:border-0"
-								>
-									<td className="px-4 py-3">
-										<Link
-											href={`/jobs/${encodeURIComponent(job.id)}`}
-											aria-label={job.id}
-											className="font-mono font-medium text-accent transition-colors break-words hover:underline"
-										>
-											<Breakable text={job.id} />
-										</Link>
-										<div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-											<TierTag tier={job.tier} />
-											<span>{job.owner || "No owner specified"}</span>
-										</div>
-									</td>
-									<td className="px-4 py-3 text-muted">{job.namespace}</td>
-									<td className="whitespace-nowrap px-4 py-3 text-muted">
-										{job.task || "—"}
-									</td>
-									<td className="whitespace-nowrap px-4 py-3 font-mono text-muted">
-										{job.interval || "Manual"}
-									</td>
-									<td className="px-4 py-3 font-mono text-muted break-words">
-										<Breakable text={job.output || "—"} />
-									</td>
-								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+						))}
+					</tbody>
+				</DataTable>
 			)}
 
 			{!isPending && !isError && (

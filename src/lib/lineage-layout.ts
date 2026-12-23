@@ -1,6 +1,6 @@
 import type { LineageNode } from "./types";
 
-export const COLUMN_WIDTH = 420;
+export const COLUMN_WIDTH = 340;
 export const ROW_HEIGHT = 92;
 
 export interface Positioned {

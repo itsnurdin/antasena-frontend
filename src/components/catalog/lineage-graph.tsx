@@ -13,7 +13,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import Link from "next/link";
 import { useId, useMemo } from "react";
-import { layoutLineage } from "@/lib/lineage-layout";
+import { layoutLineage, ROW_HEIGHT } from "@/lib/lineage-layout";
 import type { Lineage, LineageNode } from "@/lib/types";
 import { TierDot } from "./badges";
 
@@ -86,17 +86,22 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 	);
 }
 
+/** Fits the gap between two columns. The relationships table has the full name. */
+function shorten(text: string): string {
+	return text.length > 18 ? `${text.slice(0, 17)}…` : text;
+}
+
 const NODE_TYPES = { box: LineageBox };
 
 export function LineageGraph({
 	lineage,
 	onOpen,
-	className = "h-[min(65dvh,600px)] min-h-[380px]",
-	minFitZoom = 0.5,
+	className,
+	minFitZoom = 0.6,
 }: {
 	lineage: Lineage;
 	onOpen: (id: string) => void;
-	/** Sizes the canvas. */
+	/** Sizes the canvas. Without it the canvas is as tall as the graph needs, within limits. */
 	className?: string;
 	/** The first view never shrinks below this; a graph too big for it opens on this dataset. */
 	minFitZoom?: number;
@@ -118,7 +123,8 @@ export function LineageGraph({
 			id: `${edge.source}>${edge.target}>${edge.via ?? ""}`,
 			source: edge.source,
 			target: edge.target,
-			label: edge.via ?? undefined,
+			// Most jobs carry the name of the dataset they write; repeating it says nothing.
+			label: edge.via && edge.via !== edge.target ? shorten(edge.via) : undefined,
 			labelStyle: { fontSize: 10, fontFamily: "var(--font-mono)", fill: "var(--ink)" },
 			labelBgStyle: { fill: "var(--surface)" },
 		}));
@@ -128,6 +134,9 @@ export function LineageGraph({
 	const upstream = lineage.nodes.filter((node) => node.depth < 0).length;
 	const downstream = lineage.nodes.filter((node) => node.depth > 0).length;
 	const relationships = lineage.edges.length;
+	const perDepth = new Map<number, number>();
+	for (const { depth } of lineage.nodes) perDepth.set(depth, (perDepth.get(depth) ?? 0) + 1);
+	const height = Math.max(200, Math.max(1, ...perDepth.values()) * ROW_HEIGHT + 60);
 
 	async function frame(flow: ReactFlowInstance<Node<FlowData>>) {
 		await flow.fitView(fitViewOptions);
@@ -146,7 +155,10 @@ export function LineageGraph({
 	// hints are off, so the only tab stops are datasets a user can actually open.
 	return (
 		<figure className="flex flex-col gap-1">
-			<div className={`rounded-lg border border-line bg-surface2 ${className}`}>
+			<div
+				className={`rounded-lg border border-line bg-surface2 ${className ?? "max-h-[min(65dvh,600px)]"}`}
+				style={className ? undefined : { height }}
+			>
 				<ReactFlow
 					id={flowId}
 					onInit={(flow) => void frame(flow)}

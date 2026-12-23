@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment } from "react";
+import { JobLink } from "@/components/jobs/job-link";
 import {
 	MetadataNotice,
 	MetadataRequestError,
@@ -26,14 +27,7 @@ function entryFacts(entry: CatalogEntry): Fact[] {
 		["Tier", entry.tier || null],
 		["Owner", entry.owner || null],
 		["Classification", entry.pii_classification ?? null],
-		[
-			"Produced by",
-			entry.producer ? (
-				<span key="producer" className="break-all font-mono text-[11px]">
-					{entry.producer}
-				</span>
-			) : null,
-		],
+		["Produced by", entry.producer ? <JobLink key="producer" id={entry.producer} /> : null],
 		[
 			"Observed storage",
 			entry.live.exists

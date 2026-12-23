@@ -16,9 +16,9 @@ vi.mock("next/navigation", () => ({
 	useSearchParams: () => navigation.params,
 }));
 vi.mock("./table-detail", () => ({
-	TableDetail: ({ id, initialTab }: { id: string; initialTab: string }) => (
+	TableDetail: ({ id, tab }: { id: string; tab: string }) => (
 		<output>
-			{id} tab={initialTab}
+			{id} tab={tab}
 		</output>
 	),
 }));

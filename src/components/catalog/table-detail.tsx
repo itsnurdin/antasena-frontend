@@ -1,12 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { accessDeniedMessage } from "@/lib/access-error";
+import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
 import type { CatalogEntry } from "@/lib/types";
+import { JobLink } from "../jobs/job-link";
 import { AskLilNurdin } from "./ask-lil-nurdin";
 import { DriftTag, Tag, TierTag, UndeclaredTag } from "./badges";
 import { LineageTab } from "./lineage-tab";
@@ -24,6 +27,10 @@ const TABS = [
 	["access", "Access"],
 ] as const;
 type TabId = (typeof TABS)[number][0];
+
+function asTab(value: string | null | undefined): TabId {
+	return TABS.find(([key]) => key === value)?.[0] ?? "overview";
+}
 
 function KeyValues({ rows }: { rows: [string, React.ReactNode][] }) {
 	return (
@@ -89,25 +96,23 @@ function ColumnsTab({ entry }: { entry: CatalogEntry }) {
 		return <p className="text-muted">This spec does not declare columns.</p>;
 	}
 	return (
-		<div className="overflow-x-auto">
-			<table className="w-full border-collapse">
+		<div className="overflow-x-auto rounded-md border border-line">
+			<table className="metadata-table">
 				<thead>
-					<tr className="text-left font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">
-						<th className="border-b border-line px-3 py-2">Column</th>
-						<th className="border-b border-line px-3 py-2">Type</th>
-						<th className="border-b border-line px-3 py-2">Description</th>
+					<tr>
+						<th scope="col">Column</th>
+						<th scope="col">Type</th>
+						<th scope="col">Description</th>
 					</tr>
 				</thead>
 				<tbody>
 					{entry.columns.map((column) => (
-						<tr key={column.name} className="border-b border-line last:border-0">
-							<td className="px-3 py-2 font-mono text-[12.5px]">{column.name}</td>
-							<td className="px-3 py-2 font-mono text-[12px] text-muted">
+						<tr key={column.name}>
+							<td className="font-mono text-[12.5px]">{column.name}</td>
+							<td className="break-words font-mono text-[12px] text-muted">
 								{column.declared_type || column.live_type || "-"}
 							</td>
-							<td className="px-3 py-2">
-								{column.comment || <span className="text-muted">-</span>}
-							</td>
+							<td>{column.comment || <span className="text-muted">-</span>}</td>
 						</tr>
 					))}
 				</tbody>
@@ -137,27 +142,27 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 					<Tag>Column comparison incomplete</Tag>
 				)}
 			</div>
-			<div className="overflow-x-auto">
-				<table className="w-full border-collapse">
+			<div className="overflow-x-auto rounded-md border border-line">
+				<table className="metadata-table">
 					<thead>
-						<tr className="text-left font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">
-							<th className="border-b border-line px-3 py-2">Column</th>
-							<th className="border-b border-line px-3 py-2">Spec (morax)</th>
-							<th className="border-b border-line px-3 py-2">Live (ClickHouse)</th>
-							<th className="border-b border-line px-3 py-2">Status</th>
+						<tr>
+							<th scope="col">Column</th>
+							<th scope="col">Spec (morax)</th>
+							<th scope="col">Live (ClickHouse)</th>
+							<th scope="col">Status</th>
 						</tr>
 					</thead>
 					<tbody>
 						{entry.columns.map((column) => (
-							<tr key={column.name} className="border-b border-line last:border-0">
-								<td className="px-3 py-2 font-mono text-[12.5px]">{column.name}</td>
-								<td className="break-all px-3 py-2 font-mono text-[12px] text-muted">
+							<tr key={column.name}>
+								<td className="font-mono text-[12.5px]">{column.name}</td>
+								<td className="break-all font-mono text-[12px] text-muted">
 									{column.declared_type || "-"}
 								</td>
-								<td className="break-all px-3 py-2 font-mono text-[12px] text-muted">
+								<td className="break-all font-mono text-[12px] text-muted">
 									{column.live_type ?? "-"}
 								</td>
-								<td className="px-3 py-2">
+								<td>
 									<DriftTag status={column.drift} />
 								</td>
 							</tr>
@@ -197,7 +202,14 @@ function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 									? "Federated (spreadsheet or manual)"
 									: "Recorded system",
 						],
-						["Produced by", entry.producer ?? "No producer mapping supplied"],
+						[
+							"Produced by",
+							entry.producer ? (
+								<JobLink key="job" id={entry.producer} />
+							) : (
+								"No producer mapping supplied"
+							),
+						],
 						[
 							entry.source_path.startsWith("metadata-service:")
 								? "Metadata source"
@@ -266,18 +278,27 @@ export function TableDetail({
 	id,
 	onOpen,
 	initialTab,
+	tab: givenTab,
+	onTab,
+	onClose,
 	focusOnLoad = false,
 }: {
 	id: string;
 	onOpen: (id: string) => void;
+	/** First tab when the component keeps the tab itself. */
 	initialTab?: string | null;
+	/** With `onTab`, the tab is owned by the caller (the catalog keeps it in the address). */
+	tab?: string | null;
+	onTab?: (tab: TabId) => void;
+	/** Shows a Close button on wide screens, where the list stays beside the detail. */
+	onClose?: () => void;
 	/** Move focus to the loaded dataset (or its error) once. Set only for a user selection. */
 	focusOnLoad?: boolean;
 }) {
 	const tabsId = useId();
-	const [tab, setTab] = useState<TabId>(
-		TABS.some(([key]) => key === initialTab) ? (initialTab as TabId) : "overview",
-	);
+	const [ownTab, setOwnTab] = useState<TabId>(() => asTab(initialTab));
+	const tab = onTab ? asTab(givenTab) : ownTab;
+	const setTab = onTab ?? setOwnTab;
 	const query = useQuery({ queryKey: ["table", id], queryFn: () => catalogApi.table(id) });
 
 	// After a selection, keyboard and screen-reader users land on the result, which may be
@@ -294,17 +315,28 @@ export function TableDetail({
 	if (query.isPending) return <LoadingSkeleton label={`Loading ${id}…`} className="p-4" />;
 	if (query.isError) {
 		return (
-			<p
+			<div
 				ref={(node) => {
 					target.current = node;
 				}}
 				role="alert"
 				tabIndex={-1}
-				className="p-4 text-bad"
+				className="rounded-lg border border-line bg-surface p-4"
 			>
-				{accessDeniedMessage(query.error, id) ??
-					`Could not load ${id}: ${query.error.message}`}
-			</p>
+				<p className="break-words text-bad">
+					{accessDeniedMessage(query.error, id) ??
+						`Could not load ${id}: ${query.error.message}`}
+				</p>
+				{isRetryable(query.error) ? (
+					<button
+						type="button"
+						className="mt-2 text-accent underline"
+						onClick={() => void query.refetch()}
+					>
+						Retry
+					</button>
+				) : null}
+			</div>
 		);
 	}
 	const entry = query.data;
@@ -314,21 +346,33 @@ export function TableDetail({
 			className="flex min-w-0 flex-col rounded-lg border border-line bg-surface motion-safe:animate-[fade-in_150ms_ease-out]"
 		>
 			<header className="flex flex-col gap-1.5 border-b border-line px-4 py-3">
-				<h2
-					ref={(node) => {
-						target.current = node;
-					}}
-					id={`${tabsId}-title`}
-					tabIndex={-1}
-					className="break-all font-mono text-lg outline-none focus-visible:ring-2 focus-visible:ring-accent"
-				>
-					{entry.id}
-				</h2>
+				<div className="flex items-start justify-between gap-3">
+					<h2
+						ref={(node) => {
+							target.current = node;
+						}}
+						id={`${tabsId}-title`}
+						tabIndex={-1}
+						className="min-w-0 break-all font-mono text-lg outline-none focus-visible:ring-2 focus-visible:ring-accent"
+					>
+						{entry.id}
+					</h2>
+					{onClose ? (
+						<button
+							type="button"
+							aria-label="Close dataset"
+							title="Close dataset"
+							onClick={onClose}
+							className="grid size-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface2 hover:text-ink max-[1100px]:hidden"
+						>
+							<X size={18} aria-hidden="true" />
+						</button>
+					) : null}
+				</div>
 				<Description text={entry.description || "No description in the spec."} />
-				<AskLilNurdin id={entry.id} />
 				<div className="flex flex-wrap gap-1.5 pt-1">
 					<TierTag tier={entry.tier} />
-					<Tag tone="info">{entry.kind.replace("_", " ")}</Tag>
+					<Tag tone="info">{entry.kind.replaceAll("_", " ")}</Tag>
 					{entry.federated ? <Tag tone="info">federated</Tag> : null}
 					{entry.declared === false ? <UndeclaredTag /> : null}
 					{entry.has_pii ? <Tag tone="warn">PII</Tag> : null}
@@ -338,9 +382,30 @@ export function TableDetail({
 							{tag}
 						</Tag>
 					))}
-					<Tag>{formatCount(entry.live.rows)} rows</Tag>
-					<Tag>{formatBytes(entry.live.bytes)}</Tag>
+					{entry.live.rows !== null ? (
+						<Tag>{formatCount(entry.live.rows)} rows</Tag>
+					) : null}
+					{entry.live.bytes !== null ? <Tag>{formatBytes(entry.live.bytes)}</Tag> : null}
 					{entry.engine ? <Tag>{entry.engine}</Tag> : null}
+				</div>
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+					<AskLilNurdin id={entry.id} />
+					{entry.producer ? (
+						<Link
+							href={`/jobs/${encodeURIComponent(entry.producer)}`}
+							className="text-xs font-semibold text-accent hover:underline"
+						>
+							Producer job
+						</Link>
+					) : null}
+					{entry.source_path.startsWith("resources/") ? (
+						<Link
+							href={`/tables/${encodeURIComponent(entry.id)}`}
+							className="text-xs font-semibold text-accent hover:underline"
+						>
+							Table definition
+						</Link>
+					) : null}
 				</div>
 			</header>
 			<div
@@ -358,7 +423,7 @@ export function TableDetail({
 						aria-controls={`${tabsId}-panel`}
 						tabIndex={tab === tabId ? 0 : -1}
 						onKeyDown={(event) => {
-							const index = TABS.findIndex(([key]) => key === tab);
+							const index = TABS.findIndex(([key]) => key === tabId);
 							const next =
 								event.key === "ArrowRight"
 									? (index + 1) % TABS.length
