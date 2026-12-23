@@ -5,10 +5,13 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { LoadError } from "@/components/ui/load-error";
+import { RecordName } from "@/components/ui/record-name";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { isNotFound } from "@/lib/access-error";
 import { catalogApi } from "@/lib/api";
 import { formatBytes, formatCount } from "@/lib/format";
+import { jobsQuery } from "@/lib/queries";
 import type { CatalogEntry } from "@/lib/types";
 import { JobLink } from "../jobs/job-link";
 import { AskLilNurdin } from "./ask-lil-nurdin";
@@ -92,12 +95,26 @@ function Description({ text }: { text: string }) {
 	);
 }
 
+/**
+ * No producer is declared, but a job carries this dataset's name. That is only a name, so the link
+ * says so and never calls it the producer.
+ */
+function NamesakeJob({ id }: { id: string }) {
+	const { data } = useQuery(jobsQuery(true));
+	if (!data?.some((job) => job.id === id)) return null;
+	return (
+		<Link href={`/jobs/${encodeURIComponent(id)}`} className="link">
+			Job with the same name
+		</Link>
+	);
+}
+
 function ColumnsTab({ entry }: { entry: CatalogEntry }) {
 	if (entry.columns.length === 0) {
 		return <p className="text-muted">This spec does not declare columns.</p>;
 	}
 	return (
-		<div className="overflow-x-auto rounded-md border border-line">
+		<ScrollArea label="Columns" className="rounded-md border border-line">
 			<table className="metadata-table">
 				<thead>
 					<tr>
@@ -118,7 +135,7 @@ function ColumnsTab({ entry }: { entry: CatalogEntry }) {
 					))}
 				</tbody>
 			</table>
-		</div>
+		</ScrollArea>
 	);
 }
 
@@ -143,7 +160,7 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 					<Tag>Column comparison incomplete</Tag>
 				)}
 			</div>
-			<div className="overflow-x-auto rounded-md border border-line">
+			<ScrollArea label="Column comparison" className="rounded-md border border-line">
 				<table className="metadata-table">
 					<thead>
 						<tr>
@@ -168,7 +185,7 @@ function DriftTab({ entry }: { entry: CatalogEntry }) {
 						))}
 					</tbody>
 				</table>
-			</div>
+			</ScrollArea>
 			<p className="text-xs text-muted">
 				The spec is the intent and ClickHouse is the reality. Differences are shown, never
 				fixed automatically. A fix is a change request.
@@ -263,9 +280,13 @@ function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 			</div>
 
 			{entry.query ? (
-				<pre className="overflow-x-auto rounded-md bg-code-bg p-3 font-mono text-xs text-code-ink">
+				<ScrollArea
+					as="pre"
+					label="View query"
+					className="rounded-md bg-code-bg p-3 font-mono text-xs text-code-ink"
+				>
 					{entry.query}
-				</pre>
+				</ScrollArea>
 			) : null}
 		</div>
 	);
@@ -325,7 +346,9 @@ export function TableDetail({
 		return (
 			<div className="card p-4">
 				<div className="flex items-start justify-between gap-3">
-					<p className="min-w-0 break-all text-lg">{id}</p>
+					<p className="min-w-0 wrap-anywhere text-xl">
+						<RecordName id={id} />
+					</p>
 					{close}
 				</div>
 				<LoadingSkeleton label={`Loading ${id}…`} className="mt-3" />
@@ -373,10 +396,11 @@ export function TableDetail({
 							target.current = node;
 						}}
 						id={`${tabsId}-title`}
+						aria-label={entry.id}
 						tabIndex={-1}
-						className="min-w-0 break-all text-lg outline-none focus-visible:ring-2 focus-visible:ring-accent"
+						className="min-w-0 wrap-anywhere text-xl outline-none focus-visible:ring-2 focus-visible:ring-accent"
 					>
-						{entry.id}
+						<RecordName id={entry.id} />
 					</h2>
 					{close}
 				</div>
@@ -405,7 +429,9 @@ export function TableDetail({
 						<Link href={`/jobs/${encodeURIComponent(entry.producer)}`} className="link">
 							Producer job
 						</Link>
-					) : null}
+					) : (
+						<NamesakeJob id={entry.id} />
+					)}
 					{entry.source_path.startsWith("resources/") ? (
 						<Link href={`/tables/${encodeURIComponent(entry.id)}`} className="link">
 							Table definition

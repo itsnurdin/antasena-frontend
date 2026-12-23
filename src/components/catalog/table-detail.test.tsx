@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { ApiError, catalogApi, metadataApi } from "@/lib/api";
+import { ApiError, catalogApi, jobsApi, metadataApi } from "@/lib/api";
 import type { DatasetMetadata } from "@/lib/metadata-types";
 import type { CatalogEntry } from "@/lib/types";
 import metadataFixture from "../../../e2e/fixtures/metadata.json";
@@ -23,6 +23,7 @@ vi.mock("@/lib/api", () => ({
 			related_entities: [],
 		}),
 	},
+	jobsApi: { list: vi.fn().mockResolvedValue([]) },
 	catalogApi: {
 		table: vi.fn(),
 		lineage: vi.fn(),
@@ -277,4 +278,17 @@ it("groups what is not declared on the overview and shows the description once",
 	expect(missing?.textContent).toContain("Classification, Produced by");
 	expect(missing?.textContent).not.toContain("Owner");
 	expect(screen.getAllByText("Description from Morax")).toHaveLength(1);
+});
+
+it("offers the job with the same name only when no producer is declared, and never calls it one", async () => {
+	const jobs = [{ id: baseEntry.id }] as Awaited<ReturnType<typeof jobsApi.list>>;
+	vi.mocked(jobsApi.list).mockResolvedValue(jobs);
+	renderTable(baseEntry);
+	const link = await screen.findByRole("link", { name: "Job with the same name" });
+	expect(link.getAttribute("href")).toBe(`/jobs/${baseEntry.id}`);
+	expect(screen.queryByRole("link", { name: "Producer job" })).toBeNull();
+	cleanup();
+	renderTable({ ...baseEntry, producer: "ops.load" });
+	expect(await screen.findByRole("link", { name: "Producer job" })).toBeTruthy();
+	expect(screen.queryByRole("link", { name: "Job with the same name" })).toBeNull();
 });

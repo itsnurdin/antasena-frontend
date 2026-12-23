@@ -1,12 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { LoadError } from "@/components/ui/load-error";
-import { LoadingSkeleton } from "@/components/ui/skeleton";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { LoadingSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { catalogApi } from "@/lib/api";
-import { LineageGraph } from "./lineage-graph";
+
+// The graph library is a fifth of the catalog's script, and only this tab draws with it.
+const LineageGraph = dynamic(() => import("./lineage-graph").then((m) => m.LineageGraph), {
+	ssr: false,
+	loading: () => <Skeleton className="h-72 w-full" />,
+});
 
 export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
 	const [depth, setDepth] = useState(3);
@@ -32,7 +39,11 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 			return <span>{nodeId}</span>;
 		}
 		if (node.kind === "job") {
-			return <Link href={`/jobs/${encodeURIComponent(nodeId)}`}>{nodeId}</Link>;
+			return (
+				<Link className="link" href={`/jobs/${encodeURIComponent(nodeId)}`}>
+					{nodeId}
+				</Link>
+			);
 		}
 		return (
 			<button type="button" className="link" onClick={() => onOpen(nodeId)}>
@@ -133,7 +144,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 							<LineageGraph key={depth} lineage={lineage} onOpen={onOpen} />
 							<details className="rounded-md border border-line p-2">
 								<summary>Browse upstream and downstream relationships</summary>
-								<div className="overflow-x-auto">
+								<ScrollArea label="Lineage relationships, scrollable">
 									<table
 										className="metadata-table text-sm"
 										aria-label="Lineage relationships"
@@ -175,7 +186,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 											))}
 										</tbody>
 									</table>
-								</div>
+								</ScrollArea>
 							</details>
 						</>
 					) : (

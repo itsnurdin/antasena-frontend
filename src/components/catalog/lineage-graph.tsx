@@ -2,6 +2,7 @@
 
 import {
 	Background,
+	Controls,
 	type Edge,
 	type EdgeProps,
 	EdgeText,
@@ -74,7 +75,7 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 					<button
 						type="button"
 						onClick={() => onOpen(node.id)}
-						className="nopan block w-full truncate text-left text-xs font-semibold hover:underline"
+						className="nopan -my-1 block min-h-8 w-full truncate text-left font-semibold hover:underline"
 						title={node.id}
 						aria-label={`Open ${node.id}, ${position}, ${describe(node)}`}
 					>
@@ -82,7 +83,7 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 					</button>
 				) : (
 					// Not openable: plain text, so it is neither a tab stop nor a dimmed control.
-					<span className="block truncate text-xs font-semibold" title={node.id}>
+					<span className="block truncate font-semibold" title={node.id}>
 						{node.label}
 						<span className="sr-only">, {position}</span>
 					</span>
@@ -126,13 +127,16 @@ export function LineageGraph({
 	lineage,
 	onOpen,
 	className,
-	minFitZoom = 0.6,
+	minFitZoom = 0.8,
 }: {
 	lineage: Lineage;
 	onOpen: (id: string) => void;
 	/** Sizes the canvas. Without it the canvas is as tall as the graph needs, within limits. */
 	className?: string;
-	/** The first view never shrinks below this; a graph too big for it opens on this dataset. */
+	/**
+	 * The first view never shrinks below this, so names can be read; a graph too big for it opens on
+	 * this dataset, to be dragged or zoomed out.
+	 */
 	minFitZoom?: number;
 }) {
 	const flowId = useId();
@@ -178,7 +182,7 @@ export function LineageGraph({
 		// A dataset at one end of the graph is placed off centre, so its neighbours are in view.
 		const shift = upstream && !downstream ? -300 : downstream && !upstream ? 300 : 0;
 		// Half a node box is added, so the box itself is what gets centred.
-		await flow.setCenter(root.position.x + 120 + shift, root.position.y + 25, {
+		await flow.setCenter(root.position.x + 120 + shift, root.position.y + 28, {
 			zoom: minFitZoom,
 		});
 	}
@@ -214,10 +218,15 @@ export function LineageGraph({
 					edgesFocusable={false}
 					elementsSelectable={false}
 					disableKeyboardA11y
+					// The wheel scrolls the page; Ctrl and wheel, a pinch or the buttons zoom.
+					zoomOnScroll={false}
+					preventScrolling={false}
+					minZoom={0.3}
 					proOptions={{ hideAttribution: true }}
 					aria-label="Lineage graph"
 				>
 					<Background gap={20} />
+					<Controls showInteractive={false} fitViewOptions={{ padding: 0.1 }} />
 				</ReactFlow>
 			</div>
 		</Flow>

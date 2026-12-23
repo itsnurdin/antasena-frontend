@@ -12,6 +12,7 @@ import {
 } from "@/components/metadata/metadata-notice";
 import { Relationships } from "@/components/metadata/relationships";
 import { EntityGraph } from "@/components/ontology/entity-graph";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { metadataApi } from "@/lib/api";
 import { drawable } from "@/lib/entity-layout";
@@ -94,9 +95,9 @@ function semanticFacts(data: DatasetMetadata): Fact[] {
 	facts.push([
 		"Freshness",
 		contract?.sla && Object.keys(contract.sla).length ? (
-			<pre key="sla" className="overflow-x-auto font-mono text-xs">
+			<ScrollArea key="sla" as="pre" label="Declared SLA" className="font-mono text-xs">
 				{JSON.stringify(contract.sla, null, 2)}
-			</pre>
+			</ScrollArea>
 		) : (
 			"SLA not declared; freshness has not been measured"
 		),

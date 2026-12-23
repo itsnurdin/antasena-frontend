@@ -146,11 +146,11 @@ it("keeps original catalog columns available when metadata fails", async () => {
 });
 it("sends existing tier, PII, federation and search filters to the API", async () => {
 	view(<CatalogView />);
-	await screen.findByText(tableFixture.id);
+	await screen.findByRole("button", { name: tableFixture.id });
 	expect(screen.getByText("Complete for this source snapshot.")).toBeTruthy();
-	fireEvent.click(screen.getByRole("button", { name: "gold" }));
-	fireEvent.click(screen.getByRole("button", { name: "Has PII" }));
-	fireEvent.click(screen.getByRole("button", { name: "Federated" }));
+	fireEvent.click(screen.getByRole("button", { name: /^gold/ }));
+	fireEvent.click(screen.getByRole("button", { name: /^Has PII/ }));
+	fireEvent.click(screen.getByRole("button", { name: /^Federated/ }));
 	fireEvent.change(screen.getByLabelText("Search the catalog"), {
 		target: { value: "incident" },
 	});
@@ -197,8 +197,8 @@ it.each([false, true])(
 		view(<CatalogView />);
 		expect(await screen.findByText(/Partial catalog/)).toBeTruthy();
 		expect(screen.queryByText("No table matches these filters.")).toBeNull();
-		expect(screen.queryByText("0 table(s)")).toBeNull();
-		if (hasRows) expect(screen.getByText(tableFixture.id)).toBeTruthy();
+		expect(screen.queryByText(/^0 datasets/)).toBeNull();
+		if (hasRows) expect(screen.getByRole("button", { name: tableFixture.id })).toBeTruthy();
 	},
 );
 
@@ -209,14 +209,14 @@ it("withdraws stale rows on a timed-out refresh and recovers without a false zer
 			<CatalogView />
 		</QueryClientProvider>,
 	);
-	await screen.findByText(tableFixture.id);
+	await screen.findByRole("button", { name: tableFixture.id });
 	vi.mocked(catalogApi.inventory).mockRejectedValueOnce(new ApiError(504, "fixture timeout"));
 	void client.invalidateQueries({ queryKey: ["catalog-inventory"] });
 	expect(await screen.findByText(/previous results were hidden/i)).toBeTruthy();
-	expect(screen.queryByText(tableFixture.id)).toBeNull();
-	expect(screen.queryByText("0 table(s)")).toBeNull();
+	expect(screen.queryByRole("button", { name: tableFixture.id })).toBeNull();
+	expect(screen.queryByText(/^0 datasets/)).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-	expect(await screen.findByText(tableFixture.id)).toBeTruthy();
+	expect(await screen.findByRole("button", { name: tableFixture.id })).toBeTruthy();
 });
 
 describe("catalog filters in the URL", () => {
@@ -255,7 +255,7 @@ describe("catalog filters in the URL", () => {
 		expect((screen.getByLabelText("Search the catalog") as HTMLInputElement).value).toBe(
 			"ledger",
 		);
-		expect(screen.getByRole("button", { name: "gold" }).getAttribute("aria-pressed")).toBe(
+		expect(screen.getByRole("button", { name: /^gold/ }).getAttribute("aria-pressed")).toBe(
 			"true",
 		);
 		expect(screen.getByLabelText<HTMLInputElement>("Include examples").checked).toBe(false);
@@ -311,8 +311,8 @@ describe("catalog filters in the URL", () => {
 		view(<CatalogView />);
 		await screen.findByRole("button", { name: tableFixture.id });
 		act(() => {
-			screen.getByRole("button", { name: "bronze" }).click();
-			screen.getByRole("button", { name: "Has PII" }).click();
+			screen.getByRole("button", { name: /^bronze/ }).click();
+			screen.getByRole("button", { name: /^Has PII/ }).click();
 		});
 		expect(window.location.search).toBe("?tier=bronze&pii=true");
 	});
@@ -398,12 +398,16 @@ describe("catalog filters in the URL", () => {
 		});
 		const first = view(<CatalogView />);
 		expect(
-			await screen.findByText("Namespace and kind options list the available results only."),
+			await screen.findByText(
+				"Namespace, database and kind options list the available results only.",
+			),
 		).toBeTruthy();
 		first.unmount();
 		vi.mocked(catalogApi.inventory).mockRejectedValue(new Error("unreachable"));
 		view(<CatalogView />);
-		expect(await screen.findByText(/Namespace and kind options are unavailable/)).toBeTruthy();
+		expect(
+			await screen.findByText(/Namespace, database and kind options are unavailable/),
+		).toBeTruthy();
 	});
 });
 
@@ -487,7 +491,7 @@ it("says 'no access' on a 403 and offers no retry", async () => {
 it("puts the complete-coverage notice in the list footer and a partial warning above it", async () => {
 	view(<CatalogView />);
 	const complete = await screen.findByText("Complete for this source snapshot.");
-	expect(complete.closest("footer")?.textContent).toContain("1 table(s)");
+	expect(complete.closest("footer")?.textContent).toContain("1 dataset");
 	cleanup();
 
 	vi.mocked(catalogApi.inventory).mockResolvedValue({
@@ -500,6 +504,40 @@ it("puts the complete-coverage notice in the list footer and a partial warning a
 	expect(partial.closest("footer")).toBeNull();
 	const table = screen.getByRole("table", { name: "Catalog tables" });
 	expect(partial.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("filters by database in the address, without sending it to the API", async () => {
+	const other = { ...tableFixture, id: "a_gold.ledger", database: "a_gold", tier: "gold" };
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [tableFixture, other],
+		coverage: "complete",
+		source: "metadata_service",
+	});
+	navigation.params = new URLSearchParams("database=a_gold");
+	view(<CatalogView />);
+	expect(await screen.findByRole("button", { name: other.id })).toBeTruthy();
+	expect(screen.queryByRole("button", { name: tableFixture.id })).toBeNull();
+	expect(screen.getByText(/^1 dataset/)).toBeTruthy();
+	expect(catalogApi.inventory).not.toHaveBeenCalledWith(
+		expect.objectContaining({ database: expect.anything() }),
+	);
+	fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+	expect(await screen.findByRole("button", { name: tableFixture.id })).toBeTruthy();
+});
+
+it("counts the whole catalog in the filters, and only when it is complete", async () => {
+	view(<CatalogView />);
+	expect(await screen.findByRole("button", { name: /^All tiers\s*1$/ })).toBeTruthy();
+	expect(screen.getByRole("button", { name: /^gold\s*0$/ })).toBeTruthy();
+	cleanup();
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [tableFixture],
+		coverage: "partial",
+		source: "metadata_service",
+	});
+	view(<CatalogView />);
+	await screen.findByRole("button", { name: tableFixture.id });
+	expect(screen.getByRole("button", { name: "All tiers" })).toBeTruthy();
 });
 
 describe("list layout, sorting and tabs in the URL", () => {
@@ -560,11 +598,11 @@ describe("list layout, sorting and tabs in the URL", () => {
 
 	it("marks the old rows as updating and never counts them as the new result", async () => {
 		view(<CatalogView />);
-		await screen.findByText("2 table(s)");
+		await screen.findByText(/^2 datasets/);
 		vi.mocked(catalogApi.inventory).mockReturnValue(new Promise(() => {}));
-		fireEvent.click(screen.getByRole("button", { name: "gold" }));
+		fireEvent.click(screen.getByRole("button", { name: /^gold/ }));
 		expect(await screen.findByText("Updating…")).toBeTruthy();
-		expect(screen.queryByText("2 table(s)")).toBeNull();
+		expect(screen.queryByText(/^2 datasets/)).toBeNull();
 		expect(document.querySelector("[aria-busy=true]")).toBeTruthy();
 	});
 });

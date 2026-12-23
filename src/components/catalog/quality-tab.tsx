@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChecksTable } from "@/components/governance/checks-table";
 import { Unavailable } from "@/components/metadata/metadata-notice";
 import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { ApiError, specsApi } from "@/lib/api";
 import type { DatasetMetadata } from "@/lib/metadata-types";
@@ -145,18 +146,22 @@ function DurinContract({ contract }: { contract: ContractInfo }) {
 			)}
 			<h4 className="mt-3">Declared SLA</h4>
 			{Object.keys(contract.sla).length ? (
-				<pre className="overflow-x-auto text-xs">
+				<ScrollArea as="pre" label="Declared SLA" className="text-xs">
 					{JSON.stringify(contract.sla, null, 2)}
-				</pre>
+				</ScrollArea>
 			) : (
 				<p>None declared</p>
 			)}
 			{hasQuality ? (
 				<>
 					<h4 className="mt-3">Quality configuration (as supplied)</h4>
-					<pre className="overflow-x-auto rounded-md bg-code-bg p-3 text-xs text-code-ink">
+					<ScrollArea
+						as="pre"
+						label="Quality configuration"
+						className="rounded-md bg-code-bg p-3 text-xs text-code-ink"
+					>
 						{JSON.stringify(contract.quality, null, 2)}
-					</pre>
+					</ScrollArea>
 				</>
 			) : null}
 		</section>

@@ -47,5 +47,11 @@ it("renders nodes and edges without their own tab stops or delete instructions",
 	const stops = [...container.querySelectorAll<HTMLElement>("button, a[href], [tabindex='0']")];
 	expect(
 		stops.map((element) => element.getAttribute("aria-label") ?? element.textContent),
-	).toEqual(["Open ops.raw, upstream, 1 level, table · -", "Pause motion"]);
+	).toEqual([
+		"Open ops.raw, upstream, 1 level, table · -",
+		"Zoom In",
+		"Zoom Out",
+		"Fit View",
+		"Pause motion",
+	]);
 });

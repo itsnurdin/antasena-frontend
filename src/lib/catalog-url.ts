@@ -7,6 +7,7 @@ export const CATALOG_TIERS = ["bronze", "silver", "gold"] as const;
 export const CATALOG_FILTER_KEYS = [
 	"q",
 	"namespace",
+	"database",
 	"kind",
 	"tier",
 	"pii",

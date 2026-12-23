@@ -7,6 +7,7 @@ import { LineageGraph, lineagePosition } from "./lineage-graph";
 const flow = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 vi.mock("@xyflow/react", () => ({
 	Background: () => null,
+	Controls: () => null,
 	Handle: () => null,
 	Position: { Left: "left", Right: "right" },
 	ReactFlow: (props: {

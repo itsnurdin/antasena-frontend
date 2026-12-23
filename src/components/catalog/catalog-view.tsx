@@ -12,7 +12,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Breakable } from "@/components/ui/breakable";
+import { RecordName } from "@/components/ui/record-name";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
 	CATALOG_TIERS,
@@ -32,20 +32,24 @@ import { ExamplesToggle, FilterSelect, SearchBox } from "../ui/filters";
 import { LoadError } from "../ui/load-error";
 import { PageTitle } from "../ui/page-title";
 import { Tag, TierDot, TierTag, UndeclaredTag } from "./badges";
-import { CatalogSummary } from "./catalog-summary";
 import { InventoryNotice } from "./inventory-notice";
 import { TableDetail } from "./table-detail";
 
-/** A 32px filter button. `shape` sets its corners: alone, or a part of the tier control. */
+/**
+ * A filter button. `shape` sets its corners: alone, or a part of the tier control. `count` is how
+ * many datasets it stands for in the whole catalog, whatever else is filtered.
+ */
 function Chip({
 	pressed,
 	onClick,
 	shape = "",
+	count,
 	children,
 }: {
 	pressed: boolean;
 	onClick: () => void;
 	shape?: string;
+	count?: number;
 	children: React.ReactNode;
 }) {
 	return (
@@ -56,6 +60,9 @@ function Chip({
 			className={`chip focus-visible:relative focus-visible:z-10 max-[1100px]:h-11 ${shape}`}
 		>
 			{children}
+			{count === undefined ? null : (
+				<span className="font-normal tabular-nums text-muted">{count}</span>
+			)}
 		</button>
 	);
 }
@@ -72,6 +79,7 @@ function kindLabel(kind: string): string {
 
 const SORT_COLUMNS: SortColumns<CatalogRow> = {
 	id: (row) => row.id,
+	tier: (row) => row.tier,
 	owner: (row) => row.owner,
 	columns: (row) => row.column_count,
 	rows: (row) => row.rows,
@@ -149,12 +157,17 @@ export function CatalogView() {
 	const inventory = list.isError ? undefined : list.data;
 	const updating = list.isPlaceholderData;
 	const sort = parseSort(params.get("sort") ?? "", SORT_COLUMNS);
-	const items = sortRows(inventory?.items ?? [], sort, SORT_COLUMNS);
+	// The API has no database filter, so this one is applied to its answer.
+	const database = params.get("database")?.trim() || undefined;
+	const matches = (inventory?.items ?? []).filter(
+		(item) => !database || item.database === database,
+	);
+	const items = sortRows(matches, sort, SORT_COLUMNS);
 	const setSort = (value: string) => update({ sort: value || undefined });
 	// With nothing open the list has the whole page, and room for more columns.
 	const wide = !selected;
 	const hasRowCounts = items.some((item) => item.rows !== null && item.rows !== undefined);
-	const columnCount = 2 + (wide ? 2 : 0) + (hasRowCounts ? 1 : 0);
+	const columnCount = wide ? 5 + (hasRowCounts ? 1 : 0) : 1;
 
 	// Options come from the unfiltered inventory (same cache entry as the default view).
 	const facetFilters = { includeExample: filters.includeExample };
@@ -164,6 +177,19 @@ export function CatalogView() {
 		facetItems.map((item) => item.namespace),
 		filters.namespace,
 	);
+	const databases = uniqueSorted(
+		facetItems
+			.filter((item) => !filters.namespace || item.namespace === filters.namespace)
+			.map((item) => item.database),
+		database,
+	);
+	// Only a complete inventory can say how many there are.
+	const total = (test: (item: CatalogRow) => boolean | null) =>
+		facets.data?.coverage === "complete" ? facetItems.filter(test).length : undefined;
+	const undeclared = total((item) => item.declared === false);
+	/** The narrow list has no room for counts in its filters. */
+	const chipCount = (test: (item: CatalogRow) => boolean | null) =>
+		wide ? total(test) : undefined;
 	const kinds = uniqueSorted(
 		facetItems.map((item) => item.kind),
 		filters.kind,
@@ -239,17 +265,23 @@ export function CatalogView() {
 		setText("");
 		update(CLEAR_FILTERS);
 	};
+	const examplesToggle = (
+		<ExamplesToggle
+			checked={filters.includeExample === true}
+			onChange={(checked) => {
+				setShowExamples(checked);
+				update({ examples: checked ? "true" : undefined });
+			}}
+		/>
+	);
 	const behindDetail = selected ? "max-[1100px]:hidden" : "";
 
 	return (
 		<>
 			<div className={`flex flex-col gap-4 ${behindDetail}`}>
-				<PageTitle eyebrow="CATALOG" title="Data catalog">
+				<PageTitle title="Data catalog">
 					<p>Tables and views in the configured catalog. Open one to see its details.</p>
 				</PageTitle>
-				{facets.data?.coverage === "complete" && facetItems.length > 0 && (
-					<CatalogSummary items={facetItems} />
-				)}
 			</div>
 			<div
 				className={`grid min-w-0 items-start gap-5 max-[1100px]:grid-cols-1 ${wide ? "grid-cols-1" : "grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"}`}
@@ -271,8 +303,8 @@ export function CatalogView() {
 						<div
 							className={
 								wide
-									? "flex flex-wrap gap-3"
-									: "grid grid-cols-[3fr_2fr] gap-2 [&>select]:min-w-0"
+									? "flex flex-wrap gap-2"
+									: "grid grid-cols-2 gap-2 [&>select]:min-w-0"
 							}
 						>
 							<FilterSelect
@@ -280,7 +312,17 @@ export function CatalogView() {
 								all="All namespaces"
 								value={filters.namespace ?? ""}
 								options={namespaces}
-								onChange={(value) => update({ namespace: value })}
+								// A database belongs to one namespace, so an older choice could match nothing.
+								onChange={(value) =>
+									update({ namespace: value, database: undefined })
+								}
+							/>
+							<FilterSelect
+								label="Database"
+								all="All databases"
+								value={database ?? ""}
+								options={databases}
+								onChange={(value) => update({ database: value })}
 							/>
 							<FilterSelect
 								label="Kind"
@@ -292,15 +334,17 @@ export function CatalogView() {
 								}))}
 								onChange={(value) => update({ kind: value })}
 							/>
+							{wide ? null : examplesToggle}
 						</div>
 						{facets.isError ? (
 							<p className="text-xs text-muted">
-								Namespace and kind options are unavailable. Current filters still
-								apply.
+								Namespace, database and kind options are unavailable. Current
+								filters still apply.
 							</p>
 						) : facets.data?.coverage === "partial" ? (
 							<p className="text-xs text-muted">
-								Namespace and kind options list the available results only.
+								Namespace, database and kind options list the available results
+								only.
 							</p>
 						) : null}
 						<div className="flex flex-wrap items-center gap-1.5">
@@ -309,6 +353,7 @@ export function CatalogView() {
 									pressed={filters.tier === undefined}
 									onClick={() => update({ tier: undefined })}
 									shape="rounded-r-none"
+									count={chipCount(() => true)}
 								>
 									All tiers
 								</Chip>
@@ -317,6 +362,7 @@ export function CatalogView() {
 										key={name}
 										pressed={filters.tier === name}
 										onClick={() => update({ tier: name })}
+										count={chipCount((item) => item.tier === name)}
 										shape={
 											index === CATALOG_TIERS.length - 1
 												? "-ml-px rounded-l-none"
@@ -331,6 +377,7 @@ export function CatalogView() {
 							<Chip
 								pressed={Boolean(filters.pii)}
 								onClick={() => update({ pii: filters.pii ? undefined : "true" })}
+								count={chipCount((item) => item.has_pii)}
 							>
 								Has PII
 							</Chip>
@@ -339,19 +386,12 @@ export function CatalogView() {
 								onClick={() =>
 									update({ federated: filters.federated ? undefined : "true" })
 								}
+								count={chipCount((item) => item.federated)}
 							>
 								Federated
 							</Chip>
-							<div className="px-1">
-								<ExamplesToggle
-									checked={filters.includeExample === true}
-									onChange={(checked) => {
-										setShowExamples(checked);
-										update({ examples: checked ? "true" : undefined });
-									}}
-								/>
-							</div>
-							{hasActiveFilters(filters) && (
+							{wide ? <div className="px-1">{examplesToggle}</div> : null}
+							{(hasActiveFilters(filters) || database) && (
 								<button type="button" className="link" onClick={clearFilters}>
 									Clear filters
 								</button>
@@ -395,10 +435,25 @@ export function CatalogView() {
 										<SortableTh column="id" sort={sort} onSort={setSort}>
 											Dataset
 										</SortableTh>
-										{wide && <th scope="col">Description</th>}
-										<SortableTh column="owner" sort={sort} onSort={setSort}>
-											Owner
-										</SortableTh>
+										{wide && (
+											<>
+												<SortableTh
+													column="tier"
+													sort={sort}
+													onSort={setSort}
+												>
+													Tier
+												</SortableTh>
+												<th scope="col">Description</th>
+												<SortableTh
+													column="owner"
+													sort={sort}
+													onSort={setSort}
+												>
+													Owner
+												</SortableTh>
+											</>
+										)}
 										{wide && (
 											<SortableTh
 												column="columns"
@@ -409,7 +464,7 @@ export function CatalogView() {
 												Columns
 											</SortableTh>
 										)}
-										{hasRowCounts && (
+										{wide && hasRowCounts && (
 											<SortableTh
 												column="rows"
 												sort={sort}
@@ -422,7 +477,7 @@ export function CatalogView() {
 									</tr>
 								</thead>
 								<tbody>
-									{inventory.items.length === 0 && (
+									{items.length === 0 && (
 										<tr>
 											<td colSpan={columnCount} className="text-muted">
 												{inventory.coverage === "partial"
@@ -436,7 +491,8 @@ export function CatalogView() {
 											key={item.id}
 											className={item.id === selected ? "bg-accent-soft" : ""}
 										>
-											<td>
+											{/* Wide enough for all but the longest names on one line. */}
+											<td className={wide ? "min-w-96" : undefined}>
 												<button
 													type="button"
 													aria-label={item.id}
@@ -445,13 +501,13 @@ export function CatalogView() {
 													aria-current={
 														item.id === selected ? "true" : undefined
 													}
-													className="link text-left font-medium break-words"
+													className="record break-words"
 												>
-													<Breakable text={item.id} />
+													<RecordName id={item.id} />
 												</button>
-												<div className="mt-1.5 flex flex-wrap gap-1">
-													<TierTag tier={item.tier} />
-													<Tag>{kindLabel(item.kind)}</Tag>
+												<div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+													{wide ? null : <TierTag tier={item.tier} />}
+													<span>{kindLabel(item.kind)}</span>
 													{item.federated && (
 														<Tag tone="info">federated</Tag>
 													)}
@@ -460,6 +516,15 @@ export function CatalogView() {
 													{item.example && <Tag>example</Tag>}
 												</div>
 											</td>
+											{wide && (
+												<td>
+													{item.tier ? (
+														<TierTag tier={item.tier} />
+													) : (
+														<span className="text-muted">—</span>
+													)}
+												</td>
+											)}
 											{wide && (
 												<td className="max-w-xl text-muted">
 													<span
@@ -470,15 +535,17 @@ export function CatalogView() {
 													</span>
 												</td>
 											)}
-											<td className="text-muted">
-												{item.owner || "Not declared"}
-											</td>
+											{wide && (
+												<td className="whitespace-nowrap text-muted">
+													{item.owner || "Not declared"}
+												</td>
+											)}
 											{wide && (
 												<td className="text-right tabular-nums text-muted">
 													{item.column_count || "—"}
 												</td>
 											)}
-											{hasRowCounts && (
+											{wide && hasRowCounts && (
 												<td className="whitespace-nowrap text-right text-muted">
 													{formatCount(item.rows)}
 												</td>
@@ -489,13 +556,13 @@ export function CatalogView() {
 							</table>
 						</ListBox>
 					) : null}
-					{inventory &&
-					(inventory.coverage === "complete" || inventory.items.length > 0) ? (
+					{inventory && (inventory.coverage === "complete" || items.length > 0) ? (
 						<footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted">
 							<span>
 								{updating
 									? "Updating…"
-									: `${inventory.items.length} ${inventory.coverage === "partial" ? "available match(es)" : "table(s)"}`}
+									: `${items.length} ${inventory.coverage === "partial" ? "available match(es)" : items.length === 1 ? "dataset" : "datasets"}`}
+								{undeclared ? ` · ${undeclared} not declared in Morax` : ""}
 							</span>
 							{inventory.coverage === "complete" && (
 								<InventoryNotice

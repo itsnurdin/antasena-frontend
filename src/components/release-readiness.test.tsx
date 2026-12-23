@@ -27,6 +27,7 @@ vi.mock("./jobs/job-runs", () => ({
 }));
 vi.mock("@xyflow/react", () => ({
 	Background: () => null,
+	Controls: () => null,
 	Handle: () => null,
 	Position: { Left: "left", Right: "right" },
 	ReactFlow: ({
