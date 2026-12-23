@@ -13,7 +13,10 @@ test.beforeEach(async ({ page, baseURL }) => {
 		const path = new URL(request.url()).pathname;
 		if (request.method() !== "GET") return route.fulfill({ status: 405 });
 		if (path === "/api/v1/me") return route.fulfill({ json: me });
-		if (path === "/api/v1/catalog/tables") return route.fulfill({ json: [] });
+		if (path === "/api/v1/catalog/inventory")
+			return route.fulfill({
+				json: { items: [], coverage: "complete", source: "metadata_service" },
+			});
 		if (path === "/api/v1/metadata/ontology") return route.fulfill({ json: ontology });
 		if (path === "/api/v1/workflows/job-schemas") return route.fulfill({ json: jobSchemas });
 		if (path === "/api/v1/workflows/requests") return route.fulfill({ json: records });
