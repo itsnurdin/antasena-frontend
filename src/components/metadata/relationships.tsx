@@ -7,7 +7,7 @@ export function DatasetLink({ id }: { id: string | null }) {
 	return id ? (
 		<Link
 			aria-label={id}
-			className="wrap-break-word font-mono text-[12px] text-accent underline decoration-line underline-offset-4 hover:decoration-hl"
+			className="link wrap-break-word font-mono text-[12px]"
 			href={datasetHref(id)}
 		>
 			<Breakable text={id} />

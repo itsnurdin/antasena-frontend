@@ -58,7 +58,7 @@ function OutputTable({ id }: { id: string }) {
 		<Link
 			href={`/catalog?table=${encodeURIComponent(id)}`}
 			aria-label={id}
-			className="font-mono text-xs text-accent hover:underline"
+			className="link font-mono text-xs"
 		>
 			<Breakable text={id} />
 		</Link>

@@ -635,7 +635,7 @@ export function ReviewsPage() {
 									<button
 										type="button"
 										aria-expanded={r.id === selected}
-										className="text-left font-semibold text-accent hover:underline"
+										className="link text-left font-semibold"
 										onClick={() => setSelected(r.id)}
 									>
 										{r.body.title}

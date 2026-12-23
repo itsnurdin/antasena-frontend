@@ -158,7 +158,7 @@ export function JobsView() {
 									<Link
 										href={`/jobs/${encodeURIComponent(job.id)}`}
 										aria-label={job.id}
-										className="font-mono font-medium text-[13px] text-accent break-words hover:underline"
+										className="link font-mono font-medium text-[13px] break-words"
 									>
 										<Breakable text={job.id} />
 									</Link>

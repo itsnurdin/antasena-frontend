@@ -145,7 +145,7 @@ export function DefinitionsView() {
 									<Link
 										href={`/tables/${encodeURIComponent(row.id)}`}
 										aria-label={row.id}
-										className="font-mono text-[13px] font-medium text-accent break-words hover:underline"
+										className="link font-mono text-[13px] font-medium break-words"
 									>
 										<Breakable text={row.id} />
 									</Link>

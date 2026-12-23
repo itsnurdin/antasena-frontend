@@ -14,6 +14,7 @@ import { Relationships } from "@/components/metadata/relationships";
 import { EntityGraph } from "@/components/ontology/entity-graph";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { metadataApi } from "@/lib/api";
+import { drawable } from "@/lib/entity-layout";
 import { type DatasetMetadata, entityHref, productHref } from "@/lib/metadata-types";
 import type { CatalogEntry } from "@/lib/types";
 import { QualityTab } from "./quality-tab";
@@ -234,33 +235,38 @@ export function CatalogMetadataTab({
 			/>
 		);
 	const data = query.data;
+	const related = [...data.entities, ...(data.related_entities ?? [])];
 	if (tab === "erd")
 		return (
 			<div className="space-y-4">
 				<MetadataNotice data={data} />
 				{data.entities.length ? (
 					<>
-						<div className="flex flex-wrap gap-2">
+						<ul className="space-y-2">
 							{data.entities.map((e) => (
-								<Link
-									href={entityHref(e)}
-									key={e.id}
-									className="text-accent underline"
-								>
-									{e.name} · view domain ontology
-								</Link>
+								<li key={e.id}>
+									{e.canonical_table === data.table_id
+										? "This is the table to use for "
+										: "This table is another form of "}
+									<Link href={entityHref(e)} className="link font-semibold">
+										{e.name}
+									</Link>
+									{e.grain ? (
+										<p className="text-xs text-muted">{e.grain}</p>
+									) : null}
+								</li>
 							))}
-						</div>
-						<EntityGraph
-							entities={[...data.entities, ...(data.related_entities ?? [])]}
-							relationships={data.relationships}
-							onSelect={(entityId) => {
-								const e = [...data.entities, ...(data.related_entities ?? [])].find(
-									(x) => x.id === entityId,
-								);
-								if (e) router.push(entityHref(e));
-							}}
-						/>
+						</ul>
+						{drawable(related, data.relationships).length ? (
+							<EntityGraph
+								entities={related}
+								relationships={data.relationships}
+								onSelect={(entityId) => {
+									const e = related.find((x) => x.id === entityId);
+									if (e) router.push(entityHref(e));
+								}}
+							/>
+						) : null}
 					</>
 				) : (
 					<Unavailable

@@ -1,8 +1,14 @@
 "use client";
 
 import { useId } from "react";
+import { drawable, layoutEntities, NODE_HEIGHT, NODE_WIDTH } from "@/lib/entity-layout";
 import type { OntologyEntity, OntologyRelationship } from "@/lib/metadata-types";
 
+function shorten(text: string): string {
+	return text.length > 22 ? `${text.slice(0, 21)}…` : text;
+}
+
+/** How entities connect. Worth showing only when `drawable` finds something to draw. */
 export function EntityGraph({
 	entities,
 	relationships,
@@ -17,25 +23,33 @@ export function EntityGraph({
 	const marker = useId();
 	if (!entities.length)
 		return <p className="p-5 text-muted">No entity mappings have been declared.</p>;
-	const positions = new Map(
-		entities.map((e, i) => [
-			e.id,
-			// A lone entity is centred in the 790 wide view box; the card is 300 wide.
+	const { positions, width, height } = layoutEntities(entities, relationships);
+	const pairs = new Map<string, number>();
+	const edges = drawable(entities, relationships).flatMap((r) => {
+		const a = positions.get(r.source_entity ?? "");
+		const b = positions.get(r.target_entity ?? "");
+		// An entity related to itself has no line to draw; the list below still names it.
+		if (!a || !b || a === b) return [];
+		const forward = a.x < b.x;
+		const sx = a.x + (forward ? NODE_WIDTH : 0);
+		const tx = b.x + (forward ? 0 : NODE_WIDTH);
+		// Several relationships between the same two entities run side by side.
+		const pair = `${r.source_entity}>${r.target_entity}`;
+		const nth = pairs.get(pair) ?? 0;
+		pairs.set(pair, nth + 1);
+		const shift = nth * 18 + (forward ? 0 : 24);
+		const sy = a.y + NODE_HEIGHT / 2 + shift;
+		const ty = b.y + NODE_HEIGHT / 2 + shift;
+		const bend = forward ? 70 : -70;
+		return [
 			{
-				x: entities.length === 1 ? 245 : 24 + (i % 2) * 430,
-				y: 24 + Math.floor(i / 2) * 142,
+				r,
+				path: `M ${sx} ${sy} C ${sx + bend} ${sy}, ${tx - bend} ${ty}, ${tx} ${ty}`,
+				x: (sx + tx) / 2,
+				y: (sy + ty) / 2 - 6,
 			},
-		]),
-	);
-	const height = Math.max(160, Math.ceil(entities.length / 2) * 142 + 20);
-	const resolved = relationships.filter(
-		(r) =>
-			r.state === "declared" &&
-			r.source_entity &&
-			r.target_entity &&
-			positions.has(r.source_entity) &&
-			positions.has(r.target_entity),
-	);
+		];
+	});
 	return (
 		<section
 			aria-label="Scrollable ontology diagram"
@@ -45,8 +59,10 @@ export function EntityGraph({
 		>
 			<svg
 				aria-label="Entity relationship graph"
-				viewBox={`0 0 790 ${height}`}
-				className="mx-auto min-w-[680px] max-w-[790px] w-full"
+				width={width}
+				height={height}
+				viewBox={`0 0 ${width} ${height}`}
+				className="mx-auto block"
 			>
 				<title>Declared ontology entities and validated relationships</title>
 				<defs>
@@ -58,69 +74,63 @@ export function EntityGraph({
 						refY="3"
 						orient="auto"
 					>
-						<path d="M0,0 L0,6 L7,3 z" fill="var(--hl)" />
+						<path d="M0,0 L0,6 L7,3 z" fill="var(--muted)" />
 					</marker>
 				</defs>
-				{resolved.map((r) => {
-					const a = positions.get(r.source_entity ?? "");
-					const b = positions.get(r.target_entity ?? "");
-					if (!a || !b) return null;
-					const forward = a.x < b.x;
-					const sx = a.x + (forward ? 300 : 0),
-						tx = b.x + (forward ? 0 : 300);
-					const y = a.y + 43,
-						ty = b.y + 43;
-					return (
-						<g key={r.id}>
-							<path
-								d={`M ${sx} ${y} C ${(sx + tx) / 2} ${y}, ${(sx + tx) / 2} ${ty}, ${tx} ${ty}`}
-								fill="none"
-								stroke="var(--hl)"
-								strokeWidth="1.5"
-								markerEnd={`url(#${marker})`}
-							/>
-							<text
-								x={(sx + tx) / 2}
-								y={(y + ty) / 2 - 10}
-								textAnchor="middle"
-								fill="var(--muted)"
-								fontSize="10"
-							>
-								{r.name}
-							</text>
-						</g>
-					);
-				})}
+				{edges.map(({ r, path }) => (
+					<path
+						key={r.id}
+						d={path}
+						fill="none"
+						stroke="var(--muted)"
+						strokeWidth="1.5"
+						markerEnd={`url(#${marker})`}
+					/>
+				))}
 				{entities.map((e) => {
 					const p = positions.get(e.id);
 					if (!p) return null;
 					return (
-						<foreignObject key={e.id} x={p.x} y={p.y} width="300" height="104">
+						<foreignObject
+							key={e.id}
+							x={p.x}
+							y={p.y}
+							width={NODE_WIDTH}
+							height={NODE_HEIGHT}
+						>
 							<button
 								type="button"
 								onClick={() => onSelect(e.id)}
 								aria-pressed={selected === e.id}
 								aria-label={`Select entity ${e.name}`}
-								className={`flex h-[100px] w-full flex-col gap-1 rounded-md border px-3 py-2.5 text-left hover:border-hl ${selected === e.id ? "border-hl bg-accent-soft" : "border-line bg-surface"}`}
+								className={`flex h-full w-full flex-col justify-center gap-0.5 rounded-md border px-3 text-left hover:border-accent ${selected === e.id ? "border-accent bg-accent-soft" : "border-line bg-surface"}`}
 							>
-								<span className="text-xs font-mono uppercase tracking-widest text-muted">
-									{e.domain} · {e.kind ?? "kind not declared"}
-								</span>
-								<b className="text-[15px]">{e.name}</b>
-								<span className="w-full font-mono text-xs leading-tight text-muted">
-									{e.canonical_table
-										? `key: ${e.key.join(", ") || "unresolved"}`
-										: "Canonical table not declared"}
+								<b className="w-full truncate text-[15px]">{e.name}</b>
+								<span className="w-full truncate text-xs text-muted">
+									{e.kind ? `${e.kind} · ${e.domain}` : e.domain}
 								</span>
 							</button>
 						</foreignObject>
 					);
 				})}
+				{edges.map(({ r, x, y }) => (
+					<text
+						key={r.id}
+						x={x}
+						y={y}
+						textAnchor="middle"
+						fill="var(--ink)"
+						stroke="var(--surface2)"
+						strokeWidth="5"
+						paintOrder="stroke"
+						fontSize="11"
+						fontFamily="var(--font-mono)"
+					>
+						<title>{r.name}</title>
+						{shorten(r.name)}
+					</text>
+				))}
 			</svg>
-			<p className="border-t border-line px-3 py-2 text-xs text-muted">
-				Only declared, validated relationships are drawn. Unresolved relationships remain
-				listed below. Keys and cardinality describe intent, not measured data guarantees.
-			</p>
 		</section>
 	);
 }

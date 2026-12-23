@@ -152,6 +152,13 @@ body {
 }
 
 /* Long tables scroll inside the viewport, so the header and the sideways scrollbar stay in view. */
+/* A link inside a table or a list of facts. The accent is close to the ink in light mode, so the
+   underline is what says "link". */
+@layer components {
+  .link { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: 3px; }
+  .link:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+}
+
 .data-scroll { max-height: calc(100dvh - 8rem); overflow: auto; }
 .data-scroll thead th { position: sticky; top: 0; z-index: 1; }
 

@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
+import { useListPlace } from "@/lib/list-place";
 import { nextSort, type SortState } from "@/lib/sort";
 
 /** The one list table: same header, row height and hover everywhere, scrolling inside the window. */
@@ -12,8 +13,11 @@ export function DataTable({
 	children: ReactNode;
 	className?: string;
 }) {
+	const box = useRef<HTMLDivElement>(null);
+	useListPlace(box, label);
 	return (
 		<div
+			ref={box}
 			className={`data-scroll rounded-lg border border-line bg-surface shadow-sm ${className}`}
 		>
 			<table aria-label={label} className="metadata-table">

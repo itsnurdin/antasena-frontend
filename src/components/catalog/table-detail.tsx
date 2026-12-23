@@ -410,7 +410,7 @@ export function TableDetail({
 					{entry.producer ? (
 						<Link
 							href={`/jobs/${encodeURIComponent(entry.producer)}`}
-							className="text-xs font-semibold text-accent hover:underline"
+							className="link text-xs font-semibold"
 						>
 							Producer job
 						</Link>
@@ -418,7 +418,7 @@ export function TableDetail({
 					{entry.source_path.startsWith("resources/") ? (
 						<Link
 							href={`/tables/${encodeURIComponent(entry.id)}`}
-							className="text-xs font-semibold text-accent hover:underline"
+							className="link text-xs font-semibold"
 						>
 							Table definition
 						</Link>

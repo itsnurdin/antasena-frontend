@@ -178,7 +178,11 @@ it("labels actual Facility dataset metadata draft and keeps its missing joins em
 	vi.mocked(metadataApi.dataset).mockResolvedValue(facilityMetadata.dataset as DatasetMetadata);
 	view(<TableDetail id={tableFixture.id} onOpen={vi.fn()} initialTab="erd" />);
 	expect(await screen.findByText("Draft metadata · awaiting domain-owner approval")).toBeTruthy();
-	expect(screen.getByRole("button", { name: "Select entity PueWeekly" })).toBeTruthy();
+	expect(screen.getByRole("link", { name: "PueWeekly" }).getAttribute("href")).toBe(
+		"/ontology?domain=facility&entity=facility.PueWeekly",
+	);
+	// No diagram of a single box.
+	expect(screen.queryByLabelText("Entity relationship graph")).toBeNull();
 	expect(screen.queryByText("site_code = site_code")).toBeNull();
 });
 

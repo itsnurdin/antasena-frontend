@@ -444,7 +444,7 @@ export function CatalogView() {
 													aria-current={
 														item.id === selected ? "true" : undefined
 													}
-													className="text-left font-mono text-xs font-semibold text-accent break-words hover:underline"
+													className="link text-left font-mono text-xs font-semibold break-words"
 												>
 													<Breakable text={item.id} />
 												</button>

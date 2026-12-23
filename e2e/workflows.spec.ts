@@ -48,10 +48,12 @@ test("expired cookie refreshes once and resumes an empty catalog", async ({ page
 
 test("ontology deep link displays declared relationship evidence", async ({ page }) => {
 	await page.goto("/ontology?domain=facility&entity=facility.PueWeekly");
-	await expect(page.getByRole("heading", { name: /Entity relationship graph/ })).toBeVisible();
-	await expect(page.getByRole("heading", { name: "Relationships", exact: true })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "How they connect" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "PueWeekly", exact: true })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "All relationships in facility" })).toBeVisible();
 	await expect(page.getByText("in_building", { exact: true }).first()).toBeVisible();
-	await expect(page.getByRole("link", { name: "PueWeekly", exact: true })).toHaveAttribute(
+	const entities = page.getByRole("navigation", { name: "Entities" });
+	await expect(entities.getByRole("link", { name: "PueWeekly", exact: true })).toHaveAttribute(
 		"aria-current",
 		"true",
 	);

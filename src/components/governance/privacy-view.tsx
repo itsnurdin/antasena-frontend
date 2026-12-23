@@ -138,7 +138,7 @@ export function PrivacyView() {
 											<Link
 												href={`/tables/${encodeURIComponent(entry.id)}`}
 												aria-label={entry.id}
-												className="font-mono text-[13px] font-medium text-accent break-words hover:underline"
+												className="link font-mono text-[13px] font-medium break-words"
 											>
 												<Breakable text={entry.id} />
 											</Link>

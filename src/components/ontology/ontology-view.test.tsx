@@ -51,11 +51,20 @@ afterEach(() => {
 });
 it("loads real response fields and links canonical datasets, keys and representations", async () => {
 	view();
-	expect(await screen.findByText("Entity relationship graph · proactive")).toBeTruthy();
+	expect(await screen.findByRole("heading", { name: "Incident" })).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "How they connect" })).toBeTruthy();
 	expect(screen.getByText("one incident per code")).toBeTruthy();
-	expect(screen.getByRole("link", { name: "Incident" }).getAttribute("href")).toContain(
-		"entity=proactive.Incident",
+	expect(
+		within(screen.getByRole("list", { name: "Key columns" })).getByText("incident_code"),
+	).toBeTruthy();
+	expect(screen.getByText("fact · one current incident")).toBeTruthy();
+	// The other end of a relationship, with how many and on what, from the declaration.
+	expect(screen.getByRole("link", { name: "Site" }).getAttribute("href")).toContain(
+		"entity=facility.Site",
 	);
+	expect(
+		screen.getByText("many Incident to one Site · matched on site_code = site_code"),
+	).toBeTruthy();
 	expect(
 		screen.getAllByRole("link", { name: "proactive_silver.incident" })[0].getAttribute("href"),
 	).toBe("/catalog?table=proactive_silver.incident");
@@ -71,7 +80,7 @@ it("loads real response fields and links canonical datasets, keys and representa
 it("honors deep links for domain and entity selection", async () => {
 	navigation.params = new URLSearchParams("domain=facility&entity=facility.Site");
 	view();
-	expect(await screen.findByText("Site · representations")).toBeTruthy();
+	expect(await screen.findByRole("heading", { name: "Site" })).toBeTruthy();
 	expect(screen.getByRole("link", { name: "facility_silver.reference_site" })).toBeTruthy();
 });
 it("shows a loading state", () => {
@@ -113,10 +122,9 @@ it("retains unresolved declarations but excludes their edges from the graph", as
 	view();
 	expect(await screen.findByText("Unresolved")).toBeTruthy();
 	expect(screen.getByText("Missing join column")).toBeTruthy();
-	const svg = screen.getByTitle(
-		"Declared ontology entities and validated relationships",
-	).parentElement;
-	expect(within(svg as HTMLElement).queryByText("at_site")).toBeNull();
+	// Listed with its problem, but neither drawn nor stated as a connection.
+	expect(screen.queryByLabelText("Entity relationship graph")).toBeNull();
+	expect(screen.queryByText("Connects to")).toBeNull();
 });
 it("does not draw undeclared relationships", () => {
 	render(
@@ -131,9 +139,22 @@ it("renders the actual draft Facility response without invented relationships", 
 		facilityMetadata.ontology as OntologyResponse,
 	);
 	view();
-	expect(await screen.findByRole("button", { name: "Select entity PueWeekly" })).toBeTruthy();
+	expect(await screen.findByRole("heading", { name: "PueWeekly" })).toBeTruthy();
+	// One entity: no diagram of a single box, no choice of one domain, no empty panels.
+	expect(screen.queryByLabelText("Entity relationship graph")).toBeNull();
+	expect(screen.queryByLabelText("Domain")).toBeNull();
+	expect(screen.queryByText(/Data products|Also found in|Connects to/)).toBeNull();
+	expect(
+		await screen.findByText(
+			/^Nobody has declared a description, a kind, an owner, a steward, connections to other entities or glossary terms yet\./,
+		),
+	).toBeTruthy();
 	expect(screen.getByText("Draft metadata · awaiting domain-owner approval")).toBeTruthy();
-	expect(screen.getAllByText(/building, level, week_start, week_end/).length).toBeGreaterThan(0);
+	expect(
+		within(screen.getByRole("list", { name: "Key columns" }))
+			.getAllByRole("listitem")
+			.map((item) => item.textContent),
+	).toEqual(["building", "level", "week_start", "week_end"]);
 	expect(
 		screen
 			.getByRole("link", { name: "facility_silver.federated_pue_weekly" })
@@ -177,7 +198,7 @@ it("retains supplied entities with partial service metadata and an unverified ap
 	});
 	view();
 	expect(await screen.findByText("Approval status unverified")).toBeTruthy();
-	expect(screen.getByRole("link", { name: "Incident" })).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Incident" })).toBeTruthy();
 });
 
 it("does not claim no declarations when a partial service inventory is empty", async () => {
@@ -230,10 +251,9 @@ it("distinguishes unavailable glossary evidence from an empty verified result", 
 	view();
 	const panel = await screen.findByRole("region", { name: "Linked glossary terms" });
 	expect(await within(panel).findByRole("alert")).toBeTruthy();
+	expect(screen.queryByText(/glossary terms yet/)).toBeNull();
 	fireEvent.click(within(panel).getByRole("button", { name: "Retry glossary" }));
-	expect(
-		await within(panel).findByText("No verified glossary terms link to this entity."),
-	).toBeTruthy();
+	expect(await screen.findByText(/^Nobody has declared .*glossary terms yet/)).toBeTruthy();
 });
 
 it.each([
@@ -261,7 +281,7 @@ it("shows a shared draft notice once", async () => {
 		review_status: "draft",
 	});
 	view();
-	await screen.findByText("No verified glossary terms link to this entity.");
+	await screen.findByText(/^Nobody has declared .*glossary terms yet/);
 	expect(screen.getAllByText("Draft metadata · awaiting domain-owner approval")).toHaveLength(1);
 });
 
@@ -276,13 +296,24 @@ it("keeps a glossary notice that says something the page notice does not", async
 	expect(await within(panel).findByText("Some glossary terms were withheld.")).toBeTruthy();
 });
 
-it("centres a lone entity in the graph", () => {
-	const { container } = render(
-		<EntityGraph
-			entities={ontologyFixture.entities.slice(0, 1)}
-			relationships={[]}
-			onSelect={vi.fn()}
-		/>,
+it("lists the entities of a domain that has several and marks the open one", async () => {
+	const data = structuredClone(ontologyFixture);
+	data.entities.push({
+		...data.entities[0],
+		id: "proactive.Report",
+		name: "Report",
+		state: "unresolved",
+	});
+	vi.mocked(metadataApi.ontology).mockResolvedValue(data);
+	navigation.params = new URLSearchParams("domain=proactive&entity=proactive.Report");
+	view();
+	const list = await screen.findByRole("navigation", { name: "Entities" });
+	expect(within(list).getAllByRole("link")).toHaveLength(2);
+	expect(within(list).getByRole("link", { name: "Report" }).getAttribute("aria-current")).toBe(
+		"true",
 	);
-	expect(container.querySelector("foreignObject")?.getAttribute("x")).toBe("245");
+	// An unresolved entity's table is named, never linked as if it were usable.
+	expect(screen.getByText(/could not be resolved/)).toBeTruthy();
+	const card = screen.getByRole("region", { name: "Report" });
+	expect(within(card).queryByRole("link", { name: "proactive_silver.incident" })).toBeNull();
 });
