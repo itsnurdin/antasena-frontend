@@ -28,7 +28,7 @@ export default function HomePage() {
 	return (
 		<WorkspaceOverview>
 			<Card label="Shortcuts" title="Learn the data">
-				<ul>
+				<ul className="grid gap-x-10 gap-y-1 md:grid-cols-3">
 					{SHORTCUTS.map(({ href, title, description }) => (
 						<li key={href}>
 							<Link

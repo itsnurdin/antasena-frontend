@@ -219,8 +219,12 @@ export const jobsApi = {
 };
 
 export const runsApi = {
-	list: (offset = 0) =>
-		get<WorkspaceRunsResponse>("/api/v1/runs", { offset: String(offset), limit: "20" }),
+	/** `limit` is 1-100; it counts Airflow runs before those you may not read are left out. */
+	list: (offset = 0, limit = 20) =>
+		get<WorkspaceRunsResponse>("/api/v1/runs", {
+			offset: String(offset),
+			limit: String(limit),
+		}),
 };
 
 export const metadataApi = {

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { catalogApi, jobsApi } from "@/lib/api";
+import { ApiError, catalogApi, jobsApi, runsApi } from "@/lib/api";
 import { tableFixture } from "@/test/metadata-fixtures";
 import { WorkspaceOverview } from "./workspace-overview";
 
@@ -9,6 +9,7 @@ vi.mock("@/lib/api", async (original) => ({
 	...(await original<typeof import("@/lib/api")>()),
 	catalogApi: { inventory: vi.fn() },
 	jobsApi: { list: vi.fn() },
+	runsApi: { list: vi.fn() },
 }));
 const job = {
 	id: "db.job",
@@ -36,9 +37,12 @@ beforeEach(() => {
 		source: "morax_preview",
 	});
 	vi.mocked(jobsApi.list).mockResolvedValue([job]);
+	vi.mocked(runsApi.list).mockResolvedValue({ runs: [], next_offset: null, truncated: false });
 });
 afterEach(() => {
 	cleanup();
+	localStorage.clear();
+	sessionStorage.clear();
 	vi.resetAllMocks();
 });
 
@@ -91,10 +95,10 @@ it("counts each tier and database, and links every count to exactly those datase
 	const link = async (name: string | RegExp) =>
 		(await screen.findByRole("link", { name })).getAttribute("href");
 	expect(await link(/^3\s*bronze/)).toBe("/catalog?tier=bronze");
-	expect(await link("a_bronze, 2 bronze datasets")).toBe(
+	expect(await link(/^a_bronze\s*2 bronze datasets$/)).toBe(
 		"/catalog?tier=bronze&database=a_bronze",
 	);
-	expect(await link("a_gold, 1 gold dataset")).toBe("/catalog?tier=gold&database=a_gold");
+	expect(await link(/^a_gold\s*1 gold dataset$/)).toBe("/catalog?tier=gold&database=a_gold");
 	// Bars share one scale, so one gold dataset is as long as one bronze dataset.
 	const width = (database: string) =>
 		document.querySelector<HTMLElement>(`[data-bar="${database}"]`)?.style.width;
@@ -155,4 +159,77 @@ it("labels a partial snapshot without displaying comprehensive totals", async ()
 	expect(screen.queryByText("Datasets")).toBeNull();
 	expect(screen.queryByText("Handle with care")).toBeNull();
 	expect(screen.queryByRole("link", { name: /bronze/ })).toBeNull();
+});
+
+const run = (job_id: string, state: string, day: number) => ({
+	job_id,
+	state,
+	run_id: `${job_id}-${day}`,
+	run_type: "scheduled",
+	logical_date: null,
+	started_at: `2026-12-${day}T01:00:00Z`,
+	ended_at: null,
+});
+const runRows = () =>
+	within(screen.getByRole("region", { name: "Job summary" }))
+		.getAllByRole("link")
+		.map((link) => link.getAttribute("href"))
+		.filter((href) => href?.startsWith("/jobs/"));
+
+it("lists the latest run of each job with failures first", async () => {
+	vi.mocked(jobsApi.list).mockResolvedValue(
+		["ops.ok", "ops.bad", "ops.fixed", "ops.now"].map((id) => ({ ...job, id })),
+	);
+	vi.mocked(runsApi.list).mockResolvedValue({
+		runs: [
+			run("ops.ok", "success", 23),
+			run("ops.now", "running", 23),
+			run("ops.fixed", "success", 22),
+			run("ops.bad", "failed", 21),
+			// Followed by a good run, so not a failure any more.
+			run("ops.fixed", "failed", 20),
+		],
+		next_offset: 100,
+		truncated: false,
+	});
+	view();
+	expect(await screen.findByText("1 job failed in the latest run")).toBeTruthy();
+	expect(runRows()).toEqual([
+		"/jobs/ops.bad",
+		"/jobs/ops.now",
+		"/jobs/ops.ok",
+		"/jobs/ops.fixed",
+	]);
+	expect(screen.getByText(/From the newest 100 runs/)).toBeTruthy();
+	expect(runsApi.list).toHaveBeenCalledWith(0, 100);
+});
+
+it("leaves example jobs out of the runs until they are asked for", async () => {
+	vi.mocked(jobsApi.list).mockImplementation(async (options) =>
+		options?.includeExample ? [job, { ...job, id: "example.job" }] : [job],
+	);
+	vi.mocked(runsApi.list).mockResolvedValue({
+		runs: [run("example.job", "failed", 23)],
+		next_offset: null,
+		truncated: false,
+	});
+	view();
+	expect(await screen.findByText("No runs of these jobs were found.")).toBeTruthy();
+	expect(screen.getByText(/1 example job left out/)).toBeTruthy();
+	fireEvent.click(screen.getByRole("checkbox", { name: "Include example definitions" }));
+	await waitFor(() => expect(runRows()).toEqual(["/jobs/example.job"]));
+});
+
+it("treats switched-off run history as a setting and a failure as a failure", async () => {
+	vi.mocked(runsApi.list).mockRejectedValue(new ApiError(404, "Run history is not enabled"));
+	view();
+	expect(await screen.findByText("Run history is switched off by the operator.")).toBeTruthy();
+	expect(screen.queryByRole("alert")).toBeNull();
+	expect(screen.getByRole("link", { name: /Job definitions/ })).toBeTruthy();
+	cleanup();
+	vi.mocked(runsApi.list).mockRejectedValue(new ApiError(503, "down"));
+	view();
+	expect(await screen.findByRole("button", { name: "Retry recent runs" })).toBeTruthy();
+	expect(screen.queryByText(/No job failed/)).toBeNull();
+	expect(await screen.findByText("Datasets")).toBeTruthy();
 });

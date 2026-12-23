@@ -1,5 +1,14 @@
 # Progress log: antasena-frontend
 
+## 2026-12-23: Home for finding data and for checking jobs (branch feat/home-followups)
+
+Operator: people open Antasena for both. Home shows the catalog flow and, beside it, a Jobs panel with the latest
+run of each job (failures first, then running or queued) from Airflow's newest 100 runs, above the job counts
+(`src/components/workspace/recent-runs.tsx`). A failure that was followed by a good run is not listed as one.
+Example jobs are left out until examples are included. Run history that the operator switched off (404) is said
+plainly, not shown as an error. Database bars share one scale across the tiers. Failed, running and queued runs
+were checked with sample data: the local Airflow has only successful runs of one example job. No push.
+
 ## 2026-12-23: a settled look, a database filter and safer request forms (branch feat/ui-hardening)
 
 Look: green navigation, record names that lead with the table, sentence-case labels, fewer boxes. Home shows

@@ -13,6 +13,7 @@ import { catalogHref } from "@/lib/catalog-url";
 import { inventoryQuery, jobsQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
 import type { CatalogSummary } from "@/lib/types";
+import { RecentRuns } from "./recent-runs";
 import { TierFlow } from "./tier-flow";
 
 function CardLink({ href, children }: { href: string; children: string }) {
@@ -63,13 +64,40 @@ function Totals({ tables }: { tables: CatalogSummary[] }) {
 	);
 }
 
+/** What to know before using a dataset, as counts that open exactly those datasets. */
+function HandleWithCare({ tables }: { tables: CatalogSummary[] }) {
+	const undeclared = tables.filter((table) => table.declared === false).length;
+	return (
+		<div className="border-t border-line pt-4">
+			<h3 className="mb-1">Handle with care</h3>
+			<ul className="grid gap-x-10 md:grid-cols-2">
+				<CountRow
+					href={catalogHref(new URLSearchParams(), { pii: "true" })}
+					label="Datasets with personal data (PII)"
+					value={tables.filter((table) => table.has_pii).length}
+				/>
+				<CountRow
+					href={catalogHref(new URLSearchParams(), { federated: "true" })}
+					label="Fed by a spreadsheet or by hand"
+					value={tables.filter((table) => table.federated).length}
+				/>
+			</ul>
+			{undeclared ? (
+				<p className="text-muted">
+					{undeclared} found in ClickHouse but not declared in Morax.
+				</p>
+			) : null}
+		</div>
+	);
+}
+
 function countBy(values: string[]): [string, number][] {
 	const counts = new Map<string, number>();
 	for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
 	return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-/** `children` is the last card of the lower row. */
+/** `children` is shown below the catalog and the jobs. */
 export function WorkspaceOverview({ children }: { children?: ReactNode }) {
 	const [examples, setExamples] = useShowExamples();
 	const catalog = useQuery(inventoryQuery({ includeExample: examples }));
@@ -77,7 +105,6 @@ export function WorkspaceOverview({ children }: { children?: ReactNode }) {
 	const inventory = catalog.isError ? undefined : catalog.data;
 	const tables = inventory?.items;
 	const complete = inventory?.coverage === "complete";
-	const undeclared = tables?.filter((table) => table.declared === false).length ?? 0;
 	return (
 		<div className="space-y-4">
 			<PageTitle
@@ -94,114 +121,117 @@ export function WorkspaceOverview({ children }: { children?: ReactNode }) {
 					</label>
 				}
 			>
-				<p>
-					Find datasets, understand their definitions and inspect job execution history.
-				</p>
+				<p>Find datasets, understand their definitions and see how the latest jobs ran.</p>
 			</PageTitle>
-			<Card
-				label="Catalog summary"
-				title="Data catalog"
-				footer={<CardLink href="/catalog">Explore datasets</CardLink>}
-			>
-				{catalog.isPending ? (
-					<output className="block space-y-4">
-						<span className="sr-only">Loading catalog summary…</span>
-						<Skeleton className="h-5 w-80" />
-						<Skeleton className="h-2 w-full" />
-						<Skeleton className="h-48 w-full" />
-					</output>
-				) : catalog.isError ? (
-					<LoadError
-						inPanel
-						title="Catalog summary unavailable"
-						subject="the catalog"
-						error={catalog.error}
-						message="No zero count is substituted."
-						retryName="Retry catalog"
-						onRetry={() => void catalog.refetch()}
-					/>
-				) : inventory && tables ? (
-					<>
-						{/* A partial snapshot gets no totals: they would read as the whole catalog. */}
-						{complete ? (
-							<>
-								<Totals tables={tables} />
-								<TierFlow items={tables} />
-							</>
-						) : null}
-						<InventoryNotice
-							inventory={inventory}
-							refreshing={catalog.isFetching}
-							className={
-								complete ? "flex flex-wrap gap-x-2 text-xs text-muted" : "block"
-							}
+			{/* Two reasons to come here, side by side: find data, and see how the jobs ran. */}
+			<div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+				<Card
+					label="Catalog summary"
+					title="Data catalog"
+					footer={<CardLink href="/catalog">Explore datasets</CardLink>}
+				>
+					{catalog.isPending ? (
+						<output className="block space-y-4">
+							<span className="sr-only">Loading catalog summary…</span>
+							<Skeleton className="h-5 w-80" />
+							<Skeleton className="h-2 w-full" />
+							<Skeleton className="h-48 w-full" />
+						</output>
+					) : catalog.isError ? (
+						<LoadError
+							inPanel
+							title="Catalog summary unavailable"
+							subject="the catalog"
+							error={catalog.error}
+							message="No zero count is substituted."
+							retryName="Retry catalog"
+							onRetry={() => void catalog.refetch()}
 						/>
-					</>
-				) : null}
-			</Card>
-			<div className="grid gap-4 lg:grid-cols-3">
+					) : inventory && tables ? (
+						<>
+							{/* A partial snapshot gets no totals: they would read as the whole catalog. */}
+							{complete ? (
+								<>
+									<Totals tables={tables} />
+									<TierFlow items={tables} />
+									<HandleWithCare tables={tables} />
+								</>
+							) : null}
+							<InventoryNotice
+								inventory={inventory}
+								refreshing={catalog.isFetching}
+								className={
+									complete ? "flex flex-wrap gap-x-2 text-xs text-muted" : "block"
+								}
+							/>
+						</>
+					) : null}
+				</Card>
 				<Card
 					label="Job summary"
 					title="Jobs"
-					footer={<CardLink href="/jobs">Inspect jobs and history</CardLink>}
+					footer={
+						<div className="flex flex-wrap gap-x-6 gap-y-1">
+							<CardLink href="/runs">All runs</CardLink>
+							<CardLink href="/jobs">All jobs</CardLink>
+						</div>
+					}
 				>
 					{jobs.isPending ? (
 						<LoadingSkeleton label="Loading job summary…" />
-					) : jobs.isError ? (
-						<LoadError
-							inPanel
-							title="Job summary unavailable"
-							subject="jobs"
-							error={jobs.error}
-							message="No zero count is substituted."
-							retryName="Retry jobs"
-							onRetry={() => void jobs.refetch()}
-						/>
 					) : (
-						<ul>
-							<CountRow
-								href="/jobs"
-								label="Job definitions"
-								value={jobs.data.length}
+						<>
+							<RecentRuns
+								known={
+									examples || jobs.isError
+										? undefined
+										: new Set(jobs.data.map((job) => job.id))
+								}
 							/>
-							{countBy(jobs.data.map((job) => job.namespace)).map(([name, count]) => (
-								<CountRow
-									key={name}
-									href={`/jobs?namespace=${encodeURIComponent(name)}`}
-									label={<span className="text-muted">in {name}</span>}
-									value={count}
-								/>
-							))}
-						</ul>
+							<div className="border-t border-line pt-3">
+								{jobs.isError ? (
+									<LoadError
+										inPanel
+										title="Job summary unavailable"
+										subject="jobs"
+										error={jobs.error}
+										message="No zero count is substituted."
+										retryName="Retry jobs"
+										onRetry={() => void jobs.refetch()}
+									/>
+								) : (
+									<ul>
+										<CountRow
+											href="/jobs"
+											label="Job definitions"
+											value={jobs.data.length}
+										/>
+										{countBy(jobs.data.map((job) => job.namespace)).map(
+											([name, count]) => (
+												<CountRow
+													key={name}
+													href={`/jobs?namespace=${encodeURIComponent(name)}`}
+													label={
+														<span className="text-muted">
+															in {name}
+														</span>
+													}
+													value={count}
+												/>
+											),
+										)}
+									</ul>
+								)}
+							</div>
+						</>
 					)}
 				</Card>
-				{complete && tables ? (
-					<Card label="Handle with care" title="Handle with care">
-						<ul>
-							<CountRow
-								href={catalogHref(new URLSearchParams(), { pii: "true" })}
-								label="Datasets with personal data (PII)"
-								value={tables.filter((table) => table.has_pii).length}
-							/>
-							<CountRow
-								href={catalogHref(new URLSearchParams(), { federated: "true" })}
-								label="Fed by a spreadsheet or by hand"
-								value={tables.filter((table) => table.federated).length}
-							/>
-						</ul>
-						{undeclared ? (
-							<p className="text-muted">
-								{undeclared} found in ClickHouse but not declared in Morax.
-							</p>
-						) : null}
-					</Card>
-				) : null}
-				{children}
 			</div>
+			{children}
 			<p className="text-xs text-muted">
-				Counts describe the definitions visible to your session, not pipeline health, data
-				quality or access grants. A tier is a declared label; it does not establish quality
-				or approval.
+				Counts describe the definitions visible to your session, not data quality or access
+				grants. Run states are what Airflow reported. A tier is a declared label; it does
+				not establish quality or approval.
 			</p>
 		</div>
 	);

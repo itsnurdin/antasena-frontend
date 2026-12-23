@@ -8,7 +8,7 @@ const DATABASES_SHOWN = 5;
 /** What each tier is for, in the words of the medallion convention. A label, not a verdict. */
 const PURPOSE: Record<(typeof CATALOG_TIERS)[number], string> = {
 	bronze: "Landing data",
-	silver: "Cleaned and conformed",
+	silver: "Cleaned data",
 	gold: "For consumers",
 };
 // Whole class names, so Tailwind can see them.
@@ -82,7 +82,6 @@ export function TierFlow({ items }: { items: CatalogSummary[] }) {
 								<li key={database}>
 									<Link
 										href={href({ tier, database })}
-										aria-label={`${database}, ${plural(count, `${tier} dataset`)}`}
 										className="relative flex justify-between gap-3 overflow-hidden rounded-sm px-2 py-1 hover:underline hover:underline-offset-3"
 									>
 										<span
@@ -94,6 +93,9 @@ export function TierFlow({ items }: { items: CatalogSummary[] }) {
 										<span className="relative truncate">{database}</span>
 										<span className="relative tabular-nums text-muted">
 											{count}
+											<span className="sr-only">
+												{` ${tier} ${count === 1 ? "dataset" : "datasets"}`}
+											</span>
 										</span>
 									</Link>
 								</li>
