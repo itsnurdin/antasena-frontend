@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	return (
 		<div
 			className={`grid min-h-screen max-[900px]:grid-cols-1 ${
-				collapsed ? "grid-cols-[72px_minmax(0,1fr)]" : "grid-cols-[248px_minmax(0,1fr)]"
+				collapsed ? "grid-cols-[84px_minmax(0,1fr)]" : "grid-cols-[260px_minmax(0,1fr)]"
 			}`}
 		>
 			<a
@@ -144,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				ref={sidebar}
 				aria-label="Main navigation"
 				data-collapsed={collapsed ? "true" : "false"}
-				className="sticky top-0 flex h-screen flex-col gap-1 overflow-y-auto overflow-x-hidden border-r border-side-line bg-side-bg px-2.5 py-2.5 text-side-fg max-[900px]:hidden"
+				className="sticky top-3 mt-3 mb-3 ml-3 flex h-[calc(100dvh-1.5rem)] flex-col gap-1 overflow-y-auto overflow-x-hidden rounded-lg border border-side-line shadow-sm bg-side-bg px-2.5 py-2.5 text-side-fg max-[900px]:hidden"
 			>
 				<div
 					className={`flex items-center gap-1 ${collapsed ? "flex-col" : "justify-between"}`}
@@ -233,7 +233,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				)}
 			</aside>
 			<div className="flex min-w-0 flex-col">
-				<header className="sticky top-0 z-10 flex min-h-14 flex-wrap items-center justify-end gap-x-3 gap-y-2 border-b border-line bg-bg px-5 py-2">
+				<header className="sticky top-0 z-10 flex min-h-14 flex-wrap items-center justify-end gap-x-3 gap-y-2 bg-bg px-5 py-2 after:absolute after:inset-x-5 after:bottom-0 after:h-px after:bg-line">
 					<button
 						ref={menuButton}
 						type="button"
