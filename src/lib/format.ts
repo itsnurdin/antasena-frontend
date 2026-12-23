@@ -40,3 +40,15 @@ export function formatTimestamp(value: string, timeZone?: string): string {
 		: viewerTimestamp;
 	return format.format(date);
 }
+
+/** Time between two timestamps, or null when either is missing, unreadable or out of order. */
+export function formatDuration(start: string | null, end: string | null): string | null {
+	if (!start || !end) return null;
+	const total = Math.round((Date.parse(end) - Date.parse(start)) / 1000);
+	if (!Number.isFinite(total) || total < 0) return null;
+	const hours = Math.floor(total / 3600);
+	const minutes = Math.floor((total % 3600) / 60);
+	const seconds = total % 60;
+	if (hours) return `${hours}h ${minutes}m`;
+	return minutes ? `${minutes}m ${seconds}s` : `${seconds}s`;
+}

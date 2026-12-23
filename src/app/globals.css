@@ -153,7 +153,7 @@ body {
 
 /* Long tables scroll inside the viewport, so the header and the sideways scrollbar stay in view. */
 .data-scroll { max-height: calc(100dvh - 8rem); overflow: auto; }
-.data-scroll thead th { position: sticky; top: 0; background: var(--surface); }
+.data-scroll thead th { position: sticky; top: 0; z-index: 1; }
 
 /* React Flow follows the theme through its own CSS variables. */
 .react-flow {
@@ -172,6 +172,7 @@ body {
 .metadata-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
 .metadata-table th { font: 500 11.5px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--surface2); white-space: nowrap; }
 .metadata-table th, .metadata-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.metadata-table th { vertical-align: middle; }
 .metadata-table tbody tr:last-child td { border-bottom: 0; }
 .metadata-table tbody tr { transition: background-color 150ms ease; }
 .metadata-table tbody tr:hover td { background: var(--accent-soft); }
