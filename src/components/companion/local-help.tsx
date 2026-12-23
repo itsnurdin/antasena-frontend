@@ -124,7 +124,7 @@ export function LocalHelpPanel({
 			}}
 			className="fixed bottom-4 right-4 z-50 flex max-h-[min(640px,calc(100dvh-2rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border border-line bg-bg text-left text-ink shadow-2xl"
 		>
-			<header className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-3">
+			<div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-4 py-3">
 				<span className="relative h-[52px] w-[48px] shrink-0" aria-hidden="true">
 					<span className="absolute origin-top-left scale-[0.4]">
 						<PetSprite mood={mood} paused={paused} />
@@ -147,7 +147,7 @@ export function LocalHelpPanel({
 				>
 					Close
 				</button>
-			</header>
+			</div>
 			<div className="min-h-0 space-y-4 overflow-y-auto p-4 text-sm">
 				<p>
 					Hi! I can help you find your way around Antasena. This is built-in guidance,

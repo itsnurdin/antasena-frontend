@@ -309,7 +309,7 @@ export function AssistantPanel({
 			}}
 			className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden border-line bg-bg text-left text-ink shadow-2xl sm:inset-auto sm:bottom-4 sm:right-4 sm:h-auto sm:max-h-[min(680px,calc(100dvh-2rem))] sm:w-[min(400px,calc(100vw-2rem))] sm:rounded-xl sm:border"
 		>
-			<header className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2 sm:px-4 sm:py-3">
+			<div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2 sm:px-4 sm:py-3">
 				<span className="relative h-[65px] w-[60px] shrink-0" aria-hidden="true">
 					<span className="absolute origin-top-left scale-50">
 						<PetSprite mood={mood} paused={paused} />
@@ -336,7 +336,7 @@ export function AssistantPanel({
 				>
 					Close
 				</button>
-			</header>
+			</div>
 			<div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm sm:p-4">
 				<div className="flex items-center gap-2">
 					<h3 className="mr-auto">AI chat</h3>

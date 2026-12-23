@@ -372,7 +372,14 @@ export function LilNurdinCompanion() {
 							</span>
 						</span>
 					</button>
-					<div className="flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-xs shadow-sm">
+					{/* Shown when pointed at or reached by keyboard, so an idle pet covers less. */}
+					<div
+						className={`flex items-center gap-1 rounded-full border border-line bg-bg px-2 py-1 text-xs shadow-sm motion-safe:transition-opacity ${
+							open || settingsOpen
+								? ""
+								: "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+						}`}
+					>
 						<button
 							ref={settingsButton}
 							type="button"
