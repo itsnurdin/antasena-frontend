@@ -95,8 +95,10 @@ export function EntityGraph({
 					<defs>
 						<marker
 							id={marker}
-							markerWidth="8"
-							markerHeight="8"
+							markerUnits="userSpaceOnUse"
+							viewBox="0 0 8 8"
+							markerWidth="12"
+							markerHeight="12"
 							refX="7"
 							refY="3"
 							orient="auto"

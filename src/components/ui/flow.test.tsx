@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { Flow, FlowLine, useFlowBox } from "./flow";
 
 afterEach(() => {
 	cleanup();
+	vi.useRealTimers();
 	localStorage.clear();
 });
 
@@ -39,6 +40,7 @@ function show(count = 2) {
 const state = (name: string) => screen.getByRole("button", { name }).getAttribute("data-flow");
 
 it("shows only the path through the box pointed at, and everything again after", () => {
+	vi.useFakeTimers();
 	const { container } = show();
 	expect(state("n1")).toBeNull();
 	fireEvent.mouseEnter(screen.getByRole("button", { name: "n1" }));
@@ -47,7 +49,54 @@ it("shows only the path through the box pointed at, and everything again after",
 		[...container.querySelectorAll(".flow-line")].map((l) => l.getAttribute("data-flow")),
 	).toEqual(["on", "on", "off"]);
 	fireEvent.mouseLeave(screen.getByRole("button", { name: "n1" }));
+	act(() => void vi.advanceTimersByTime(1000));
 	expect(state("other")).toBeNull();
+});
+
+it("goes straight from one path to the next across the gap between two boxes", () => {
+	vi.useFakeTimers();
+	show();
+	fireEvent.mouseEnter(screen.getByRole("button", { name: "n1" }));
+	fireEvent.mouseLeave(screen.getByRole("button", { name: "n1" }));
+	act(() => void vi.advanceTimersByTime(100));
+	expect(state("other")).toBe("off");
+	fireEvent.mouseEnter(screen.getByRole("button", { name: "other" }));
+	act(() => void vi.advanceTimersByTime(1000));
+	expect([state("other"), state("n2")]).toEqual(["on", "off"]);
+});
+
+it("keeps the keyboard's path after the mouse has passed, without fading other boxes", () => {
+	vi.useFakeTimers();
+	const { container } = show();
+	const lines = () =>
+		[...container.querySelectorAll(".flow-line")].map((l) => l.getAttribute("data-flow"));
+	const n2 = screen.getByRole("button", { name: "n2" });
+	vi.spyOn(n2, "matches").mockReturnValue(true);
+	fireEvent.focus(n2);
+	expect(lines()).toEqual(["on", "on", "off"]);
+	expect(state("other")).toBeNull();
+	fireEvent.mouseEnter(screen.getByRole("button", { name: "other" }));
+	expect(lines()).toEqual(["off", "off", "on"]);
+	fireEvent.mouseLeave(screen.getByRole("button", { name: "other" }));
+	act(() => void vi.advanceTimersByTime(1000));
+	expect(lines()).toEqual(["on", "on", "off"]);
+	fireEvent.blur(n2);
+	expect(lines()).toEqual([null, null, null]);
+});
+
+it("does not stay faded when the box pointed at has left the diagram", () => {
+	const diagram = (ids: [string, string]) => (
+		<Flow links={[{ id: "l", source: ids[0], target: ids[1] }]} steps={1}>
+			{ids.map((id) => (
+				<Box key={id} id={id} />
+			))}
+		</Flow>
+	);
+	const { rerender } = render(diagram(["a", "b"]));
+	fireEvent.mouseEnter(screen.getByRole("button", { name: "a" }));
+	expect(state("b")).toBe("on");
+	rerender(diagram(["p", "q"]));
+	expect([state("p"), state("q")]).toEqual([null, null]);
 });
 
 it("pauses the motion and keeps that choice for the next diagram", () => {
@@ -61,6 +110,8 @@ it("pauses the motion and keeps that choice for the next diagram", () => {
 	expect(screen.queryByText(/not live runs/)).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Play motion" }));
 	expect(screen.getByRole("figure").hasAttribute("data-still")).toBe(false);
+	// The boxes are already there, so only the light comes back.
+	expect(screen.getByRole("figure").hasAttribute("data-resumed")).toBe(true);
 });
 
 it("leaves the dots out of a very large diagram", () => {

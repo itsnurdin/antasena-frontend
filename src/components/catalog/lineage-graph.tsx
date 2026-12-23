@@ -44,13 +44,18 @@ function describe(node: LineageNode): string {
 function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 	const { node, root, onOpen } = data;
 	const flow = useFlowBox(node.id, Math.abs(node.depth));
+	const port = {
+		"data-flow": flow["data-flow"],
+		style: flow.style,
+		className: "flow-port !bg-muted",
+	};
 	const external = node.kind === "external";
 	const position = lineagePosition(node, root);
 	const openable = !external && !root && node.kind !== "unknown" && node.kind !== "job";
 	return (
 		<>
 			{/* Beside the box, not in it: lines are measured from here while the box still moves. */}
-			<Handle type="target" position={Position.Left} className="!bg-muted" />
+			<Handle type="target" position={Position.Left} {...port} />
 			<div
 				{...flow}
 				className={`flow-box w-[240px] rounded-md border px-2.5 py-1.5 ${
@@ -87,7 +92,7 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 					{describe(node)}
 				</div>
 			</div>
-			<Handle type="source" position={Position.Right} className="!bg-muted" />
+			<Handle type="source" position={Position.Right} {...port} />
 		</>
 	);
 }

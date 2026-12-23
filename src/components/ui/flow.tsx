@@ -6,7 +6,9 @@ import {
 	createContext,
 	type ReactNode,
 	useContext,
+	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { type FlowChain, type FlowLink, flowChain } from "@/lib/flow-chain";
@@ -15,13 +17,24 @@ import { storedFlag } from "@/lib/stored-flag";
 const paused = storedFlag("antasena:flow-paused");
 /** Above this many lines only the dashes move; a dot on each would be a swarm. */
 const MAX_DOTS = 40;
+/** Longer than the pointer takes between two boxes, so the diagram does not flash in the gap. */
+const LEAVE_MS = 250;
 
 interface FlowState {
 	chain: FlowChain | null;
+	/** Whether boxes off the path fade too. Not for the keyboard, whose path stays on. */
+	fadeBoxes: boolean;
 	dots: boolean;
-	point: (id: string | null) => void;
+	hover: (id: string | null) => void;
+	focus: (id: string | null) => void;
 }
-const FlowContext = createContext<FlowState>({ chain: null, dots: false, point: () => {} });
+const FlowContext = createContext<FlowState>({
+	chain: null,
+	fadeBoxes: false,
+	dots: false,
+	hover: () => {},
+	focus: () => {},
+});
 
 /**
  * The motion every flow diagram shares: boxes and lines arrive outwards from the one being viewed,
@@ -40,20 +53,36 @@ export function Flow({
 	children: ReactNode;
 }) {
 	const still = paused.use();
-	const [pointed, point] = useState<string | null>(null);
-	const state = useMemo(
-		() => ({
+	// Once paused, Play brings back the light only: the boxes do not arrive a second time.
+	const [wasStill, setWasStill] = useState(still);
+	if (still && !wasStill) setWasStill(true);
+	const [hovered, setHovered] = useState<string | null>(null);
+	const [focused, focus] = useState<string | null>(null);
+	const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+	useEffect(() => () => clearTimeout(leaving.current), []);
+	const state = useMemo(() => {
+		// A box can leave the diagram while it is pointed at, and then says nothing about it.
+		const drawn = (id: string | null) =>
+			links.some((link) => link.source === id || link.target === id) ? id : null;
+		const pointed = drawn(hovered) ?? drawn(focused);
+		return {
 			chain: pointed === null ? null : flowChain(links, pointed),
+			fadeBoxes: drawn(hovered) !== null,
 			dots: links.length <= MAX_DOTS,
-			point,
-		}),
-		[links, pointed],
-	);
+			hover: (id: string | null) => {
+				clearTimeout(leaving.current);
+				if (id === null) leaving.current = setTimeout(() => setHovered(null), LEAVE_MS);
+				else setHovered(id);
+			},
+			focus,
+		};
+	}, [links, hovered, focused]);
 	return (
 		<FlowContext value={state}>
 			<figure
 				className="flow flex flex-col gap-1"
 				data-still={still || undefined}
+				data-resumed={wasStill || undefined}
 				style={{ "--flow-steps": steps } as CSSProperties}
 			>
 				{children}
@@ -84,17 +113,17 @@ export function Flow({
 
 /** Spread on the element around a box. `step` is its distance from the box being viewed. */
 export function useFlowBox(id: string, step: number) {
-	const { chain, point } = useContext(FlowContext);
+	const { chain, fadeBoxes, hover, focus } = useContext(FlowContext);
 	return {
-		"data-flow": chain ? (chain.nodes.has(id) ? "on" : "off") : undefined,
+		"data-flow": chain && fadeBoxes ? (chain.nodes.has(id) ? "on" : "off") : undefined,
 		style: { "--flow-step": step } as CSSProperties,
-		onMouseEnter: () => point(id),
-		onMouseLeave: () => point(null),
+		onMouseEnter: () => hover(id),
+		onMouseLeave: () => hover(null),
 		// Only for the keyboard: a clicked box keeps the focus after the mouse has left.
 		onFocus: (event: React.FocusEvent) => {
-			if (event.target.matches(":focus-visible")) point(id);
+			if (event.target.matches(":focus-visible")) focus(id);
 		},
-		onBlur: () => point(null),
+		onBlur: () => focus(null),
 	};
 }
 
@@ -118,6 +147,19 @@ export function FlowName({
 			{children}
 		</g>
 	);
+}
+
+/** Its own pace and start for each dot, so that light is always somewhere on the way. */
+function dotTiming(id: string, path: string) {
+	const at = (path.match(/-?[\d.]+/g) ?? []).map(Number);
+	const length = Math.hypot((at.at(-2) ?? 0) - (at[0] ?? 0), (at.at(-1) ?? 0) - (at[1] ?? 0));
+	const seconds = Math.min(3.6, Math.max(1.8, length / 90));
+	let hash = 0;
+	for (const letter of id) hash = (hash * 31 + letter.charCodeAt(0)) % 997;
+	return {
+		"--flow-pace": `${seconds.toFixed(2)}s`,
+		"--flow-shift": `${((hash / 997) * seconds).toFixed(2)}s`,
+	};
 }
 
 /** A line of a flow diagram. The path must run in the direction of the data. */
@@ -145,7 +187,13 @@ export function FlowLine({
 			<path className="flow-base" d={path} pathLength={1} markerEnd={markerEnd} />
 			<path className="flow-dash" d={path} />
 			{dots ? (
-				<circle className="flow-dot" r="3.5" style={{ offsetPath: `path("${path}")` }} />
+				<circle
+					className="flow-dot"
+					r="3.5"
+					style={
+						{ offsetPath: `path("${path}")`, ...dotTiming(id, path) } as CSSProperties
+					}
+				/>
 			) : null}
 			{children}
 		</g>
