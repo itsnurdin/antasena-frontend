@@ -2,15 +2,17 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
+import Link from "next/link";
 import { DataTable } from "@/components/ui/data-table";
 import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
+import { RecordName } from "@/components/ui/record-name";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { isNotFound } from "@/lib/access-error";
+import { airflowProblem } from "@/lib/airflow-error";
 import { runsApi } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
 import { useUrlFilters } from "@/lib/use-url-filters";
-import { JobLink } from "./job-link";
 import { RunStatus, Timestamp } from "./run-status";
 
 export function RunsView() {
@@ -28,7 +30,6 @@ export function RunsView() {
 	return (
 		<div className="space-y-4">
 			<PageTitle
-				eyebrow="BATCH"
 				title="Runs"
 				aside={
 					<button
@@ -57,7 +58,7 @@ export function RunsView() {
 					message={
 						isNotFound(runs.error)
 							? "Run history is disabled by the operator."
-							: "Run history could not be read."
+							: (airflowProblem(runs.error) ?? "Run history could not be read.")
 					}
 					onRetry={() => void runs.refetch()}
 				/>
@@ -84,9 +85,15 @@ export function RunsView() {
 									{data.runs.map((run) => (
 										<tr key={`${run.job_id}:${run.run_id}`}>
 											<td>
-												<JobLink id={run.job_id} />
+												<Link
+													href={`/jobs/${encodeURIComponent(run.job_id)}`}
+													aria-label={run.job_id}
+													className="record break-words"
+												>
+													<RecordName id={run.job_id} />
+												</Link>
 											</td>
-											<td>{run.run_id}</td>
+											<td className="text-muted">{run.run_id}</td>
 											<td>
 												<RunStatus state={run.state} />
 											</td>

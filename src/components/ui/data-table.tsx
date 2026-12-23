@@ -49,7 +49,7 @@ export function SortableTh({
 			<button
 				type="button"
 				onClick={() => onSort(nextSort(sort, column))}
-				className={`-mx-1 inline-flex min-h-6 items-center gap-1 rounded-sm px-1 uppercase tracking-[inherit] hover:text-ink ${active ? "font-bold text-ink" : ""}`}
+				className={`-mx-1 inline-flex min-h-6 items-center gap-1 rounded-sm px-1 hover:text-ink ${active ? "font-bold text-ink" : ""}`}
 			>
 				{children}
 				<Icon size={12} aria-hidden="true" className={active ? "" : "opacity-50"} />

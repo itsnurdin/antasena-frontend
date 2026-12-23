@@ -12,7 +12,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 
 afterEach(cleanup);
 
-it("shows the job's tier beside its owner", async () => {
+it("shows the job's owner under its name and its tier in its own column", async () => {
 	vi.mocked(jobsApi.list).mockResolvedValue([
 		{
 			id: "facility/weekly",
@@ -32,6 +32,7 @@ it("shows the job's tier beside its owner", async () => {
 		</QueryClientProvider>,
 	);
 	const row = (await screen.findByRole("link", { name: "facility/weekly" })).closest("tr");
-	expect(row?.textContent).toContain("silverfacility-team");
+	expect(row?.cells[0].textContent).toBe("facility/weeklyfacility-team");
+	expect(row?.cells[1].textContent).toBe("silver");
 	expect(row?.querySelector('[data-tier-dot="silver"]')).toBeTruthy();
 });

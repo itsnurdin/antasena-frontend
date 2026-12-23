@@ -12,7 +12,7 @@ import { DatasetLink } from "./relationships";
 
 function ProductsHeader({ aside }: { aside?: React.ReactNode }) {
 	return (
-		<PageTitle eyebrow="CATALOG" title="Domains & products" aside={aside}>
+		<PageTitle title="Domains & products" aside={aside}>
 			<p>Domain ownership and dataset collections declared for named consumers.</p>
 		</PageTitle>
 	);

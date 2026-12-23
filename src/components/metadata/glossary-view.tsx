@@ -14,7 +14,7 @@ import { DatasetLink } from "./relationships";
 
 export function GlossaryHeader() {
 	return (
-		<PageTitle eyebrow="CATALOG" title="Glossary">
+		<PageTitle title="Glossary">
 			<p>Git-owned business definitions, units and their declared dataset references.</p>
 		</PageTitle>
 	);
@@ -190,8 +190,7 @@ export function GlossaryView() {
 				</section>
 			</div>
 			<p className="text-xs text-muted">
-				Read-only. Proposals and stewardship approval workflows are not configured in this
-				MVP.
+				Read-only. Terms are owned in Git and cannot be proposed or approved here.
 			</p>
 		</>
 	);

@@ -6,18 +6,24 @@ import { FilterSelect, SearchBox } from "@/components/ui/filters";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
-import type { CheckOrigin } from "@/lib/spec-types";
+import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
+import type { CheckOrigin, DeclaredCheck } from "@/lib/spec-types";
 import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
 import { ChecksTable, ORIGIN_LABEL } from "./checks-table";
 import { Empty, PageHeader } from "./shared";
 
+const SORT_COLUMNS: SortColumns<DeclaredCheck> = {
+	check: (check) => check.name,
+	dataset: (check) => check.table,
+	severity: (check) => check.severity,
+};
 const SEVERITIES = ["error", "warning", "not stated"];
 
 export function QualityHeader() {
 	return (
 		<PageHeader title="Data quality">
-			Quality rules declared in Morax: data contracts and job expectations assets. These are
-			the rules a ch-expectations hook will run, not results.
+			The rules Morax declares in data contracts and job expectations assets, for a
+			ch-expectations hook to run.
 		</PageHeader>
 	);
 }
@@ -46,6 +52,7 @@ export function QualityView() {
 			),
 		[data, origin, severity, query],
 	);
+	const sort = parseSort(get("sort"), SORT_COLUMNS);
 	const datasets = new Set(checks.map((check) => check.table ?? ""));
 
 	return (
@@ -96,10 +103,16 @@ export function QualityView() {
 							filter.
 						</Empty>
 					) : (
-						<ChecksTable checks={checks} showTable />
+						<ChecksTable
+							checks={sortRows(checks, sort, SORT_COLUMNS)}
+							showTable
+							sort={sort}
+							onSort={(value) => set({ sort: value })}
+						/>
 					)}
 					<p className="text-xs text-muted">
-						{checks.length} declared rules on {datasets.size} datasets
+						{checks.length} declared {checks.length === 1 ? "rule" : "rules"} on{" "}
+						{datasets.size} {datasets.size === 1 ? "dataset" : "datasets"}
 					</p>
 				</>
 			)}

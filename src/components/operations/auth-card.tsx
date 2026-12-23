@@ -19,7 +19,7 @@ export function AuthCard({
 			>
 				<div className="flex items-center gap-2.5">
 					<Logo />
-					<b className="text-sm tracking-[0.14em]">ANTASENA</b>
+					<b>Antasena</b>
 				</div>
 				<h1>{title}</h1>
 				{children}

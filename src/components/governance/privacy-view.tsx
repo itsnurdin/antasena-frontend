@@ -4,17 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Tag } from "@/components/catalog/badges";
-import { Breakable } from "@/components/ui/breakable";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, SortableTh } from "@/components/ui/data-table";
 import { ExamplesToggle, SearchBox } from "@/components/ui/filters";
 import { LoadError } from "@/components/ui/load-error";
+import { RecordName } from "@/components/ui/record-name";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { specsApi } from "@/lib/api";
 import { useShowExamples } from "@/lib/show-examples";
+import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
+import type { PrivacyEntry } from "@/lib/spec-types";
 import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
 import { Empty, PageHeader } from "./shared";
 
 const UNDECLARED = "not declared";
+const SORT_COLUMNS: SortColumns<PrivacyEntry> = {
+	id: (entry) => entry.id,
+	classification: (entry) => entry.classification ?? UNDECLARED,
+	role: (entry) => entry.reader_role,
+};
 
 export function PrivacyHeader() {
 	return (
@@ -51,13 +58,16 @@ export function PrivacyView() {
 		}
 		return [...found.entries()].sort(([a], [b]) => a.localeCompare(b));
 	}, [visible]);
-	const rows = visible.filter(
+	const sort = parseSort(get("sort"), SORT_COLUMNS);
+	const setSort = (value: string) => set({ sort: value });
+	const matches = visible.filter(
 		(entry) =>
 			(!classification || (entry.classification ?? UNDECLARED) === classification) &&
 			[entry.id, entry.namespace, entry.reader_role, ...entry.pii_columns].some((value) =>
 				value?.toLowerCase().includes(query),
 			),
 	);
+	const rows = sortRows(matches, sort, SORT_COLUMNS);
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -121,10 +131,20 @@ export function PrivacyView() {
 						<DataTable label="PII declarations">
 							<thead>
 								<tr>
-									<th scope="col">Resource</th>
-									<th scope="col">Classification</th>
+									<SortableTh column="id" sort={sort} onSort={setSort}>
+										Resource
+									</SortableTh>
+									<SortableTh
+										column="classification"
+										sort={sort}
+										onSort={setSort}
+									>
+										Classification
+									</SortableTh>
 									<th scope="col">PII columns</th>
-									<th scope="col">Reader role</th>
+									<SortableTh column="role" sort={sort} onSort={setSort}>
+										Reader role
+									</SortableTh>
 									<th scope="col">Retention</th>
 								</tr>
 							</thead>
@@ -135,9 +155,9 @@ export function PrivacyView() {
 											<Link
 												href={`/tables/${encodeURIComponent(entry.id)}`}
 												aria-label={entry.id}
-												className="link font-medium break-words"
+												className="record break-words"
 											>
-												<Breakable text={entry.id} />
+												<RecordName id={entry.id} />
 											</Link>
 											<div className="mt-1 text-xs text-muted">
 												{entry.namespace} / {entry.kind}

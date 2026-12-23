@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NAV_GROUPS } from "@/components/layout/nav-config";
-import { ApiError, specsApi } from "@/lib/api";
+import { ApiError, catalogApi, specsApi } from "@/lib/api";
 import type {
 	ContractDetail,
 	DeclaredCheck,
@@ -11,6 +11,7 @@ import type {
 	DefinitionSummary,
 	PrivacyEntry,
 } from "@/lib/spec-types";
+import { tableFixture } from "@/test/metadata-fixtures";
 import { ContractDetailView } from "./contract-detail-view";
 import { ContractsView } from "./contracts-view";
 import { DefinitionDetailView } from "./definition-detail-view";
@@ -21,6 +22,7 @@ import { QualityView } from "./quality-view";
 vi.mock("next/navigation", () => import("@/test/navigation"));
 vi.mock("@/lib/api", async (original) => ({
 	...(await original<typeof import("@/lib/api")>()),
+	catalogApi: { inventory: vi.fn() },
 	specsApi: {
 		definitions: vi.fn(),
 		definition: vi.fn(),
@@ -32,6 +34,14 @@ vi.mock("@/lib/api", async (original) => ({
 }));
 
 const TABLE = "facility_silver.federated_pue_weekly";
+
+beforeEach(() => {
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [{ ...tableFixture, id: TABLE }],
+		coverage: "complete",
+		source: "morax_preview",
+	});
+});
 
 const summary: DefinitionSummary = {
 	id: TABLE,
@@ -196,7 +206,9 @@ it("lists contracts and shows a contract with the not-results note", async () =>
 	expect(await screen.findByText("Declared rules only.")).toBeTruthy();
 	expect(screen.getByText("more_than 0")).toBeTruthy();
 	expect(screen.getByText("192")).toBeTruthy();
-	expect(screen.getByRole("link", { name: TABLE }).getAttribute("href")).toBe(`/jobs/${TABLE}`);
+	// "Read by" and "Run by": both name the job, and both open it.
+	for (const link of screen.getAllByRole("link", { name: TABLE }))
+		expect(link.getAttribute("href")).toBe(`/jobs/${TABLE}`);
 });
 
 it("filters declared quality rules by origin", async () => {
@@ -206,7 +218,7 @@ it("filters declared quality rules by origin", async () => {
 		note: "Declared rules only.",
 	});
 	show(<QualityView />);
-	expect(await screen.findByText("2 declared rules on 1 datasets")).toBeTruthy();
+	expect(await screen.findByText("2 declared rules on 1 dataset")).toBeTruthy();
 	fireEvent.change(screen.getByRole("combobox", { name: "Filter origin" }), {
 		target: { value: "column" },
 	});
@@ -305,5 +317,60 @@ it("searches declared rules by check, dataset or column", async () => {
 	const box = await screen.findByRole("searchbox", { name: "Search rules" });
 	fireEvent.change(box, { target: { value: "level" } });
 	expect(screen.queryByText("rows_present")).toBeNull();
-	expect(screen.getByText("1 declared rules on 1 datasets")).toBeTruthy();
+	expect(screen.getByText("1 declared rule on 1 dataset")).toBeTruthy();
+});
+
+it("sorts declared rules and links a dataset only when the catalog lists it", async () => {
+	vi.mocked(specsApi.quality).mockResolvedValue({
+		checks: [
+			{ ...check, name: "b_rule", table: TABLE },
+			{ ...check, name: "a_rule", table: "gone.table" },
+		],
+		results_connected: false,
+		note: "Declared rules only.",
+	});
+	show(<QualityView />);
+	// The dataset opens in the catalog; "Run by" on the same row opens the job.
+	await waitFor(() =>
+		expect(
+			screen
+				.getAllByRole("link", { name: TABLE })
+				.some((link) => link.getAttribute("href") === `/catalog?table=${TABLE}`),
+		).toBe(true),
+	);
+	expect(screen.queryByRole("link", { name: "gone.table" })).toBeNull();
+	const names = () =>
+		screen
+			.getAllByRole("row")
+			.slice(1)
+			.map((row) => row.querySelector("td > div")?.textContent);
+	expect(names()).toEqual(["b_rule", "a_rule"]);
+	fireEvent.click(screen.getByRole("button", { name: "Check" }));
+	expect(names()).toEqual(["a_rule", "b_rule"]);
+});
+
+it("says a contract is not declared instead of raising an alarm, and links the dataset", async () => {
+	vi.mocked(specsApi.contract).mockRejectedValue(new ApiError(404, "none"));
+	show(<ContractDetailView dataset={TABLE} />);
+	expect(await screen.findByRole("heading", { level: 1, name: TABLE })).toBeTruthy();
+	expect(screen.getByText(/No data contract is declared/)).toBeTruthy();
+	expect(screen.queryByRole("alert")).toBeNull();
+	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+	expect((await screen.findByRole("link", { name: TABLE })).getAttribute("href")).toBe(
+		`/catalog?table=${TABLE}`,
+	);
+});
+
+it("keeps a failed contract an error with a retry", async () => {
+	vi.mocked(specsApi.contract).mockRejectedValue(new ApiError(503, "down"));
+	show(<ContractDetailView dataset={TABLE} />);
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+});
+
+it("names a definition that is not there", async () => {
+	vi.mocked(specsApi.definition).mockRejectedValue(new ApiError(404, "none"));
+	show(<DefinitionDetailView tableId="no.such" />);
+	expect(await screen.findByRole("heading", { level: 1, name: "no.such" })).toBeTruthy();
+	expect(screen.queryByRole("alert")).toBeNull();
 });

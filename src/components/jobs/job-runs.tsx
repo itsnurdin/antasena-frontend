@@ -3,9 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { isNotFound } from "@/lib/access-error";
-import { ApiError, jobsApi } from "@/lib/api";
+import { airflowProblem } from "@/lib/airflow-error";
+import { jobsApi } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
 import type { JobRun } from "@/lib/types";
 import { RunStatus, Timestamp } from "./run-status";
@@ -66,9 +68,7 @@ export function JobRuns({ jobId }: { jobId: string }) {
 					subject="run history"
 					error={error}
 					message={
-						error instanceof ApiError && error.status === 503
-							? "Airflow execution history is currently unavailable."
-							: "Airflow execution history could not be read."
+						airflowProblem(error) ?? "Airflow execution history could not be read."
 					}
 					onRetry={() => void refetch()}
 				/>
@@ -77,7 +77,7 @@ export function JobRuns({ jobId }: { jobId: string }) {
 					No execution history is available for this DAG.
 				</p>
 			) : (
-				<div className="overflow-x-auto rounded-md border border-line">
+				<ScrollArea label="Job runs, scrollable" className="rounded-md border border-line">
 					<table aria-label="Job runs" className="metadata-table">
 						<thead>
 							<tr>
@@ -95,7 +95,7 @@ export function JobRuns({ jobId }: { jobId: string }) {
 							))}
 						</tbody>
 					</table>
-				</div>
+				</ScrollArea>
 			)}
 		</section>
 	);

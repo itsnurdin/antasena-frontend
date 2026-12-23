@@ -3,9 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
+import { Breakable } from "@/components/ui/breakable";
 import { LoadError } from "@/components/ui/load-error";
+import { MissingRecord } from "@/components/ui/missing-record";
 import { PageTitle } from "@/components/ui/page-title";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
+import { isNotFound } from "@/lib/access-error";
 import { specsApi } from "@/lib/api";
 import { BackLink, Code, Field, Section } from "./shared";
 
@@ -21,6 +25,11 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 			<BackLink href="/tables" label="Back to Table definitions" />
 			{isPending ? (
 				<LoadingSkeleton label="Loading definition..." />
+			) : isError && isNotFound(error) ? (
+				<MissingRecord
+					id={tableId}
+					title="Morax has no definition with this name that you can see. It may have been renamed or removed."
+				/>
 			) : isError ? (
 				<LoadError
 					title="Unable to load the definition"
@@ -33,7 +42,7 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 					<PageTitle
 						eyebrow={`${data.namespace} / ${data.kind} / ${data.tier || "no tier"}`}
 						title={data.id}
-						mono
+						record
 					>
 						<p className="text-sm">{data.description || "No description declared."}</p>
 						<p className="flex flex-wrap gap-x-4 text-sm">
@@ -64,7 +73,10 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 							<Field label="Database" value={data.database} />
 							<Field label="Owner" value={data.owner} />
 							<Field label="Federated source" value={data.federated ? "Yes" : "No"} />
-							<Field label="Specification path" value={data.source_path} />
+							<Field
+								label="Specification path"
+								value={<Breakable text={data.source_path} />}
+							/>
 						</dl>
 					</Section>
 
@@ -81,7 +93,10 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 
 					<Section title={`Columns (${data.columns.length})`}>
 						{data.columns.length ? (
-							<div className="overflow-x-auto rounded-md border border-line">
+							<ScrollArea
+								label="Declared columns, scrollable"
+								className="rounded-md border border-line"
+							>
 								<table aria-label="Declared columns" className="metadata-table">
 									<thead>
 										<tr>
@@ -108,7 +123,7 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 										))}
 									</tbody>
 								</table>
-							</div>
+							</ScrollArea>
 						) : (
 							<p className="text-sm text-muted">No columns declared.</p>
 						)}

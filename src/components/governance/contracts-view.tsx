@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
 import { JobLink } from "@/components/jobs/job-link";
-import { Breakable } from "@/components/ui/breakable";
 import { DataTable, SortableTh } from "@/components/ui/data-table";
 import { FilterSelect, SearchBox } from "@/components/ui/filters";
 import { LoadError } from "@/components/ui/load-error";
+import { RecordName } from "@/components/ui/record-name";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { contractsQuery } from "@/lib/queries";
 import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
@@ -125,9 +125,9 @@ export function ContractsView() {
 											<Link
 												href={`/contracts/${encodeURIComponent(row.dataset)}`}
 												aria-label={row.dataset}
-												className="link font-medium break-words"
+												className="record break-words"
 											>
-												<Breakable text={row.dataset} />
+												<RecordName id={row.dataset} />
 											</Link>
 											<div className="mt-1 max-w-md text-xs text-muted">
 												{row.description}

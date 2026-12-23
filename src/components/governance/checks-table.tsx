@@ -1,7 +1,9 @@
 import { Tag } from "@/components/catalog/badges";
+import { DatasetLink } from "@/components/catalog/dataset-link";
 import { JobLink } from "@/components/jobs/job-link";
 import { Breakable } from "@/components/ui/breakable";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable, SortableTh } from "@/components/ui/data-table";
+import type { SortState } from "@/lib/sort";
 import type { CheckOrigin, DeclaredCheck } from "@/lib/spec-types";
 import { jsonText } from "./shared";
 
@@ -22,17 +24,30 @@ function rule(check: DeclaredCheck): string {
 export function ChecksTable({
 	checks,
 	showTable,
+	sort = null,
+	onSort,
 }: {
 	checks: DeclaredCheck[];
 	showTable: boolean;
+	sort?: SortState | null;
+	/** With it the headers sort; the caller orders `checks`. */
+	onSort?: (value: string) => void;
 }) {
+	const header = (column: string, label: string) =>
+		onSort ? (
+			<SortableTh column={column} sort={sort} onSort={onSort}>
+				{label}
+			</SortableTh>
+		) : (
+			<th scope="col">{label}</th>
+		);
 	return (
 		<DataTable label="Declared checks">
 			<thead>
 				<tr>
-					<th scope="col">Check</th>
-					{showTable ? <th scope="col">Dataset</th> : null}
-					<th scope="col">Severity</th>
+					{header("check", "Check")}
+					{showTable ? header("dataset", "Dataset") : null}
+					{header("severity", "Severity")}
 					<th scope="col">Rule</th>
 					<th scope="col">Run by</th>
 				</tr>
@@ -41,7 +56,7 @@ export function ChecksTable({
 				{checks.map((check) => (
 					<tr key={`${check.source_path}:${check.name}:${check.column ?? ""}`}>
 						<td>
-							<div className="text-ink">{check.name}</div>
+							<div className="font-semibold text-ink">{check.name}</div>
 							{check.description ? (
 								<div className="mt-1 max-w-md text-xs text-muted">
 									{check.description}
@@ -57,8 +72,10 @@ export function ChecksTable({
 						</td>
 						{showTable ? (
 							<td className="break-words">
-								<Breakable text={check.table ?? "—"} />
-								{check.column ? `.${check.column}` : ""}
+								{check.table ? <DatasetLink id={check.table} /> : "—"}
+								{check.column ? (
+									<div className="text-xs text-muted">column {check.column}</div>
+								) : null}
 							</td>
 						) : null}
 						<td>

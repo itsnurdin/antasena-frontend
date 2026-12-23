@@ -2,21 +2,14 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PageTitle } from "@/components/ui/page-title";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { returnTo } from "@/lib/list-place";
 import type { JsonValue } from "@/lib/spec-types";
 import { listHref } from "@/lib/use-url-filters";
 
-export function PageHeader({
-	title,
-	eyebrow = "GOVERNANCE",
-	children,
-}: {
-	title: string;
-	eyebrow?: string;
-	children: ReactNode;
-}) {
+export function PageHeader({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<PageTitle eyebrow={eyebrow} title={title}>
+		<PageTitle title={title}>
 			<p>{children}</p>
 		</PageTitle>
 	);
@@ -67,9 +60,13 @@ export function Field({ label, value }: { label: string; value: ReactNode }) {
 export function Code({ children, label }: { children: string; label: string }) {
 	return (
 		<figure aria-label={label} className="m-0">
-			<pre className="max-h-[32rem] overflow-auto whitespace-pre rounded-md bg-code-bg p-4 font-mono text-xs text-code-ink">
+			<ScrollArea
+				as="pre"
+				label={`${label}, scrollable`}
+				className="max-h-[32rem] whitespace-pre rounded-md bg-code-bg p-4 font-mono text-xs text-code-ink"
+			>
 				{children}
-			</pre>
+			</ScrollArea>
 		</figure>
 	);
 }

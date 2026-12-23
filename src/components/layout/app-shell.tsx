@@ -119,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 			aria-controls="main-navigation-list"
 			aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
 			title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-			className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-side-line text-side-fg hover:bg-side-hover"
+			className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-side-mute hover:bg-side-hover hover:text-side-fg"
 		>
 			{collapsed ? (
 				<ChevronRight size={18} aria-hidden="true" />
@@ -144,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				ref={sidebar}
 				aria-label="Main navigation"
 				data-collapsed={collapsed ? "true" : "false"}
-				className="sticky top-3 mt-3 mb-3 ml-3 flex h-[calc(100dvh-1.5rem)] flex-col gap-1 overflow-y-auto overflow-x-hidden rounded-lg border border-side-line shadow-sm bg-side-bg px-2.5 py-2.5 text-side-fg max-[900px]:hidden"
+				className="sidebar sticky top-3 mt-3 mb-3 ml-3 flex h-[calc(100dvh-1.5rem)] flex-col gap-3 overflow-y-auto overflow-x-hidden rounded-lg bg-side-bg px-2.5 py-3 text-side-fg [scrollbar-color:var(--side-line)_transparent] [scrollbar-width:thin] max-[900px]:hidden"
 			>
 				<div
 					className={`flex items-center gap-1 ${collapsed ? "flex-col" : "justify-between"}`}
@@ -155,7 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 					>
 						<Logo />
 						<span className={collapsed ? "sr-only" : "flex flex-col leading-tight"}>
-							<b className="text-sm tracking-[0.14em]">ANTASENA</b>
+							<b className="text-base tracking-tight">Antasena</b>
 							<small className="whitespace-nowrap text-xs text-side-mute">
 								DCI Data Platform
 							</small>
@@ -163,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 					</Link>
 					{toggleButton}
 				</div>
-				<nav id="main-navigation-list" className="flex flex-col gap-2">
+				<nav id="main-navigation-list" className="flex flex-col gap-3">
 					{NAV_GROUPS.filter((group) => group.items.some((item) => item.ready)).map(
 						(group) => (
 							<div key={group.label} className="flex flex-col gap-0.5">
@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 									className={
 										collapsed
 											? "mx-3 border-t border-side-line"
-											: "px-2.5 text-xs font-medium uppercase tracking-[0.06em] text-side-mute"
+											: "px-2.5 pb-0.5 text-xs text-side-mute"
 									}
 								>
 									<span className={collapsed ? "sr-only" : undefined}>
@@ -189,11 +189,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 												href={item.href}
 												title={collapsed ? item.label : undefined}
 												aria-current={active ? "page" : undefined}
-												className={`flex items-center rounded-md text-left font-medium hover:bg-side-hover ${
+												className={`relative flex items-center rounded-md text-left font-medium hover:bg-side-hover ${
 													collapsed
 														? "mx-auto size-11 justify-center"
 														: "gap-2.5 px-2.5 py-1"
-												} ${active ? "bg-side-act font-bold text-side-act-fg" : ""}`}
+												} ${active ? "bg-side-act font-semibold text-side-act-fg before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-hl" : ""}`}
 											>
 												<Icon
 													size={collapsed ? 20 : 16}
@@ -213,7 +213,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				</nav>
 				{!collapsed && (
 					<details className="mt-auto rounded-md px-2.5 py-1 text-side-mute">
-						<summary className="cursor-pointer py-1 text-xs font-medium uppercase tracking-[0.06em]">
+						<summary className="cursor-pointer py-1 text-xs">
 							Not built yet ({PENDING_ITEMS.length})
 						</summary>
 						<div className="flex flex-col gap-0.5 pt-1">

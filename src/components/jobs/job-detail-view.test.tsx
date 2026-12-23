@@ -89,3 +89,18 @@ it("says no access on a 403 and offers no retry", async () => {
 	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 	expect(screen.queryByText(/private sentinel/)).toBeNull();
 });
+
+it("names a job that is not there, and points to the dataset with that name", async () => {
+	vi.mocked(jobsApi.detail).mockRejectedValue(new ApiError(404, "Job not found"));
+	vi.mocked(catalogApi.inventory).mockResolvedValue({
+		items: [{ ...tableFixture, id: job.id }],
+		coverage: "complete",
+		source: "morax_preview",
+	});
+	view();
+	expect(await screen.findByRole("heading", { level: 1, name: job.id })).toBeTruthy();
+	expect(screen.queryByRole("alert")).toBeNull();
+	expect((await screen.findByRole("link", { name: job.id })).getAttribute("href")).toBe(
+		"/catalog?table=ops.daily",
+	);
+});

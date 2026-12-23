@@ -5,11 +5,12 @@ import { BriefcaseBusiness } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { TierTag } from "@/components/catalog/badges";
-import { Breakable } from "@/components/ui/breakable";
+import { DatasetLink } from "@/components/catalog/dataset-link";
 import { DataTable, SortableTh } from "@/components/ui/data-table";
 import { ExamplesToggle, FilterSelect, SearchBox } from "@/components/ui/filters";
 import { LoadError } from "@/components/ui/load-error";
 import { PageTitle } from "@/components/ui/page-title";
+import { RecordName } from "@/components/ui/record-name";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { describeCron } from "@/lib/cron";
 import { jobsQuery } from "@/lib/queries";
@@ -21,6 +22,7 @@ import { Schedule } from "./schedule";
 
 const SORT_COLUMNS: SortColumns<JobSummary> = {
 	id: (job) => job.id,
+	tier: (job) => job.tier,
 	namespace: (job) => job.namespace,
 	task: (job) => job.task,
 	output: (job) => job.output,
@@ -28,7 +30,7 @@ const SORT_COLUMNS: SortColumns<JobSummary> = {
 
 export function JobsHeader() {
 	return (
-		<PageTitle eyebrow="BATCH" title="Jobs">
+		<PageTitle title="Jobs">
 			<p>
 				Job definitions from Morax. Open a job to inspect available Airflow execution
 				history.
@@ -139,6 +141,9 @@ export function JobsView() {
 							<SortableTh column="id" sort={sort} onSort={setSort}>
 								Job
 							</SortableTh>
+							<SortableTh column="tier" sort={sort} onSort={setSort}>
+								Tier
+							</SortableTh>
 							<SortableTh column="namespace" sort={sort} onSort={setSort}>
 								Namespace
 							</SortableTh>
@@ -158,22 +163,28 @@ export function JobsView() {
 									<Link
 										href={`/jobs/${encodeURIComponent(job.id)}`}
 										aria-label={job.id}
-										className="link font-medium break-words"
+										className="record break-words"
 									>
-										<Breakable text={job.id} />
+										<RecordName id={job.id} />
 									</Link>
-									<div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-										<TierTag tier={job.tier} />
-										<span>{job.owner || "No owner specified"}</span>
+									<div className="mt-0.5 text-xs text-muted">
+										{job.owner || "No owner specified"}
 									</div>
+								</td>
+								<td>
+									{job.tier ? (
+										<TierTag tier={job.tier} />
+									) : (
+										<span className="text-muted">—</span>
+									)}
 								</td>
 								<td className="text-muted">{job.namespace}</td>
 								<td className="whitespace-nowrap text-muted">{job.task || "—"}</td>
 								<td className="whitespace-nowrap">
 									<Schedule interval={job.interval} />
 								</td>
-								<td className="text-muted break-words">
-									<Breakable text={job.output || "—"} />
+								<td className="text-muted">
+									{job.output ? <DatasetLink id={job.output} /> : "—"}
 								</td>
 							</tr>
 						))}

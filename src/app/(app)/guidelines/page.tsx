@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Guidelines" };
 export default function GuidelinesPage() {
 	return (
 		<div className="space-y-4">
-			<PageTitle eyebrow="MORE" title="Guidelines">
+			<PageTitle title="Guidelines">
 				<p>How to read definitions, evidence and request boundaries in Antasena.</p>
 			</PageTitle>
 			<article className="max-w-3xl space-y-4">

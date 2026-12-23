@@ -34,13 +34,13 @@
   --tier-gold: #b58900;
   --code-bg: #121b14;
   --code-ink: #efe6cc;
-  --side-bg: #ffffff;
-  --side-fg: #121b14;
-  --side-mute: #5a6056;
-  --side-line: #deddd2;
-  --side-hover: rgba(18, 27, 20, 0.06);
-  --side-act: #e7eddd;
-  --side-act-fg: #203d28;
+  --side-bg: #203d28;
+  --side-fg: #f3efdf;
+  --side-mute: #b4c2b1;
+  --side-line: rgba(255, 255, 255, 0.14);
+  --side-hover: rgba(255, 255, 255, 0.08);
+  --side-act: rgba(202, 170, 91, 0.2);
+  --side-act-fg: #ffffff;
 }
 
 .dark {
@@ -68,7 +68,7 @@
   --tier-silver: #bcc5d1;
   --tier-gold: #edc64b;
   --code-bg: #0a100b;
-  --side-bg: #0a100b;
+  --side-bg: #14261a;
   --side-fg: #efe6cc;
   --side-mute: #9aa396;
   --side-line: rgba(255, 255, 255, 0.12);
@@ -158,6 +158,9 @@ body {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* The focus green would vanish on the green sidebar. */
+.sidebar { --focus: var(--hl); }
+.sidebar :focus-visible { outline-offset: -2px; }
 
 /* Long tables scroll inside the viewport, so the header and the sideways scrollbar stay in view. */
 /* A link inside a table or a list of facts. The accent is close to the ink in light mode, so the
@@ -165,9 +168,12 @@ body {
 @layer components {
   .link { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: 3px; }
   .link:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+  /* The record a row or a card is about (RecordName). It leads its row, so it needs no underline at rest. */
+  .record { color: var(--ink); text-align: left; text-underline-offset: 3px; }
+  .record:hover { color: var(--accent); text-decoration: underline; }
 
   /* The parts every page is built from: one look for each, sized and spaced by utilities. */
-  .card { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); @apply shadow-sm; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
   .notice { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface2); padding: 12px; }
   .btn { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: 0 12px; color: var(--ink); font-size: 14px; font-weight: 500; white-space: nowrap; }
   .btn:hover:not(:disabled) { border-color: var(--accent); }
@@ -193,11 +199,11 @@ body {
 }
 
 /* Shared compact catalog/ontology surfaces, matching the supplied Antasena reference. */
-.eyebrow { font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.metadata-panel { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; @apply shadow-sm; }
+.eyebrow { font-size: 12px; font-weight: 500; color: var(--muted); }
+.metadata-panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
 .metadata-panel > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .metadata-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
-.metadata-table th { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); background: var(--surface2); white-space: nowrap; }
+.metadata-table th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface2); white-space: nowrap; }
 .metadata-table th, .metadata-table td { padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .metadata-table th { vertical-align: middle; }
 .metadata-table tbody tr:last-child td { border-bottom: 0; }

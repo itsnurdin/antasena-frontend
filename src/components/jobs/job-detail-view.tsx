@@ -1,15 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { DatasetLink, useKnownDatasets } from "@/components/catalog/dataset-link";
 import { BackLink } from "@/components/governance/shared";
 import { Breakable } from "@/components/ui/breakable";
 import { LoadError } from "@/components/ui/load-error";
+import { MissingRecord } from "@/components/ui/missing-record";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
+import { isNotFound } from "@/lib/access-error";
 import { jobsApi } from "@/lib/api";
-import { inventoryQuery, jobsQuery } from "@/lib/queries";
+import { jobsQuery } from "@/lib/queries";
 import { JobLink } from "./job-link";
 import { JobRuns } from "./job-runs";
 import { Schedule } from "./schedule";
@@ -45,22 +47,6 @@ function JobList({ ids, known, empty }: { ids: string[]; known: Set<string>; emp
 	);
 }
 
-/** The output table, linked once the catalog confirms it lists that dataset. */
-function OutputTable({ id }: { id: string }) {
-	const { data } = useQuery(inventoryQuery({ includeExample: true }));
-	if (!data?.items.some((item) => item.id === id))
-		return (
-			<span>
-				<Breakable text={id} />
-			</span>
-		);
-	return (
-		<Link href={`/catalog?table=${encodeURIComponent(id)}`} aria-label={id} className="link">
-			<Breakable text={id} />
-		</Link>
-	);
-}
-
 export function JobDetailView({ jobId }: JobDetailViewProps) {
 	const {
 		data: job,
@@ -76,6 +62,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 
 	// Examples included: an example job is only reachable by link, and its neighbours are examples.
 	const all = useQuery(jobsQuery(true));
+	const datasetExists = useKnownDatasets().has(jobId);
 	const known = new Set((all.data ?? []).map((other) => other.id));
 	const dependents = (all.data ?? [])
 		.filter((other) => other.dependencies.includes(jobId))
@@ -87,6 +74,17 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 
 			{isPending ? (
 				<LoadingSkeleton label="Loading job details..." />
+			) : isError && isNotFound(error) ? (
+				<MissingRecord
+					id={jobId}
+					title="There is no job with this name that you can see. It may have been renamed or removed."
+				>
+					{datasetExists ? (
+						<span>
+							Dataset with this name: <DatasetLink id={jobId} />
+						</span>
+					) : null}
+				</MissingRecord>
 			) : isError ? (
 				<LoadError
 					title="Unable to load job details"
@@ -99,7 +97,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 					<PageTitle
 						eyebrow={`${job.namespace} / ${job.tier || "Unclassified"}`}
 						title={job.id}
-						mono
+						record
 					>
 						<p className="text-sm">
 							Job definition from Morax. Execution history is retrieved from Airflow.
@@ -120,9 +118,12 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 							<DetailField label="Window preset" value={job.preset} />
 							<DetailField
 								label="Output table"
-								value={job.output ? <OutputTable id={job.output} /> : null}
+								value={job.output ? <DatasetLink id={job.output} /> : null}
 							/>
-							<DetailField label="Specification path" value={job.source_path} />
+							<DetailField
+								label="Specification path"
+								value={<Breakable text={job.source_path} />}
+							/>
 							<DetailField label="Example job" value={job.example ? "Yes" : "No"} />
 						</dl>
 					</section>

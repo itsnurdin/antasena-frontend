@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Tag } from "@/components/catalog/badges";
 import { Breakable } from "@/components/ui/breakable";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { datasetHref, type OntologyRelationship } from "@/lib/metadata-types";
 
 export function DatasetLink({ id }: { id: string | null }) {
@@ -21,7 +22,7 @@ export function Relationships({ rows }: { rows: OntologyRelationship[] }) {
 			</p>
 		);
 	return (
-		<div className="overflow-x-auto">
+		<ScrollArea label="Declared relationships, scrollable">
 			<table className="metadata-table">
 				<caption className="sr-only">Declared ontology relationships</caption>
 				<thead>
@@ -71,6 +72,6 @@ export function Relationships({ rows }: { rows: OntologyRelationship[] }) {
 					))}
 				</tbody>
 			</table>
-		</div>
+		</ScrollArea>
 	);
 }

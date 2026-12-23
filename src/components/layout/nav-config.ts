@@ -36,11 +36,11 @@ export interface NavGroup {
 
 export const NAV_GROUPS: NavGroup[] = [
 	{
-		label: "WORKSPACE",
+		label: "Workspace",
 		items: [{ label: "Home", href: "/home", icon: Home, ready: true }],
 	},
 	{
-		label: "CATALOG",
+		label: "Catalog",
 		items: [
 			{ label: "Data catalog", href: "/catalog", icon: Database, ready: true },
 			{ label: "Ontology", href: "/ontology", icon: Network, ready: true },
@@ -49,7 +49,7 @@ export const NAV_GROUPS: NavGroup[] = [
 		],
 	},
 	{
-		label: "BATCH",
+		label: "Batch",
 		items: [
 			{ label: "Jobs", href: "/jobs", icon: Boxes, ready: true },
 			{ label: "Runs", href: "/runs", icon: PlayCircle, ready: true },
@@ -59,14 +59,14 @@ export const NAV_GROUPS: NavGroup[] = [
 		],
 	},
 	{
-		label: "STREAM",
+		label: "Stream",
 		items: [
 			{ label: "Streams", href: "/streams", icon: Waves, ready: false },
 			{ label: "Create stream", href: "/streams/new", icon: Plus, ready: false },
 		],
 	},
 	{
-		label: "GOVERNANCE",
+		label: "Governance",
 		items: [
 			{ label: "Data contracts", href: "/contracts", icon: BookOpenCheck, ready: true },
 			{ label: "Data quality", href: "/quality", icon: Activity, ready: true },
@@ -80,7 +80,7 @@ export const NAV_GROUPS: NavGroup[] = [
 		],
 	},
 	{
-		label: "ACCESS",
+		label: "Access",
 		items: [
 			{ label: "Request access", href: "/access/request", icon: KeyRound, ready: true },
 			{ label: "Roles & permissions", href: "/access/roles", icon: Shield, ready: true },
@@ -88,7 +88,7 @@ export const NAV_GROUPS: NavGroup[] = [
 		],
 	},
 	{
-		label: "MORE",
+		label: "More",
 		items: [
 			{ label: "Guidelines", href: "/guidelines", icon: ListChecks, ready: true },
 			{ label: "Settings", href: "/settings", icon: Settings, ready: true },

@@ -2,9 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { DatasetLink, useKnownDatasets } from "@/components/catalog/dataset-link";
+import { JobLink } from "@/components/jobs/job-link";
+import { Breakable } from "@/components/ui/breakable";
 import { LoadError } from "@/components/ui/load-error";
+import { MissingRecord } from "@/components/ui/missing-record";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
+import { isNotFound } from "@/lib/access-error";
 import { specsApi } from "@/lib/api";
 import type { JsonValue } from "@/lib/spec-types";
 import { ChecksTable } from "./checks-table";
@@ -28,11 +33,24 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 		retry: false,
 	});
 
+	const datasetExists = useKnownDatasets().has(dataset);
+
 	return (
 		<div className="flex flex-col gap-4">
 			<BackLink href="/contracts" label="Back to Data contracts" />
 			{isPending ? (
 				<LoadingSkeleton label="Loading contract..." />
+			) : isError && isNotFound(error) ? (
+				<MissingRecord
+					id={dataset}
+					title="No data contract is declared under this name, so there are no declared checks or SLA to show."
+				>
+					{datasetExists ? (
+						<span>
+							In the data catalog: <DatasetLink id={dataset} />
+						</span>
+					) : null}
+				</MissingRecord>
 			) : isError ? (
 				<LoadError
 					title="Unable to load the contract"
@@ -45,7 +63,7 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 					<PageTitle
 						eyebrow={`${data.namespace} / data contract`}
 						title={data.dataset}
-						mono
+						record
 					>
 						<p className="text-sm">{data.description}</p>
 						<Link href={`/tables/${encodeURIComponent(data.dataset)}`} className="link">
@@ -63,8 +81,20 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 							))}
 							<Field label="Change policy" value={jsonText(data.change_policy)} />
 							<Field label="Support" value={jsonText(data.support)} />
-							<Field label="Read by" value={data.enforced_by.join(", ")} />
-							<Field label="Specification path" value={data.source_path} />
+							<Field
+								label="Read by"
+								value={
+									data.enforced_by.length
+										? data.enforced_by.map((job) => (
+												<JobLink key={job} id={job} className="block" />
+											))
+										: null
+								}
+							/>
+							<Field
+								label="Specification path"
+								value={<Breakable text={data.source_path} />}
+							/>
 						</dl>
 					</Section>
 

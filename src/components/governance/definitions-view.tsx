@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo } from "react";
 import { Tag } from "@/components/catalog/badges";
-import { Breakable } from "@/components/ui/breakable";
 import { DataTable, SortableTh } from "@/components/ui/data-table";
 import { ExamplesToggle, FilterSelect, SearchBox } from "@/components/ui/filters";
 import { LoadError } from "@/components/ui/load-error";
+import { RecordName } from "@/components/ui/record-name";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { definitionsQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
@@ -26,7 +26,7 @@ const SORT_COLUMNS: SortColumns<DefinitionSummary> = {
 
 export function DefinitionsHeader() {
 	return (
-		<PageHeader title="Table definitions" eyebrow="BATCH">
+		<PageHeader title="Table definitions">
 			Resource specifications declared in Morax (tables, views, databases), read-only. A
 			change to a definition is a merge request to Morax, not an edit here.
 		</PageHeader>
@@ -145,9 +145,9 @@ export function DefinitionsView() {
 									<Link
 										href={`/tables/${encodeURIComponent(row.id)}`}
 										aria-label={row.id}
-										className="link font-medium break-words"
+										className="record break-words"
 									>
-										<Breakable text={row.id} />
+										<RecordName id={row.id} />
 									</Link>
 									<div className="mt-1 text-xs text-muted">
 										{row.owner || "No owner declared"}

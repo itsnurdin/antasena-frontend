@@ -17,7 +17,7 @@ import { EntityGraph } from "./entity-graph";
 
 export function OntologyHeader() {
 	return (
-		<PageTitle eyebrow="CATALOG" title="Ontology">
+		<PageTitle title="Ontology">
 			<p>
 				The business things our data describes, called entities. For each one: which table
 				to use, what one row means, and what it connects to.
