@@ -64,22 +64,28 @@ export function EntityDetail({
 	const terms = glossary.data?.terms.filter((term) => term.entity_id === entity.id) ?? [];
 	const notice = glossary.data && !sameNotice(glossary.data, data) ? glossary.data : null;
 	const byId = new Map(data.entities.map((other) => [other.id, other]));
+	const tables = new Set([
+		entity.canonical_table,
+		...entity.representations.map((r) => r.table_id),
+	]);
+	const isThis = (id: string | null, table: string | null) =>
+		id ? id === entity.id : table !== null && tables.has(table);
+	// Whatever their state: a declaration that could not be resolved is still a declaration.
 	const connections = data.relationships.filter(
-		(r) =>
-			r.state === "declared" &&
-			r.source_entity &&
-			r.target_entity &&
-			(r.source_entity === entity.id || r.target_entity === entity.id),
+		(r) => isThis(r.source_entity, r.source_table) || isThis(r.target_entity, r.target_table),
 	);
+	const complete = data.status === "available";
 	const missing = [
 		!entity.description && "a description",
 		!entity.kind && "a kind",
-		!domain.owner && "an owner",
-		!domain.steward && "a steward",
 		!connections.length && "connections to other entities",
 		// Only a complete, readable glossary can show that there is no term.
 		declared && glossary.data?.status === "available" && !terms.length && "glossary terms",
 	].filter((word) => typeof word === "string");
+	// The server withholds these for an entity it could not validate, declared or not.
+	const absent = (
+		<span className="text-muted">{declared ? "Not declared" : "Could not be resolved"}</span>
+	);
 
 	return (
 		<section className="metadata-panel" aria-labelledby="entity-name">
@@ -100,16 +106,10 @@ export function EntityDetail({
 					{entity.canonical_table && declared ? (
 						<DatasetLink id={entity.canonical_table} />
 					) : (
-						<span className="text-muted">
-							{entity.canonical_table
-								? `${entity.canonical_table} (declared, but it could not be resolved)`
-								: "Not declared"}
-						</span>
+						absent
 					)}
 				</Row>
-				<Row label="What one row is">
-					{entity.grain ?? <span className="text-muted">Not declared</span>}
-				</Row>
+				<Row label="What one row is">{entity.grain ?? absent}</Row>
 				<Row label="What makes a row unique" hint="As declared, not checked in the data">
 					{entity.key.length ? (
 						<ul className="flex flex-wrap gap-1.5" aria-label="Key columns">
@@ -120,7 +120,7 @@ export function EntityDetail({
 							))}
 						</ul>
 					) : (
-						<span className="text-muted">Not declared</span>
+						absent
 					)}
 				</Row>
 				{entity.representations.length ? (
@@ -144,7 +144,13 @@ export function EntityDetail({
 							{connections.map((r) => {
 								const source = byId.get(r.source_entity ?? "");
 								const target = byId.get(r.target_entity ?? "");
-								const other = source?.id === entity.id ? target : source;
+								const outgoing = isThis(r.source_entity, r.source_table);
+								const other = outgoing ? target : source;
+								const otherTable = outgoing ? r.target_table : r.source_table;
+								// Named when it is not simply one table to use joined to the other.
+								const special =
+									r.source_table !== source?.canonical_table ||
+									r.target_table !== target?.canonical_table;
 								const how = cardinalityText(
 									r.cardinality,
 									source?.name ?? r.source_entity ?? "",
@@ -160,8 +166,31 @@ export function EntityDetail({
 												{other.name}
 											</Link>
 										) : (
-											"An entity you cannot see"
+											<span className="font-semibold">
+												{otherTable ?? "Unknown"}
+											</span>
+										)}{" "}
+										<span className="text-muted">
+											({r.name.replaceAll("_", " ")})
+										</span>
+										{r.state === "declared" ? null : (
+											<>
+												{" "}
+												<Tag tone="warn">Unresolved</Tag>
+											</>
 										)}
+										{other ? null : (
+											<p className="text-xs text-muted">
+												{r.message ??
+													"The other side is not listed as an entity."}
+											</p>
+										)}
+										{special && r.source_table && r.target_table ? (
+											<p className="text-xs text-muted">
+												Between <code>{r.source_table}</code> and{" "}
+												<code>{r.target_table}</code>
+											</p>
+										) : null}
 										<p className="text-xs text-muted">
 											{how ?? "How many of each is not declared"}
 											{r.join.length
@@ -203,9 +232,12 @@ export function EntityDetail({
 					</Row>
 				) : null}
 			</dl>
-			{missing.length ? (
+			{declared && missing.length ? (
 				<p className="border-t border-line bg-surface2 px-4 py-3 text-xs text-muted">
-					Nobody has declared {list(missing)} yet. Definitions are kept in Morax, in{" "}
+					{complete
+						? `Nobody has declared ${list(missing)} for this entity yet.`
+						: `This response is incomplete and has no ${list(missing.map((word) => word.replace(/^an? /, "")))} for this entity.`}{" "}
+					Definitions are kept in Morax, in{" "}
 					<code className="break-all">{domain.source_path}</code>.
 				</p>
 			) : null}

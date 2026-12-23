@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, expect, it } from "vitest";
 import { returnTo, useListPlace } from "./list-place";
@@ -8,7 +8,7 @@ function List() {
 	useListPlace(box, "Jobs");
 	return (
 		<div ref={box} data-testid="box">
-			<button type="button">row</button>
+			<a href="/jobs/one">row</a>
 		</div>
 	);
 }
@@ -19,7 +19,7 @@ function leave(href: string, top: number) {
 	visit(href);
 	render(<List />);
 	box().scrollTop = top;
-	fireEvent.click(screen.getByRole("button"));
+	fireEvent.click(screen.getByRole("link"));
 	cleanup();
 	visit("/jobs/one");
 }
@@ -47,7 +47,11 @@ it("does not carry an unused return over to a later visit", () => {
 	visit("/jobs?q=later");
 	// Back to a list that never appeared, then on by a click.
 	act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
-	fireEvent.click(document.body);
+	const menu = document.createElement("a");
+	menu.href = "/glossary";
+	document.body.append(menu);
+	fireEvent.click(menu);
+	menu.remove();
 	render(<List />);
 	expect(box().scrollTop).toBe(0);
 });
@@ -70,4 +74,33 @@ it("starts at the top when the list is opened anew", () => {
 	visit("/jobs?q=c");
 	render(<List />);
 	expect(box().scrollTop).toBe(0);
+});
+
+it("still returns after a key press or a click on nothing while the list loads", () => {
+	leave("/jobs?q=slow", 700);
+	visit("/jobs?q=slow");
+	act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+	fireEvent.keyDown(document.body, { key: "Shift" });
+	fireEvent.click(document.body);
+	render(<List />);
+	expect(box().scrollTop).toBe(700);
+});
+
+it("returns to the latest visit, not an earlier one", () => {
+	leave("/jobs?q=twice", 260);
+	visit("/jobs?q=twice");
+	render(<List />);
+	fireEvent.click(document.body);
+	cleanup();
+	act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+	render(<List />);
+	expect(box().scrollTop).toBe(0);
+});
+
+it("gives the focus back to the row that was opened", async () => {
+	leave("/jobs?q=focus", 100);
+	visit("/jobs?q=focus");
+	act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+	render(<List />);
+	await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link")));
 });

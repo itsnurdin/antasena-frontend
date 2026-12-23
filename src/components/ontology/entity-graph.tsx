@@ -1,7 +1,7 @@
 "use client";
 
-import { useId } from "react";
-import { drawable, layoutEntities, NODE_HEIGHT, NODE_WIDTH } from "@/lib/entity-layout";
+import { useEffect, useId, useMemo, useRef } from "react";
+import { layoutEntities, NODE_HEIGHT, NODE_WIDTH } from "@/lib/entity-layout";
 import type { OntologyEntity, OntologyRelationship } from "@/lib/metadata-types";
 
 function shorten(text: string): string {
@@ -21,41 +21,36 @@ export function EntityGraph({
 	onSelect: (id: string) => void;
 }) {
 	const marker = useId();
+	const frame = useRef<HTMLElement>(null);
+	const { positions, edges, width, height } = useMemo(
+		() => layoutEntities(entities, relationships),
+		[entities, relationships],
+	);
+	// A map larger than its frame opens on the selected entity. Only the frame scrolls.
+	const place = positions.get(selected ?? "");
+	const x = place?.x;
+	const y = place?.y;
+	useEffect(() => {
+		const node = frame.current;
+		if (!node || x === undefined || y === undefined) return;
+		const hidden =
+			x < node.scrollLeft ||
+			x + NODE_WIDTH > node.scrollLeft + node.clientWidth ||
+			y < node.scrollTop ||
+			y + NODE_HEIGHT > node.scrollTop + node.clientHeight;
+		if (!hidden) return;
+		node.scrollLeft = x + NODE_WIDTH / 2 - node.clientWidth / 2;
+		node.scrollTop = y + NODE_HEIGHT / 2 - node.clientHeight / 2;
+	}, [x, y]);
 	if (!entities.length)
 		return <p className="p-5 text-muted">No entity mappings have been declared.</p>;
-	const { positions, width, height } = layoutEntities(entities, relationships);
-	const pairs = new Map<string, number>();
-	const edges = drawable(entities, relationships).flatMap((r) => {
-		const a = positions.get(r.source_entity ?? "");
-		const b = positions.get(r.target_entity ?? "");
-		// An entity related to itself has no line to draw; the list below still names it.
-		if (!a || !b || a === b) return [];
-		const forward = a.x < b.x;
-		const sx = a.x + (forward ? NODE_WIDTH : 0);
-		const tx = b.x + (forward ? 0 : NODE_WIDTH);
-		// Several relationships between the same two entities run side by side.
-		const pair = `${r.source_entity}>${r.target_entity}`;
-		const nth = pairs.get(pair) ?? 0;
-		pairs.set(pair, nth + 1);
-		const shift = nth * 18 + (forward ? 0 : 24);
-		const sy = a.y + NODE_HEIGHT / 2 + shift;
-		const ty = b.y + NODE_HEIGHT / 2 + shift;
-		const bend = forward ? 70 : -70;
-		return [
-			{
-				r,
-				path: `M ${sx} ${sy} C ${sx + bend} ${sy}, ${tx - bend} ${ty}, ${tx} ${ty}`,
-				x: (sx + tx) / 2,
-				y: (sy + ty) / 2 - 6,
-			},
-		];
-	});
 	return (
 		<section
+			ref={frame}
 			aria-label="Scrollable ontology diagram"
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: This scroll region must support keyboard scrolling.
 			tabIndex={0}
-			className="overflow-x-auto rounded-lg border border-line bg-surface2 focus-visible:outline-2"
+			className="max-h-[50dvh] overflow-auto rounded-lg border border-line bg-surface2 focus-visible:outline-2"
 		>
 			<svg
 				aria-label="Entity relationship graph"
@@ -77,9 +72,9 @@ export function EntityGraph({
 						<path d="M0,0 L0,6 L7,3 z" fill="var(--muted)" />
 					</marker>
 				</defs>
-				{edges.map(({ r, path }) => (
+				{edges.map(({ id, path }) => (
 					<path
-						key={r.id}
+						key={id}
 						d={path}
 						fill="none"
 						stroke="var(--muted)"
@@ -113,11 +108,11 @@ export function EntityGraph({
 						</foreignObject>
 					);
 				})}
-				{edges.map(({ r, x, y }) => (
+				{edges.map((edge) => (
 					<text
-						key={r.id}
-						x={x}
-						y={y}
+						key={edge.id}
+						x={edge.x}
+						y={edge.y}
 						textAnchor="middle"
 						fill="var(--ink)"
 						stroke="var(--surface2)"
@@ -126,8 +121,8 @@ export function EntityGraph({
 						fontSize="11"
 						fontFamily="var(--font-mono)"
 					>
-						<title>{r.name}</title>
-						{shorten(r.name)}
+						<title>{edge.name}</title>
+						{shorten(edge.name)}
 					</text>
 				))}
 			</svg>

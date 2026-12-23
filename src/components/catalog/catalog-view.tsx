@@ -3,7 +3,15 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { Breakable } from "@/components/ui/breakable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accessDeniedMessage, isRetryable } from "@/lib/access-error";
@@ -15,6 +23,7 @@ import {
 	readCatalogFilters,
 } from "@/lib/catalog-url";
 import { formatCount } from "@/lib/format";
+import { useListPlace } from "@/lib/list-place";
 import { inventoryQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
 import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
@@ -73,6 +82,28 @@ const SORT_COLUMNS: SortColumns<CatalogRow> = {
 
 function address(): URLSearchParams {
 	return new URLSearchParams(window.location.search);
+}
+
+/** Its own component, so the place is restored once the rows are there. */
+function ListBox({
+	box,
+	updating,
+	children,
+}: {
+	box: RefObject<HTMLDivElement | null>;
+	updating: boolean;
+	children: ReactNode;
+}) {
+	useListPlace(box, "Catalog tables");
+	return (
+		<div
+			ref={box}
+			aria-busy={updating}
+			className={`overflow-x-auto split:min-h-0 split:flex-1 split:overflow-y-auto split:[&_thead_th]:sticky split:[&_thead_th]:top-0 ${updating ? "opacity-60" : ""}`}
+		>
+			{children}
+		</div>
+	);
 }
 
 export function CatalogView() {
@@ -383,11 +414,7 @@ export function CatalogView() {
 						<InventoryNotice inventory={inventory} refreshing={list.isFetching} />
 					)}
 					{inventory ? (
-						<div
-							ref={listBox}
-							aria-busy={updating}
-							className={`overflow-x-auto split:min-h-0 split:flex-1 split:overflow-y-auto split:[&_thead_th]:sticky split:[&_thead_th]:top-0 ${updating ? "opacity-60" : ""}`}
-						>
+						<ListBox box={listBox} updating={updating}>
 							<table className="metadata-table" aria-label="Catalog tables">
 								<thead>
 									<tr>
@@ -486,7 +513,7 @@ export function CatalogView() {
 									))}
 								</tbody>
 							</table>
-						</div>
+						</ListBox>
 					) : null}
 					{inventory &&
 					(inventory.coverage === "complete" || inventory.items.length > 0) ? (

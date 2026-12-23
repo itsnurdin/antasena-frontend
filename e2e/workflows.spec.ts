@@ -51,7 +51,8 @@ test("ontology deep link displays declared relationship evidence", async ({ page
 	await expect(page.getByRole("heading", { name: "How they connect" })).toBeVisible();
 	await expect(page.getByRole("heading", { name: "PueWeekly", exact: true })).toBeVisible();
 	await expect(page.getByRole("heading", { name: "All relationships in facility" })).toBeVisible();
-	await expect(page.getByText("in_building", { exact: true }).first()).toBeVisible();
+	const table = page.getByRole("table", { name: "Declared ontology relationships" });
+	await expect(table.getByText("in_building", { exact: true })).toBeVisible();
 	const entities = page.getByRole("navigation", { name: "Entities" });
 	await expect(entities.getByRole("link", { name: "PueWeekly", exact: true })).toHaveAttribute(
 		"aria-current",

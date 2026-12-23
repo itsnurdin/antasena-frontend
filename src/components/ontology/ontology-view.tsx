@@ -137,30 +137,17 @@ export function OntologyView() {
 							<b>{current.id}</b>
 							{current.description ? ` · ${current.description}` : ""}
 						</p>
-						{current.owner || current.steward ? (
-							<p className="text-xs text-muted">
-								{[
-									current.owner && `Owner: ${current.owner}`,
-									current.steward && `Steward: ${current.steward}`,
-								]
-									.filter(Boolean)
-									.join(" · ")}
-							</p>
-						) : null}
+						<p className="text-xs text-muted">
+							{current.owner || current.steward
+								? [
+										current.owner && `Owner: ${current.owner}`,
+										current.steward && `Steward: ${current.steward}`,
+									]
+										.filter(Boolean)
+										.join(" · ")
+								: "This domain lists no owner or steward. The owner of a table is in the catalog."}
+						</p>
 					</div>
-					{edges.length ? (
-						<section aria-labelledby="ontology-map" className="flex flex-col gap-2">
-							<h2 id="ontology-map" className="text-[15px]">
-								How they connect
-							</h2>
-							<EntityGraph
-								entities={data.entities.filter((e) => neighboring.has(e.id))}
-								relationships={edges}
-								selected={selected?.id}
-								onSelect={selectEntity}
-							/>
-						</section>
-					) : null}
 					<div
 						className={`grid min-w-0 items-start gap-4 ${entities.length > 1 ? "grid-cols-[minmax(0,3fr)_minmax(0,8fr)] max-[1100px]:grid-cols-1" : ""}`}
 					>
@@ -176,7 +163,11 @@ export function OntologyView() {
 											<Link
 												href={entityHref(e)}
 												scroll={false}
-												aria-label={e.name}
+												aria-label={
+													e.state === "unresolved"
+														? `${e.name}, unresolved`
+														: e.name
+												}
 												aria-current={
 													selected?.id === e.id ? "true" : undefined
 												}
@@ -214,6 +205,19 @@ export function OntologyView() {
 							</output>
 						)}
 					</div>
+					{edges.length ? (
+						<section aria-labelledby="ontology-map" className="flex flex-col gap-2">
+							<h2 id="ontology-map" className="text-[15px]">
+								How they connect
+							</h2>
+							<EntityGraph
+								entities={data.entities.filter((e) => neighboring.has(e.id))}
+								relationships={edges}
+								selected={selected?.id}
+								onSelect={selectEntity}
+							/>
+						</section>
+					) : null}
 					{relationships.length ? (
 						<section className="metadata-panel">
 							<header>

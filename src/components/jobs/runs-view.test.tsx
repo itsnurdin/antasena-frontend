@@ -5,6 +5,7 @@ import { ApiError, runsApi } from "@/lib/api";
 import { formatTimestamp } from "@/lib/format";
 import { RunsView } from "./runs-view";
 
+vi.mock("next/navigation", () => import("@/test/navigation"));
 vi.mock("@/lib/api", async (original) => ({
 	...(await original<typeof import("@/lib/api")>()),
 	runsApi: { list: vi.fn() },
@@ -31,6 +32,7 @@ beforeEach(() =>
 );
 afterEach(() => {
 	cleanup();
+	window.history.replaceState(null, "", "/");
 	vi.resetAllMocks();
 });
 
@@ -52,6 +54,7 @@ it("renders job links and follows server pagination including filtered empty pag
 		"/jobs/ops.job",
 	);
 	expect(screen.getByText("Not started")).toBeTruthy();
+	expect(window.location.search).toBe("?offset=20");
 	fireEvent.click(screen.getByRole("button", { name: "Previous" }));
 	await waitFor(() => expect(screen.getByText("History window 1")).toBeTruthy());
 });

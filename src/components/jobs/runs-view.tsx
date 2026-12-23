@@ -2,17 +2,21 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
-import { useState } from "react";
 import { DataTable } from "@/components/ui/data-table";
 import { PageTitle } from "@/components/ui/page-title";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { ApiError, runsApi } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { JobLink } from "./job-link";
 import { RunStatus, Timestamp } from "./run-status";
 
 export function RunsView() {
-	const [offset, setOffset] = useState(0);
+	// In the address, so returning from a job shows the same window.
+	const { get, set } = useUrlFilters();
+	const asked = Number(get("offset"));
+	const offset = Number.isSafeInteger(asked) && asked > 0 ? asked : 0;
+	const setOffset = (value: number) => set({ offset: value ? String(value) : "" });
 	const runs = useQuery({
 		queryKey: ["workspace-runs", offset],
 		queryFn: () => runsApi.list(offset),
@@ -116,7 +120,7 @@ export function RunsView() {
 						>
 							Previous
 						</button>
-						<span>History window {offset / 20 + 1}</span>
+						<span>History window {Math.floor(offset / 20) + 1}</span>
 						<button
 							type="button"
 							className="rounded-md border border-line px-3 py-2 disabled:opacity-40"

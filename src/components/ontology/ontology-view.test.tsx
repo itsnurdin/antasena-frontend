@@ -120,11 +120,14 @@ it("retains unresolved declarations but excludes their edges from the graph", as
 	];
 	vi.mocked(metadataApi.ontology).mockResolvedValue(data);
 	view();
-	expect(await screen.findByText("Unresolved")).toBeTruthy();
+	expect((await screen.findAllByText("Unresolved")).length).toBeGreaterThan(0);
 	expect(screen.getByText("Missing join column")).toBeTruthy();
 	// Listed with its problem, but neither drawn nor stated as a connection.
 	expect(screen.queryByLabelText("Entity relationship graph")).toBeNull();
-	expect(screen.queryByText("Connects to")).toBeNull();
+	const card = screen.getByRole("region", { name: "Incident" });
+	expect(within(card).getByText("(at site)")).toBeTruthy();
+	expect(within(card).getByText("Unresolved")).toBeTruthy();
+	expect(within(card).queryByText(/no .*connections/)).toBeNull();
 });
 it("does not draw undeclared relationships", () => {
 	render(
@@ -146,7 +149,7 @@ it("renders the actual draft Facility response without invented relationships", 
 	expect(screen.queryByText(/Data products|Also found in|Connects to/)).toBeNull();
 	expect(
 		await screen.findByText(
-			/^Nobody has declared a description, a kind, an owner, a steward, connections to other entities or glossary terms yet\./,
+			/^Nobody has declared a description, a kind, connections to other entities or glossary terms for this entity yet\./,
 		),
 	).toBeTruthy();
 	expect(screen.getByText("Draft metadata · awaiting domain-owner approval")).toBeTruthy();
@@ -251,9 +254,9 @@ it("distinguishes unavailable glossary evidence from an empty verified result", 
 	view();
 	const panel = await screen.findByRole("region", { name: "Linked glossary terms" });
 	expect(await within(panel).findByRole("alert")).toBeTruthy();
-	expect(screen.queryByText(/glossary terms yet/)).toBeNull();
+	expect(screen.queryByText(/glossary terms for this entity/)).toBeNull();
 	fireEvent.click(within(panel).getByRole("button", { name: "Retry glossary" }));
-	expect(await screen.findByText(/^Nobody has declared .*glossary terms yet/)).toBeTruthy();
+	expect(await screen.findByText(/^Nobody has declared .*glossary terms for/)).toBeTruthy();
 });
 
 it.each([
@@ -281,7 +284,7 @@ it("shows a shared draft notice once", async () => {
 		review_status: "draft",
 	});
 	view();
-	await screen.findByText(/^Nobody has declared .*glossary terms yet/);
+	await screen.findByText(/^Nobody has declared .*glossary terms for/);
 	expect(screen.getAllByText("Draft metadata · awaiting domain-owner approval")).toHaveLength(1);
 });
 
@@ -303,17 +306,23 @@ it("lists the entities of a domain that has several and marks the open one", asy
 		id: "proactive.Report",
 		name: "Report",
 		state: "unresolved",
+		// What the server sends for an entity it could not validate.
+		canonical_table: null,
+		key: [],
+		grain: null,
+		representations: [],
 	});
 	vi.mocked(metadataApi.ontology).mockResolvedValue(data);
 	navigation.params = new URLSearchParams("domain=proactive&entity=proactive.Report");
 	view();
 	const list = await screen.findByRole("navigation", { name: "Entities" });
 	expect(within(list).getAllByRole("link")).toHaveLength(2);
-	expect(within(list).getByRole("link", { name: "Report" }).getAttribute("aria-current")).toBe(
-		"true",
-	);
-	// An unresolved entity's table is named, never linked as if it were usable.
-	expect(screen.getByText(/could not be resolved/)).toBeTruthy();
+	expect(
+		within(list).getByRole("link", { name: "Report, unresolved" }).getAttribute("aria-current"),
+	).toBe("true");
+	// Withheld is not the same as undeclared.
+	expect(screen.getAllByText("Could not be resolved")).toHaveLength(3);
+	expect(screen.queryByText(/Not declared|Nobody has declared/)).toBeNull();
 	const card = screen.getByRole("region", { name: "Report" });
 	expect(within(card).queryByRole("link", { name: "proactive_silver.incident" })).toBeNull();
 });
