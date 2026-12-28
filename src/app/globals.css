@@ -175,3 +175,7 @@ body {
 @keyframes flow-draw { from { stroke-dashoffset: 1; opacity: 0; } to { stroke-dashoffset: 0; } }
 @keyframes flow-march { to { stroke-dashoffset: -16; } }
 @keyframes flow-travel { 0% { offset-distance: 0%; opacity: 0; } 12%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
+
+/* A page that scrolls as a whole ends below Lil Nurdin, so its last buttons can be moved clear of him. */
+body:not(.home) .app:has([data-testid="pet-container"]) .view:not(.fit) { padding-bottom: 170px; }
+body:not(.home) .app:has([data-testid="pet-container"]) .scr { scroll-padding-bottom: 170px; }

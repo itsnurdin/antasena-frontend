@@ -34,7 +34,7 @@ test("Ctrl+K opens a dataset by keyboard and its tab survives a reload", async (
 	const box = page.getByRole("combobox", { name: "Search everything" });
 	await expect(box).toBeFocused();
 	await box.fill(table.id);
-	await expect(page.getByText(/could not search jobs, data contracts, business terms/)).toBeVisible();
+	await expect(page.getByText(/^Results so far: could not search jobs, data contracts, business terms/)).toBeVisible();
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(new RegExp(`table=${table.id}`));
 	await expect(box).toHaveCount(0);
