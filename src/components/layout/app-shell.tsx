@@ -1,418 +1,501 @@
 "use client";
 
-import { type LucideIcon, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+	type CSSProperties,
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import { LilNurdinCompanion } from "@/components/companion/lil-nurdin";
-import { AccountBar, NamespaceLink } from "@/components/operations/account-bar";
+import { HomeHistory } from "@/components/portal/home-history";
+import { Ico, type IconName } from "@/components/portal/ico";
+import { useListWidth } from "@/components/portal/list-width";
+import { MenuFooter } from "@/components/portal/menu-footer";
+import { PageMeta } from "@/components/portal/page-head";
+import { Tip } from "@/components/portal/tip";
+import { Toaster } from "@/components/portal/toast";
 import { Logo } from "@/components/ui/logo";
-import { PageIcon } from "@/components/ui/page-title";
+import { storedValue } from "@/lib/stored-value";
 import { GlobalSearch } from "./global-search";
-import { currentHref, NAV_GROUPS, type NavItem } from "./nav-config";
-import { SearchTrigger } from "./search-trigger";
+import { currentHref, NAV_GROUPS, NAV_ITEMS, type NavGroup, type NavItem } from "./nav-config";
+import { openSearch } from "./open-search";
 
-const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
-/** Pages designed but not built yet. They stay listed (see CLAUDE.md: Streams stays disabled) but folded away. */
-const PENDING_ITEMS = NAV_ITEMS.filter((item) => !item.ready);
-/** Areas with at least one page that works. */
-const AREAS = NAV_GROUPS.map((group) => ({
-	...group,
-	items: group.items.filter((item) => item.ready),
-})).filter((group) => group.items.length > 0);
 const NARROW = "(max-width: 900px)";
-const SIDEBAR_KEY = "antasena:sidebar";
+/** One menu level is wide at a time: the area panel, the main menu, or neither. */
+type Mode = "sub" | "main" | "min";
+const storedMode = storedValue("antasena:nav", (value) => ["sub", "main", "min"].includes(value));
 
-function readCollapsed(): boolean {
-	try {
-		return localStorage.getItem(SIDEBAR_KEY) === "collapsed";
-	} catch {
-		return false;
-	}
-}
-
-function useNarrow() {
+function useMedia(query: string) {
 	return useSyncExternalStore(
 		(notify) => {
-			const query = window.matchMedia?.(NARROW);
-			query?.addEventListener?.("change", notify);
-			return () => query?.removeEventListener?.("change", notify);
+			const media = window.matchMedia?.(query);
+			media?.addEventListener?.("change", notify);
+			return () => media?.removeEventListener?.("change", notify);
 		},
-		() => Boolean(window.matchMedia?.(NARROW)?.matches),
+		() => Boolean(window.matchMedia?.(query)?.matches),
 		() => false,
 	);
 }
 
-function ThemeToggle({ className }: { className: string }) {
-	const { resolvedTheme, setTheme } = useTheme();
+const NOTES: Record<NavItem["data"], string> = {
+	live: "Live page · read from Durin, morax and Airflow through the Antasena API",
+	mixed: "Live page · parts marked “Sample” are examples of what comes next and are not connected",
+	sample: "Sample page · everything here is made-up example data, not connected yet · its buttons change nothing",
+	text: "Guidance page · written text, it reads no data",
+};
 
-	const dark = resolvedTheme === "dark";
-
-	return (
-		<button
-			type="button"
-			onClick={() => setTheme(dark ? "light" : "dark")}
-			aria-label="Switch theme"
-			title="Switch theme"
-			className={`inline-flex shrink-0 items-center justify-center rounded-md ${className}`}
-		>
-			<span className="dark:hidden">
-				<Sun size={16} />
-			</span>
-			<span className="hidden dark:inline-flex">
-				<Moon size={16} />
-			</span>
-		</button>
-	);
-}
-
-function PendingItem({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
-	const Icon = item.icon;
-	return (
-		<span
-			aria-disabled="true"
-			title="Designed in the mockup, not built yet"
-			className={`flex cursor-not-allowed items-center gap-2.5 rounded-md px-2.5 py-1.5 text-side-mute ${collapsed ? "justify-center" : ""}`}
-		>
-			<Icon size={16} aria-hidden="true" />
-			<span className={collapsed ? "sr-only" : "truncate"}>{item.label}</span>
-		</span>
-	);
-}
-
-/** One line of either menu: an area on the left, a page of the current area beside it. */
-function MenuLink({
-	label,
-	href,
-	icon: Icon,
+function PageLink({
+	item,
 	current,
-	here,
-	compact,
+	onNavigate,
 }: {
-	label: string;
-	href: string;
-	icon: LucideIcon;
-	/** This is the page that is open. */
-	current: boolean;
-	/** Drawn as chosen: the page itself, or the area it is in. */
-	here: boolean;
-	compact: boolean;
+	item: NavItem;
+	current?: string;
+	onNavigate?: () => void;
 }) {
 	return (
 		<Link
-			href={href}
-			title={compact ? label : undefined}
-			aria-current={current ? "page" : undefined}
-			className={`flex min-h-9 shrink-0 items-center rounded-sm ${
-				compact ? "size-9 justify-center" : "gap-2.5 px-2 py-1"
-			} ${
-				here
-					? "bg-side-act font-semibold text-side-act-fg"
-					: "font-medium hover:bg-side-hover"
-			}`}
+			href={item.href}
+			className="ni"
+			data-tip={item.label}
+			aria-current={item.href === current ? "page" : undefined}
+			onClick={onNavigate}
 		>
-			<Icon
-				size={19}
-				strokeWidth={1.7}
-				aria-hidden="true"
-				className={`shrink-0 ${here ? "" : "text-side-mute"}`}
-			/>
-			<span className={compact ? "sr-only" : "truncate"}>{label}</span>
+			<Ico name={item.icon} />
+			<span className="t">{item.label}</span>
+			{item.phase ? (
+				<span className="bdg" title={`Roadmap phase ${item.phase}`}>
+					{item.phase}
+				</span>
+			) : null}
 		</Link>
 	);
+}
+
+/** The headings of a long page, for "On this page". Pages with their own tabs have none. */
+function useHeadings(pathname: string) {
+	const [headings, setHeadings] = useState<string[]>([]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page is read again.
+	useEffect(() => {
+		const main = document.getElementById("main-content");
+		if (!main) return;
+		let frame = 0;
+		const read = () => {
+			const next = pageHeadings().map((node) => node.textContent?.trim() ?? "");
+			setHeadings((old) => (old.join("\n") === next.join("\n") ? old : next));
+		};
+		const later = () => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(read);
+		};
+		read();
+		const watch = new MutationObserver(later);
+		watch.observe(main, { childList: true, subtree: true });
+		return () => {
+			cancelAnimationFrame(frame);
+			watch.disconnect();
+		};
+	}, [pathname]);
+	return headings;
+}
+
+function pageHeadings(): HTMLElement[] {
+	const main = document.getElementById("main-content");
+	if (!main || main.querySelector(".x3,.duo,.steps,.tabs")) return [];
+	return [...main.querySelectorAll<HTMLElement>(".panel h3,summary")].filter((node) =>
+		node.textContent?.trim(),
+	);
+}
+
+function jumpTo(index: number) {
+	const heading = pageHeadings()[index];
+	if (!heading) return;
+	const details = heading.closest("details");
+	if (details) details.open = true;
+	const calm = window.matchMedia?.("(prefers-reduced-motion:reduce)").matches;
+	heading.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+	const box = heading.closest("header") ?? heading;
+	box.classList.remove("jumped");
+	void box.offsetWidth;
+	box.classList.add("jumped");
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = usePathname();
 	const current = currentHref(pathname, NAV_ITEMS);
-	const CurrentIcon = NAV_ITEMS.find((item) => item.href === current)?.icon;
-	const narrow = useNarrow();
-	const area = AREAS.find((group) => group.items.some((item) => item.href === current));
-	/** The second menu: the pages of the current area, when there is more than one. */
-	const pages = area && area.items.length > 1 ? area : undefined;
-	// Only one of the two menus is wide at a time, so tables keep their room.
-	const [pagesWide, setPagesWide] = useState(false);
-	// Expanded on first render (server and client agree), then the saved choice is applied.
-	const [collapsed, setCollapsed] = useState(false);
-	useEffect(() => {
-		setCollapsed(readCollapsed());
-	}, []);
-	const compact = collapsed || Boolean(pages && pagesWide);
-	const toggleSidebar = () => {
-		setPagesWide(false);
-		setCollapsed(() => {
-			const next = !compact;
-			try {
-				localStorage.setItem(SIDEBAR_KEY, next ? "collapsed" : "expanded");
-			} catch {
-				/* Blocked storage only forgets the choice. */
-			}
-			return next;
-		});
-	};
-	// Narrow screens: the links live in a menu that closes on navigation and on Escape.
-	const [menuOpen, setMenuOpen] = useState(false);
+	const page = NAV_ITEMS.find((item) => item.href === current);
+	const area = NAV_GROUPS.find((group) => group.items.some((item) => item.href === current));
+	const narrow = useMedia(NARROW);
+	const small = useMedia("(max-width: 1199px)");
+	const saved = storedMode.use() as Mode | null;
+	const mode: Mode = saved ?? (small ? "min" : "sub");
+	const home = current === "/home";
+	/** Pages without a second panel. */
+	const solo = !area || current === "/overview";
+	/** On Home the history hides itself unless the reader pinned it. */
+	const auto = home && !narrow && mode !== "sub";
+	const mainWide = mode === "main" || (solo && mode === "sub");
+	const areaWide = !solo && (mode === "sub" || auto);
+	const width = useListWidth();
+
+	// Each area reopens on the page last used in it.
+	const last = useRef<Record<string, string>>({});
+	if (area && current && !solo) last.current[area.id] = current;
+
+	// Narrow screens: the menu is a drawer, and an area opens in place.
+	const [drawer, setDrawer] = useState(false);
+	const [openArea, setOpenArea] = useState<Record<string, boolean>>({});
 	const menuButton = useRef<HTMLButtonElement>(null);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: a new route closes the menu.
-	useEffect(() => setMenuOpen(false), [pathname]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the drawer.
 	useEffect(() => {
-		if (!menuOpen) return;
+		setDrawer(false);
+		setOpenArea(area ? { [area.id]: true } : {});
+	}, [pathname]);
+	useEffect(() => {
+		if (!drawer) return;
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key !== "Escape") return;
-			setMenuOpen(false);
+			setDrawer(false);
 			menuButton.current?.focus();
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [menuOpen]);
-	// Keep the current page's link in view inside the menu.
-	const mobileCurrent = useRef<HTMLAnchorElement>(null);
+	}, [drawer]);
+
+	// Home has its own background, and the menu and the bar on top let it through.
 	useEffect(() => {
-		if (current)
-			mobileCurrent.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
-	}, [current]);
-	// The same for the menus beside the page, which scroll on a short window.
-	const sidebar = useRef<HTMLElement>(null);
-	useEffect(() => {
-		const link = current && sidebar.current?.querySelector<HTMLElement>("[aria-current=page]");
-		const box = link ? link.parentElement : null;
-		if (!link || !box) return;
-		const view = box.getBoundingClientRect();
-		const place = link.getBoundingClientRect();
-		if (place.bottom > view.bottom) box.scrollTop += place.bottom - view.bottom + 12;
-		else if (place.top < view.top) box.scrollTop -= view.top - place.top + 12;
-	}, [current]);
-	const toggleButton = (
+		document.body.classList.toggle("home", home);
+		return () => document.body.classList.remove("home");
+	}, [home]);
+
+	const { peeked, peek } = usePeek(auto);
+	const headings = useHeadings(pathname);
+	const toggleMain = () => {
+		if (narrow) return setDrawer(false);
+		storedMode.set(mainWide ? "min" : solo ? "sub" : "main");
+	};
+	const mainLabel = narrow
+		? "Close menu"
+		: mainWide
+			? "Collapse the main menu"
+			: "Expand the main menu";
+	const areaLabel = home
+		? auto
+			? "Always show conversations"
+			: "Hide conversations"
+		: areaWide
+			? "Collapse the area panel"
+			: "Expand the area panel";
+	const areaToggle = (
 		<button
 			type="button"
-			onClick={toggleSidebar}
-			aria-expanded={!compact}
-			aria-controls="main-navigation-list"
-			aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
-			title={compact ? "Expand sidebar" : "Collapse sidebar"}
-			className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-side-mute hover:bg-side-hover hover:text-side-fg"
+			className="ib"
+			id="subt"
+			data-tip={areaLabel}
+			aria-label={areaLabel}
+			aria-expanded={areaWide}
+			onClick={() => storedMode.set(mode === "sub" ? "min" : "sub")}
 		>
-			{compact ? (
-				<PanelLeftOpen size={18} aria-hidden="true" />
-			) : (
-				<PanelLeftClose size={18} aria-hidden="true" />
-			)}
+			<Ico name={areaWide && !auto ? "fold" : "unfold"} />
 		</button>
 	);
+	const listed = (group: NavGroup) => group.items.filter((item) => !item.quick && !item.unlisted);
+	const quick = (group: NavGroup) => group.items.filter((item) => item.quick);
+	const [workspace, ...areas] = NAV_GROUPS;
+	const classes = [
+		"app",
+		mainWide && "x1",
+		areaWide && "x2",
+		solo && "nosub",
+		auto && "au",
+		auto && peeked && "peek",
+		drawer && "open",
+	];
+
 	return (
-		<div className="grid min-h-screen grid-cols-[auto_minmax(0,1fr)] max-[900px]:grid-cols-1">
+		<div
+			id="app"
+			className={classes.filter(Boolean).join(" ")}
+			style={width ? ({ "--lw": `${width}px` } as CSSProperties) : undefined}
+		>
 			<a
 				href="#main-content"
 				className="sr-only rounded-md bg-accent px-3 py-2 font-semibold text-accent-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
 			>
 				Skip to main content
 			</a>
-			<aside
-				ref={sidebar}
-				aria-label="Main navigation"
-				data-collapsed={compact ? "true" : "false"}
-				className="sidebar sticky top-2 my-2 ml-2 flex h-[calc(100dvh-1rem)] overflow-hidden rounded-lg border border-side-line bg-bg text-side-fg max-[900px]:hidden"
-			>
-				<div
-					className={`flex flex-col gap-3 bg-side-bg py-3 motion-safe:transition-[width] ${compact ? "w-16" : "w-56 min-[1700px]:w-64"}`}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: Escape does the same. */}
+			<div className="scrim" onClick={() => setDrawer(false)} />
+			<header className="mtop">
+				<button
+					ref={menuButton}
+					type="button"
+					className="ib"
+					aria-label="Open menu"
+					aria-controls="sn"
+					aria-expanded={drawer}
+					onClick={() => setDrawer(true)}
 				>
-					<div
-						className={`flex shrink-0 items-center gap-1 ${compact ? "flex-col" : "justify-between pr-3 pl-4"}`}
-					>
-						<Link href="/home" className="flex min-w-0 items-center gap-2.5 rounded-md">
+					<Ico name="menu" />
+				</button>
+				<Link href="/home" className="bra" aria-label="Antasena, home">
+					<Logo size={32} />
+					<b>Antasena</b>
+				</Link>
+				<button type="button" className="ib" aria-label="Search" onClick={openSearch}>
+					<Ico name="find" />
+				</button>
+			</header>
+			<aside className="sn" id="sn" aria-label="Menu">
+				<nav className="l1" aria-label="Main navigation">
+					<div className="l1h">
+						<Link href="/home" className="bra" aria-label="Antasena, home">
 							<Logo size={32} />
-							<b
-								className={
-									compact ? "sr-only" : "text-base font-semibold text-accent"
-								}
-							>
-								Antasena
-							</b>
+							<b>Antasena</b>
 						</Link>
-						{toggleButton}
+						<button
+							type="button"
+							className="ib"
+							id="navt"
+							data-tip={mainLabel}
+							aria-label={mainLabel}
+							aria-expanded={mainWide}
+							onClick={toggleMain}
+						>
+							<Ico name={narrow ? "close" : mainWide ? "fold" : "unfold"} />
+						</button>
 					</div>
-					{narrow ? null : (
-						<SearchTrigger
-							compact={compact}
-							className={`border-transparent bg-surface2 text-side-mute hover:text-side-fg ${compact ? "" : "mx-3"}`}
-						/>
-					)}
-					<nav
-						id="main-navigation-list"
-						aria-label="Areas"
-						className={`flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto py-0.5 [scrollbar-width:thin] ${compact ? "items-center" : "px-3"}`}
-					>
-						{AREAS.map((group) => (
-							<MenuLink
-								key={group.label}
-								label={group.label}
-								href={group.items[0].href}
-								icon={group.icon}
-								// An area of several pages leaves "current" to the page beside it.
-								current={group.items.length === 1 && group === area}
-								here={group === area}
-								compact={compact}
-							/>
-						))}
-						{compact ? (
-							<div className="sr-only">
-								<h2>Not built yet</h2>
-								{PENDING_ITEMS.map((item) => (
-									<PendingItem key={item.href} item={item} collapsed />
-								))}
-							</div>
-						) : (
-							<details className="mt-auto rounded-md px-2 py-1 text-side-mute">
-								<summary className="cursor-pointer py-1 text-xs">
-									Not built yet ({PENDING_ITEMS.length})
-								</summary>
-								<div className="flex flex-col gap-0.5 pt-1">
-									{PENDING_ITEMS.map((item) => (
-										<PendingItem
-											key={item.href}
-											item={item}
-											collapsed={false}
-										/>
-									))}
-								</div>
-							</details>
-						)}
-					</nav>
-					{narrow ? null : (
-						<div
-							className={`shrink-0 rounded-lg bg-surface2 ${compact ? "mx-2 py-1.5" : "mx-3 p-1.5"}`}
-						>
-							<div
-								className={`flex items-center gap-1.5 ${compact ? "flex-col" : ""}`}
-							>
-								<AccountBar place="sidebar" compact={compact} />
-								<ThemeToggle className="size-9 border border-side-line bg-surface text-side-mute hover:text-side-fg" />
-							</div>
-							<NamespaceLink compact={compact} />
-						</div>
-					)}
-				</div>
-				{pages ? (
-					<div
-						className={`flex flex-col gap-2 py-3 motion-safe:transition-[width] ${pagesWide ? "w-56" : "w-14 items-center"}`}
-					>
-						<div
-							className={`flex min-h-9 items-center ${pagesWide ? "justify-between pr-2 pl-4" : ""}`}
-						>
-							{pagesWide ? (
-								<h2 className="truncate text-accent">{pages.label}</h2>
-							) : null}
-							<button
-								type="button"
-								onClick={() => setPagesWide((old) => !old)}
-								aria-expanded={pagesWide}
-								aria-controls="area-pages"
-								aria-label={pagesWide ? "Hide page names" : "Show page names"}
-								title={pagesWide ? "Hide page names" : "Show page names"}
-								className="inline-flex size-9 items-center justify-center rounded-md text-side-mute hover:bg-side-hover hover:text-side-fg"
-							>
-								{pagesWide ? (
-									<PanelLeftClose size={18} aria-hidden="true" />
-								) : (
-									<PanelLeftOpen size={18} aria-hidden="true" />
-								)}
-							</button>
-						</div>
-						<nav
-							id="area-pages"
-							aria-label={`Pages in ${pages.label}`}
-							className={`flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto py-0.5 [scrollbar-width:thin] ${pagesWide ? "px-3" : "items-center"}`}
-						>
-							{pages.items.map((item) => (
-								<MenuLink
-									key={item.href}
-									label={item.label}
-									href={item.href}
-									icon={item.icon}
-									current={item.href === current}
-									here={item.href === current}
-									compact={!pagesWide}
-								/>
-							))}
-						</nav>
-					</div>
-				) : null}
-			</aside>
-			<div className="flex min-w-0 flex-col">
-				<header className="sticky top-0 z-10 flex min-h-14 flex-wrap items-center justify-end gap-x-3 gap-y-2 border-b border-line bg-bg px-5 py-2 min-[901px]:hidden">
 					<button
-						ref={menuButton}
 						type="button"
-						aria-expanded={menuOpen}
-						aria-controls="mobile-navigation"
-						aria-label={menuOpen ? "Close menu" : "Open menu"}
-						onClick={() => setMenuOpen((old) => !old)}
-						className="inline-flex size-11 items-center justify-center rounded-md border border-line bg-surface text-ink min-[901px]:hidden"
+						className="ni sbtn"
+						data-tip="Search"
+						aria-label="Search"
+						aria-haspopup="dialog"
+						aria-keyshortcuts="Meta+K Control+K"
+						onClick={openSearch}
 					>
-						{menuOpen ? (
-							<X size={18} aria-hidden="true" />
-						) : (
-							<Menu size={18} aria-hidden="true" />
-						)}
+						<Ico name="find" />
+						<span className="t">Search</span>
+						<kbd>Ctrl K</kbd>
 					</button>
-					{narrow ? (
-						<>
-							<SearchTrigger className="mr-auto h-11 max-w-md flex-1 border-line bg-surface text-muted hover:border-accent" />
-							<AccountBar />
-							<ThemeToggle className="size-11 border border-line bg-surface text-ink hover:border-accent" />
-						</>
-					) : null}
-					<nav
-						id="mobile-navigation"
-						aria-label="Mobile navigation"
-						className={`${menuOpen ? "flex" : "hidden"} max-h-[calc(100dvh-7rem)] w-full flex-col gap-3 overflow-y-auto text-sm min-[901px]:hidden`}
-					>
-						{AREAS.map((group) => (
-							<div key={group.label} className="flex flex-col">
-								{group.items.length > 1 ? (
-									<span className="eyebrow">{group.label}</span>
-								) : null}
-								{group.items.map((item) => {
-									const active = item.href === current;
-									return (
-										<Link
-											key={item.href}
-											ref={active ? mobileCurrent : undefined}
-											href={item.href}
-											aria-current={active ? "page" : undefined}
-											onClick={() => setMenuOpen(false)}
-											className={`inline-flex min-h-11 items-center text-accent ${
-												active
-													? "font-bold underline underline-offset-4"
-													: ""
-											}`}
+					<div className="l1a" id="l1a">
+						{workspace.items.map((item) => {
+							const isHome = item.href === "/home";
+							return (
+								<Link
+									key={item.href}
+									href={item.href}
+									className="ni"
+									data-home={isHome || undefined}
+									data-tip={isHome && auto ? undefined : item.label}
+									aria-current={item.href === current ? "page" : undefined}
+									aria-expanded={isHome && auto ? peeked : undefined}
+									aria-controls={isHome && auto ? "l2" : undefined}
+									onClick={(event) => {
+										if (!isHome || !auto) return;
+										// Already on Home: the entry shows the conversations instead.
+										event.preventDefault();
+										const keyboard = event.detail === 0;
+										peek(!keyboard || !peeked);
+										if (keyboard && !peeked)
+											setTimeout(() => {
+												document
+													.querySelector<HTMLElement>("#l2 button")
+													?.focus();
+											}, 40);
+									}}
+								>
+									<Ico name={item.icon} />
+									<span className="t">{item.label}</span>
+								</Link>
+							);
+						})}
+						{areas.map((group) => {
+							const open = Boolean(openArea[group.id]);
+							const here = !solo && group === area;
+							const inside = (
+								<>
+									<Ico name={group.icon} />
+									<span className="t">{group.label}</span>
+									<Ico name="chev" className="chv" />
+								</>
+							);
+							return (
+								<div key={group.id} className={`g ${open ? "open" : ""}`}>
+									{narrow ? (
+										<button
+											type="button"
+											className="ni"
+											aria-expanded={open}
+											aria-current={here || undefined}
+											onClick={() =>
+												setOpenArea((old) => ({
+													...old,
+													[group.id]: !open,
+												}))
+											}
 										>
-											{item.label}
+											{inside}
+										</button>
+									) : (
+										<Link
+											href={last.current[group.id] ?? group.items[0].href}
+											className="ni"
+											data-tip={group.label}
+											aria-current={here || undefined}
+										>
+											{inside}
 										</Link>
-									);
-								})}
-							</div>
-						))}
-					</nav>
-				</header>
-				<main
-					id="main-content"
-					tabIndex={-1}
-					className="flex min-w-0 flex-col gap-4 px-4 pt-2 pb-44 outline-none"
-				>
-					<PageIcon
-						value={CurrentIcon ? <CurrentIcon size={23} strokeWidth={1.7} /> : null}
+									)}
+									{narrow ? (
+										<div className="kids">
+											{[...listed(group), ...quick(group)].map((item) => (
+												<PageLink
+													key={item.href}
+													item={item}
+													current={current}
+													onNavigate={() => setDrawer(false)}
+												/>
+											))}
+										</div>
+									) : null}
+								</div>
+							);
+						})}
+					</div>
+					<MenuFooter narrow={narrow} />
+				</nav>
+				{solo || !area ? null : (
+					<nav
+						className="l2"
+						id="l2"
+						aria-label={home ? "Conversations" : `Pages in ${area.label}`}
 					>
-						{children}
-					</PageIcon>
-				</main>
+						<div className="l2h">
+							<h2>{home ? "Conversations" : area.label}</h2>
+							{areaToggle}
+						</div>
+						{home ? (
+							<HomeHistory />
+						) : (
+							<div className="l2b">
+								{listed(area).map((item) => (
+									<PageLink key={item.href} item={item} current={current} />
+								))}
+								{quick(area).length ? (
+									<div className="lbl">Quick actions</div>
+								) : null}
+								{quick(area).map((item) => (
+									<PageLink key={item.href} item={item} current={current} />
+								))}
+								{headings.length > 2 && page?.outline !== false ? (
+									<>
+										<div className="lbl">On this page</div>
+										{headings.map((text, index) => (
+											<button
+												// biome-ignore lint/suspicious/noArrayIndexKey: headings may repeat.
+												key={index}
+												type="button"
+												className="ni jmp"
+												onClick={() => jumpTo(index)}
+											>
+												<span className="t">{text}</span>
+											</button>
+										))}
+									</>
+								) : null}
+							</div>
+						)}
+					</nav>
+				)}
+			</aside>
+			<div className="main">
+				<div className="mockbar" role="note">
+					{NOTES[page?.data ?? "live"]}
+				</div>
+				<div className="scr" id="scr">
+					<main className="view" id="main-content" tabIndex={-1}>
+						<PageMeta value={{ icon: page?.icon ?? ("info" as IconName) }}>
+							{children}
+						</PageMeta>
+					</main>
+				</div>
 			</div>
-			{/* Mounted once, outside the parts that come and go, so a running answer is never lost. */}
-			<div className="fixed right-4 bottom-4 z-40">
+			{/* Mounted once, outside the parts that come and go, so a running answer is never lost.
+			    Home has its own conversation, so the pet stays out of its way there. */}
+			<div className={`fixed right-4 bottom-4 z-40 ${home ? "hidden" : ""}`}>
 				<LilNurdinCompanion />
 			</div>
 			<GlobalSearch />
+			<Tip />
+			<Toaster />
 		</div>
 	);
+}
+
+/** Conversations on Home that slide over the page while the menu entry or the edge is pointed at. */
+function usePeek(auto: boolean) {
+	const [peeked, setPeeked] = useState(false);
+	const state = useRef({ shown: false, wanted: false, timer: 0 });
+	const peek = useCallback((show: boolean, wait = 0) => {
+		const now = state.current;
+		window.clearTimeout(now.timer);
+		now.wanted = show;
+		const apply = () => {
+			now.shown = show;
+			setPeeked(show);
+		};
+		if (wait) now.timer = window.setTimeout(apply, wait);
+		else apply();
+	}, []);
+	useEffect(() => {
+		if (!auto) return;
+		const now = state.current;
+		const inside = (node: EventTarget | null) =>
+			node instanceof Element && Boolean(node.closest("#l2,#l1a [data-home]"));
+		const over = (event: PointerEvent) => {
+			if (event.pointerType !== "mouse") return;
+			if (inside(event.target) || event.clientX < 8) {
+				if (!now.wanted || !now.shown) peek(true, now.shown ? 0 : 90);
+			} else if (now.wanted && document.activeElement?.id !== "hq") {
+				peek(false, now.shown ? 320 : 0);
+			}
+		};
+		const leave = () => {
+			if (now.wanted) peek(false, 320);
+		};
+		const down = (event: PointerEvent) => {
+			if (now.shown && !inside(event.target)) peek(false);
+		};
+		const focus = (event: FocusEvent) => {
+			if (!now.shown || !now.wanted || inside(event.target)) return;
+			if ((event.target as Element | null)?.id === "main-content") return;
+			if (!document.querySelector("#l2:hover")) peek(false);
+		};
+		const key = (event: KeyboardEvent) => {
+			if (event.key !== "Escape" || !now.shown) return;
+			event.stopImmediatePropagation();
+			peek(false);
+			document.querySelector<HTMLElement>("#l1a [data-home]")?.focus();
+		};
+		document.addEventListener("pointerover", over);
+		document.documentElement.addEventListener("pointerleave", leave);
+		document.addEventListener("pointerdown", down);
+		document.addEventListener("focusin", focus);
+		document.addEventListener("keydown", key, true);
+		return () => {
+			document.removeEventListener("pointerover", over);
+			document.documentElement.removeEventListener("pointerleave", leave);
+			document.removeEventListener("pointerdown", down);
+			document.removeEventListener("focusin", focus);
+			document.removeEventListener("keydown", key, true);
+			peek(false);
+		};
+	}, [auto, peek]);
+	return { peeked, peek };
 }

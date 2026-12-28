@@ -1,8 +1,3 @@
-export function formatCount(value: number | null | undefined): string {
-	if (value === null || value === undefined) return "-";
-	return new Intl.NumberFormat("id-ID").format(value);
-}
-
 export function formatBytes(value: number | null | undefined): string {
 	if (value === null || value === undefined) return "-";
 	const units = ["B", "KB", "MB", "GB", "TB"];

@@ -41,16 +41,17 @@ test("expired cookie refreshes once and resumes an empty catalog", async ({ page
 		return route.fulfill({ status: 204 });
 	});
 	await page.goto("/catalog");
-	await expect(page.getByText("Signed in", { exact: true })).toBeVisible();
-	await expect(page.getByText("No table matches these filters.")).toBeVisible();
+	await page.getByRole("button", { name: /^Account/ }).click();
+	await expect(page.getByRole("group", { name: "Account" })).toContainText("Signed in");
+	await expect(page.getByText("There is no table to show for these filters.")).toBeVisible();
 	expect(attempts).toBe(1);
 });
 
 test("ontology deep link displays declared relationship evidence", async ({ page }) => {
 	await page.goto("/ontology?domain=facility&entity=facility.PueWeekly");
-	await expect(page.getByRole("heading", { name: "How they connect" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Entity graph: facility" })).toBeVisible();
 	await expect(page.getByRole("heading", { name: "PueWeekly", exact: true })).toBeVisible();
-	await expect(page.getByRole("heading", { name: "All relationships in facility" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Relations" })).toBeVisible();
 	const table = page.getByRole("table", { name: "Declared ontology relationships" });
 	await expect(table.getByText("in_building", { exact: true })).toBeVisible();
 	const entities = page.getByRole("navigation", { name: "Entities" });
@@ -72,10 +73,27 @@ test("job draft validates in an authorized source-defined namespace", async ({ p
 		return route.fulfill({ json: validation });
 	});
 	await page.goto("/jobs/new");
-	const namespace = page.getByLabel("Namespace", { exact: true });
-	await expect(namespace.getByRole("option")).toHaveCount(2);
-	await namespace.selectOption("operations");
+	await expect(page.getByRole("button", { name: /^Namespace operations/ })).toBeVisible();
+	await page.getByRole("button", { name: /^python/ }).click();
+	await page.getByRole("button", { name: "Next", exact: true }).click();
+	for (const [label, value] of [
+		["Job name", "facility_silver.phase_two_fixture"],
+		["Owner", "fixture-team"],
+		["Cron interval", "0 22 * * *"],
+		["Start date", "2026-01-01"],
+		["Task version", "1"],
+		["Window size", "1d"],
+		["PYTHON_VERSION", "3.12"],
+		["RUN_COMMAND", "python main.py"],
+		["MAIN_ASSET", "main.py"],
+		["REQUIREMENTS_ASSET", "requirements.txt"],
+	])
+		await page.getByLabel(label, { exact: true }).fill(value);
 	await page.getByLabel("Database folder").selectOption("facility_silver");
+	await page.getByRole("button", { name: "Generate spec" }).click();
+	await page.getByRole("button", { name: "Verify", exact: true }).click();
+	await page.getByRole("button", { name: "Go to the record" }).click();
+	await page.getByLabel("Justification").fill("Browser test of the wizard");
 	await page.getByRole("button", { name: "Validate and preview YAML" }).click();
 	await expect(page.getByText(/name: operations\.phase_two_fixture/).first()).toBeVisible();
 });

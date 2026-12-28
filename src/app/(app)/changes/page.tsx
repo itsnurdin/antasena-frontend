@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ReviewsPage } from "@/components/operations/workflows";
+import { ReviewsPage } from "@/components/operations/change-requests";
 
 export const metadata: Metadata = { title: "Change requests" };
 

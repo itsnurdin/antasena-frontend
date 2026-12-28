@@ -29,7 +29,7 @@ test("Ctrl+K opens a dataset by keyboard and its tab survives a reload", async (
 		if (/Refused to/.test(message.text())) refused.push(message.text());
 	});
 	await page.goto("/settings");
-	await expect(page.getByRole("button", { name: /Search datasets, jobs and pages/ })).toBeVisible();
+	await expect(page.getByRole("button", { name: /^Search/ })).toBeVisible();
 	await page.keyboard.press("Control+k");
 	const box = page.getByRole("combobox", { name: "Search everything" });
 	await expect(box).toBeFocused();
@@ -54,7 +54,7 @@ test("Ctrl+K opens a dataset by keyboard and its tab survives a reload", async (
 
 test("Escape closes the search and returns focus to its button", async ({ page }) => {
 	await page.goto("/settings");
-	const open = page.getByRole("button", { name: /Search datasets, jobs and pages/ });
+	const open = page.getByRole("button", { name: /^Search/ });
 	await open.click();
 	await expect(page.getByRole("dialog", { name: "Search Antasena" })).toBeVisible();
 	await page.keyboard.press("Escape");

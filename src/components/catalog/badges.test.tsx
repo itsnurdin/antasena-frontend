@@ -1,27 +1,20 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { TierTag, UndeclaredTag } from "./badges";
+import { RecordTags } from "./badges";
 
 afterEach(cleanup);
 
+const table = { tier: "silver", federated: false, has_pii: false, example: false };
+
 it("labels a live-only table as not declared in Morax and explains why on hover", () => {
-	render(<UndeclaredTag />);
+	render(<RecordTags table={{ ...table, declared: false }} />);
 	const tag = screen.getByText("not in Morax");
 	expect(tag.closest("[title]")?.getAttribute("title")).toMatch(/not declared in Morax/);
 });
 
-it("shows a tier as its word beside a coloured dot, with a neutral dot for an unknown tier", () => {
+it("says that a tier is missing, and nothing about flags that are unknown", () => {
 	const { container } = render(
-		<>
-			<TierTag tier="gold" />
-			<TierTag tier="platinum" />
-			<TierTag tier="" />
-		</>,
+		<RecordTags table={{ tier: "", federated: null, has_pii: null, example: null }} />,
 	);
-	expect(screen.getByText("gold")).toBeTruthy();
-	expect(screen.getByText("platinum")).toBeTruthy();
-	const dots = [...container.querySelectorAll("[data-tier-dot]")];
-	expect(dots.map((dot) => dot.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
-	expect(dots[0].className).toContain("bg-tier-gold");
-	expect(dots[1].className).toContain("bg-muted");
+	expect(container.textContent).toBe("no tier");
 });

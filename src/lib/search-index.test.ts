@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { rankItems, type SearchItem, searchSections } from "./search-index";
 
-const item = (label: string, group: SearchItem["group"] = "Datasets", keywords = "") => ({
+const item = (label: string, group: SearchItem["group"] = "Tables", keywords = "") => ({
 	key: `${group}:${label}`,
 	group,
 	label,
@@ -13,7 +13,7 @@ const labels = (items: SearchItem[]) => items.map(({ label }) => label);
 
 it("puts exact, leading and part-start matches before the middle of a word and keywords", () => {
 	const items = [
-		item("notes", "Datasets", "about the bill"),
+		item("notes", "Tables", "about the bill"),
 		item("handbill_raw"),
 		item("silver.bill_history"),
 		item("bill_run_log"),
@@ -45,7 +45,7 @@ it("groups by best match and counts what it leaves out", () => {
 	const sections = searchSections(items, "jobs", 2);
 	expect(sections.map(({ group, total }) => [group, total])).toEqual([
 		["Pages", 1],
-		["Datasets", 3],
+		["Tables", 3],
 	]);
 	expect(sections[1].items).toHaveLength(2);
 });

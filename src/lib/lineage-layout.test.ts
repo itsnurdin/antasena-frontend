@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, formatCount } from "./format";
+import { formatBytes } from "./format";
 import { COLUMN_WIDTH, layoutLineage, ROW_HEIGHT } from "./lineage-layout";
 import type { LineageNode } from "./types";
 
@@ -44,7 +44,6 @@ describe("layoutLineage", () => {
 
 describe("format", () => {
 	it("shows a dash for unknown values", () => {
-		expect(formatCount(null)).toBe("-");
 		expect(formatBytes(undefined)).toBe("-");
 	});
 	it("scales bytes", () => {

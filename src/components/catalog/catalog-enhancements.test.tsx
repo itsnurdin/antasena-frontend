@@ -61,9 +61,12 @@ vi.mock("./lineage-graph", () => ({ LineageGraph: () => <p>Lineage diagram</p> }
 vi.mock("@/lib/api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/api")>()),
 	catalogApi: { table: vi.fn(), inventory: vi.fn(), lineage: vi.fn() },
+	jobsApi: { list: async () => [] },
 	metadataApi: { dataset: vi.fn() },
 	specsApi: { contract: vi.fn() },
 }));
+/** The name of a record can wrap after `.` and `_`, which the test library reads as spaces. */
+const named = (id: string) => (name: string) => name.replaceAll(" ", "") === id;
 function view(component: React.ReactNode) {
 	const c = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
 	return render(<QueryClientProvider client={c}>{component}</QueryClientProvider>);
@@ -95,11 +98,11 @@ afterEach(() => {
 it("offers nine detail tabs with keyboard selection and working original columns", async () => {
 	view(<TableDetail id={tableFixture.id} onOpen={vi.fn()} />);
 	const tabs = await screen.findAllByRole("tab");
-	expect(tabs.map((t) => t.textContent)).toEqual([
+	expect(tabs.map((t) => t.querySelector("span")?.textContent)).toEqual([
 		"Overview",
 		"Columns",
 		"Lineage",
-		"ERD",
+		"ERD (ontology)",
 		"Quality",
 		"Drift",
 		"Governance",
@@ -108,13 +111,11 @@ it("offers nine detail tabs with keyboard selection and working original columns
 	]);
 	fireEvent.click(screen.getByRole("tab", { name: "Columns" }));
 	expect(screen.getByText("Business key")).toBeTruthy();
-	fireEvent.keyDown(screen.getByRole("tab", { name: "Columns" }), { key: "End" });
-	expect(screen.getByRole("tab", { name: "Access" }).getAttribute("aria-selected")).toBe("true");
-	expect(await screen.findByText("Access not configured")).toBeTruthy();
-	fireEvent.keyDown(screen.getByRole("tab", { name: "Access" }), { key: "Home" });
-	expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe(
-		"true",
-	);
+	// The arrow keys move between the tabs; Enter or Space opens the one in focus.
+	screen.getByRole("tab", { name: "Columns" }).focus();
+	fireEvent.keyDown(screen.getByRole("tab", { name: "Columns" }), { key: "ArrowUp" });
+	expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Overview" }));
+	fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
 	expect(await screen.findByRole("link", { name: "Incident" })).toHaveProperty(
 		"href",
 		expect.stringContaining("/ontology?domain=proactive"),
@@ -123,11 +124,9 @@ it("offers nine detail tabs with keyboard selection and working original columns
 it("shows explicit states for quality (no contract) and usage (not connected)", async () => {
 	vi.mocked(specsApi.contract).mockRejectedValue(new ApiError(404, "none"));
 	view(<TableDetail id={tableFixture.id} onOpen={vi.fn()} initialTab="quality" />);
-	expect(await screen.findByText("No data contract is declared for this dataset")).toBeTruthy();
+	expect(await screen.findByText("No data contract is declared for this table")).toBeTruthy();
 	fireEvent.click(screen.getByRole("tab", { name: "Usage" }));
-	expect(
-		await screen.findByText("Query usage and popularity metrics are not connected."),
-	).toBeTruthy();
+	expect(await screen.findByText(/Usage readings are not connected/)).toBeTruthy();
 });
 it("uses actual ontology relationships in ERD", async () => {
 	view(<TableDetail id={tableFixture.id} onOpen={vi.fn()} initialTab="erd" />);
@@ -147,10 +146,10 @@ it("keeps original catalog columns available when metadata fails", async () => {
 it("sends existing tier, PII, federation and search filters to the API", async () => {
 	view(<CatalogView />);
 	await screen.findByRole("button", { name: tableFixture.id });
-	expect(screen.getByText("Complete for this source snapshot.")).toBeTruthy();
-	fireEvent.click(screen.getByRole("button", { name: /^gold/ }));
+	expect(screen.getByText(/complete for this source snapshot/)).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "gold" }));
 	fireEvent.click(screen.getByRole("button", { name: /^Has PII/ }));
-	fireEvent.click(screen.getByRole("button", { name: /^Federated/ }));
+	fireEvent.click(screen.getByRole("button", { name: "federated_" }));
 	fireEvent.change(screen.getByLabelText("Search the catalog"), {
 		target: { value: "incident" },
 	});
@@ -167,7 +166,7 @@ it("shows empty and error catalog states", async () => {
 		source: "metadata_service",
 	});
 	const first = view(<CatalogView />);
-	expect(await screen.findByText("No table matches these filters.")).toBeTruthy();
+	expect(await screen.findByText("No matching tables.")).toBeTruthy();
 	first.unmount();
 	vi.mocked(catalogApi.inventory).mockRejectedValue(new Error("unreachable"));
 	view(<CatalogView />);
@@ -181,8 +180,9 @@ it("labels actual Facility dataset metadata draft and keeps its missing joins em
 	expect(screen.getByRole("link", { name: "PueWeekly" }).getAttribute("href")).toBe(
 		"/ontology?domain=facility&entity=facility.PueWeekly",
 	);
-	// No diagram of a single box.
-	expect(screen.queryByLabelText("Entity relationship graph")).toBeNull();
+	expect(
+		screen.getByRole("img", { name: "incident, without declared relationships" }),
+	).toBeTruthy();
 	expect(screen.queryByText("site_code = site_code")).toBeNull();
 });
 
@@ -196,8 +196,8 @@ it.each([false, true])(
 		});
 		view(<CatalogView />);
 		expect(await screen.findByText(/Partial catalog/)).toBeTruthy();
-		expect(screen.queryByText("No table matches these filters.")).toBeNull();
-		expect(screen.queryByText(/^0 datasets/)).toBeNull();
+		expect(screen.queryByText("No matching tables.")).toBeNull();
+		expect(screen.queryByText(/^\d+ of \d|indexed$/)).toBeNull();
 		if (hasRows) expect(screen.getByRole("button", { name: tableFixture.id })).toBeTruthy();
 	},
 );
@@ -214,7 +214,7 @@ it("withdraws stale rows on a timed-out refresh and recovers without a false zer
 	void client.invalidateQueries({ queryKey: ["catalog-inventory"] });
 	expect(await screen.findByText(/previous results were hidden/i)).toBeTruthy();
 	expect(screen.queryByRole("button", { name: tableFixture.id })).toBeNull();
-	expect(screen.queryByText(/^0 datasets/)).toBeNull();
+	expect(screen.queryByText(/^0 (of|available|found)|indexed/)).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 	expect(await screen.findByRole("button", { name: tableFixture.id })).toBeTruthy();
 });
@@ -255,7 +255,7 @@ describe("catalog filters in the URL", () => {
 		expect((screen.getByLabelText("Search the catalog") as HTMLInputElement).value).toBe(
 			"ledger",
 		);
-		expect(screen.getByRole("button", { name: /^gold/ }).getAttribute("aria-pressed")).toBe(
+		expect(screen.getByRole("button", { name: "gold" }).getAttribute("aria-pressed")).toBe(
 			"true",
 		);
 		expect(screen.getByLabelText<HTMLInputElement>("Include examples").checked).toBe(false);
@@ -263,6 +263,7 @@ describe("catalog filters in the URL", () => {
 
 	it("offers namespace and kind options from the unfiltered inventory and writes the choice", async () => {
 		view(<CatalogView />);
+		fireEvent.click(await screen.findByRole("button", { name: "More filters" }));
 		const namespace = (await screen.findByLabelText("Namespace")) as HTMLSelectElement;
 		await screen.findByRole("option", { name: "finance" });
 		expect([...namespace.options].map((option) => option.value)).toEqual([
@@ -286,6 +287,8 @@ describe("catalog filters in the URL", () => {
 	it("keeps a linked value selectable when it is not in the available options", async () => {
 		navigation.params = new URLSearchParams("namespace=archived");
 		view(<CatalogView />);
+		// A filter from a link opens the panel that holds it.
+		expect(screen.getByRole("button", { name: "More filters (1)" })).toBeTruthy();
 		await screen.findByRole("option", { name: "archived" });
 		expect((screen.getByLabelText("Namespace") as HTMLSelectElement).value).toBe("archived");
 	});
@@ -297,11 +300,8 @@ describe("catalog filters in the URL", () => {
 		expect(navigation.params.toString()).toBe(
 			`namespace=operations&tier=silver&table=${encodeURIComponent(tableFixture.id)}`,
 		);
-		// A selection is a history entry, so the browser's Back returns to the list.
+		// A selection is a history entry, so the browser's Back returns to the one before.
 		expect(navigation.push).toHaveBeenCalledTimes(1);
-		fireEvent.click(screen.getByRole("button", { name: "Back to results" }));
-		expect(navigation.params.toString()).toBe("namespace=operations&tier=silver");
-		fireEvent.click(screen.getByRole("button", { name: tableFixture.id }));
 		fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
 		expect(navigation.params.toString()).toBe(`table=${encodeURIComponent(tableFixture.id)}`);
 		expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
@@ -328,18 +328,16 @@ describe("catalog filters in the URL", () => {
 		expect(window.location.search).toBe("");
 	});
 
-	it("lets a link to an unknown dataset be closed, without a pointless Retry", async () => {
-		navigation.params = new URLSearchParams("q=ledger&table=nope.bad");
+	it("says so for a link to an unknown table, without a pointless Retry or another table", async () => {
+		navigation.params = new URLSearchParams("table=nope.bad");
 		vi.mocked(catalogApi.table).mockRejectedValue(new ApiError(404, "unknown table"));
 		view(<CatalogView />);
-		// Closable while it is still loading, too.
-		expect(screen.getByRole("button", { name: "Close dataset" })).toBeTruthy();
 		expect((await screen.findByRole("alert")).textContent).toContain(
 			"nope.bad is not in the catalog",
 		);
 		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-		fireEvent.click(screen.getByRole("button", { name: "Close dataset" }));
-		expect(window.location.search).toBe("?q=ledger");
+		expect(catalogApi.table).toHaveBeenCalledExactlyOnceWith("nope.bad");
+		expect(await screen.findByRole("button", { name: tableFixture.id })).toBeTruthy();
 	});
 
 	it("files a waiting search under the list entry when a row is opened", async () => {
@@ -362,18 +360,16 @@ describe("catalog filters in the URL", () => {
 		replaceState.mockRestore();
 	});
 
-	it("pops back to the list and returns focus to the opened row", async () => {
+	it("gives the focus to the row of the table that Back returns to", async () => {
+		vi.mocked(catalogApi.table).mockImplementation(async (id) => ({ ...tableFixture, id }));
 		view(<CatalogView />);
 		fireEvent.click(await screen.findByRole("button", { name: tableFixture.id }));
-		const heading = await screen.findByRole("heading", { name: tableFixture.id });
-		await waitFor(() => expect(document.activeElement).toBe(heading));
-		fireEvent.click(screen.getByRole("button", { name: "Back to results" }));
-		expect(navigation.back).toHaveBeenCalledTimes(1);
-		await waitFor(() =>
-			expect(document.activeElement).toBe(
-				screen.getByRole("button", { name: tableFixture.id }),
-			),
-		);
+		fireEvent.click(screen.getByRole("button", { name: view2.id }));
+		await waitFor(() => expect(document.activeElement?.textContent).toBe(view2.id));
+		expect(document.activeElement?.tagName).toBe("SPAN");
+		act(() => navigation.back());
+		await screen.findByRole("heading", { name: named(tableFixture.id) });
+		expect(document.activeElement).toBe(screen.getByRole("button", { name: tableFixture.id }));
 	});
 
 	it("writes search text to the URL after a pause and follows back/forward", async () => {
@@ -396,6 +392,7 @@ describe("catalog filters in the URL", () => {
 			coverage: "partial",
 			source: "metadata_service",
 		});
+		navigation.params = new URLSearchParams("kind=table");
 		const first = view(<CatalogView />);
 		expect(
 			await screen.findByText(
@@ -412,22 +409,20 @@ describe("catalog filters in the URL", () => {
 });
 
 describe("focus after choosing a dataset", () => {
-	it("moves focus to the loaded dataset heading after a selection", async () => {
+	it("moves focus to the name of the loaded table after a selection", async () => {
 		view(<CatalogView />);
 		const choice = await screen.findByRole("button", { name: tableFixture.id });
 		choice.focus();
 		fireEvent.click(choice);
-		const heading = await screen.findByRole("heading", { level: 2, name: tableFixture.id });
-		await waitFor(() => expect(document.activeElement).toBe(heading));
-		expect(screen.getByRole("region", { name: tableFixture.id })).toBeTruthy();
+		const heading = await screen.findByRole("heading", { name: named(tableFixture.id) });
+		await waitFor(() => expect(heading.contains(document.activeElement)).toBe(true));
+		expect(screen.getByRole("tabpanel", { name: tableFixture.id })).toBeTruthy();
 	});
 
 	it("leaves focus alone when a deep link or reload opens the dataset", async () => {
 		navigation.params = new URLSearchParams({ table: tableFixture.id });
 		view(<CatalogView />);
-		const heading = await screen.findByRole("heading", { level: 2, name: tableFixture.id });
-		await screen.findByRole("tab", { name: "Overview" });
-		expect(document.activeElement).not.toBe(heading);
+		await screen.findByText("Incident records");
 		expect(document.activeElement).toBe(document.body);
 	});
 
@@ -437,7 +432,8 @@ describe("focus after choosing a dataset", () => {
 		fireEvent.click(await screen.findByRole("button", { name: tableFixture.id }));
 		const alert = await screen.findByRole("alert");
 		expect(alert.textContent).toContain(`Unable to load ${tableFixture.id}`);
-		await waitFor(() => expect(document.activeElement).toBe(alert.parentElement));
+		// The name of the table, with its error right after it.
+		await waitFor(() => expect(document.activeElement?.textContent).toBe(tableFixture.id));
 	});
 
 	it("moves focus to the next dataset opened from the lineage relationships", async () => {
@@ -472,11 +468,11 @@ describe("focus after choosing a dataset", () => {
 		);
 		view(<CatalogView />);
 		fireEvent.click(await screen.findByRole("button", { name: tableFixture.id }));
-		await screen.findByRole("heading", { level: 2, name: tableFixture.id });
+		await screen.findByRole("heading", { name: named(tableFixture.id) });
 		fireEvent.click(screen.getByRole("tab", { name: "Lineage" }));
 		fireEvent.click(await screen.findByRole("button", { name: upstream.id }));
-		const next = await screen.findByRole("heading", { level: 2, name: upstream.id });
-		await waitFor(() => expect(document.activeElement).toBe(next));
+		const next = await screen.findByRole("heading", { name: named(upstream.id) });
+		await waitFor(() => expect(next.contains(document.activeElement)).toBe(true));
 	});
 });
 
@@ -488,10 +484,12 @@ it("says 'no access' on a 403 and offers no retry", async () => {
 	).toBeTruthy();
 	expect(screen.queryByText("Retry")).toBeNull();
 });
-it("puts the complete-coverage notice in the list footer and a partial warning above it", async () => {
+it("says that the catalog is complete, or warns above the list that it is partial", async () => {
 	view(<CatalogView />);
-	const complete = await screen.findByText("Complete for this source snapshot.");
-	expect(complete.closest("footer")?.textContent).toContain("1 dataset");
+	expect(
+		await screen.findByText(/Durin \(metadata service\) · complete for this source snapshot/),
+	).toBeTruthy();
+	expect(screen.getByText("1 of 1")).toBeTruthy();
 	cleanup();
 
 	vi.mocked(catalogApi.inventory).mockResolvedValue({
@@ -501,7 +499,7 @@ it("puts the complete-coverage notice in the list footer and a partial warning a
 	});
 	view(<CatalogView />);
 	const partial = await screen.findByText(/Partial catalog\./);
-	expect(partial.closest("footer")).toBeNull();
+	expect(screen.getByText("1 available")).toBeTruthy();
 	const table = screen.getByRole("table", { name: "Catalog tables" });
 	expect(partial.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
@@ -517,7 +515,7 @@ it("filters by database in the address, without sending it to the API", async ()
 	view(<CatalogView />);
 	expect(await screen.findByRole("button", { name: other.id })).toBeTruthy();
 	expect(screen.queryByRole("button", { name: tableFixture.id })).toBeNull();
-	expect(screen.getByText(/^1 dataset/)).toBeTruthy();
+	expect(screen.getByText("1 of 2")).toBeTruthy();
 	expect(catalogApi.inventory).not.toHaveBeenCalledWith(
 		expect.objectContaining({ database: expect.anything() }),
 	);
@@ -527,8 +525,9 @@ it("filters by database in the address, without sending it to the API", async ()
 
 it("counts the whole catalog in the filters, and only when it is complete", async () => {
 	view(<CatalogView />);
-	expect(await screen.findByRole("button", { name: /^All tiers\s*1$/ })).toBeTruthy();
-	expect(screen.getByRole("button", { name: /^gold\s*0$/ })).toBeTruthy();
+	await screen.findByRole("button", { name: tableFixture.id });
+	expect(screen.getByRole("button", { name: "All tiers" }).title).toBe("1 in the whole catalog");
+	expect(screen.getByRole("button", { name: "gold" }).title).toBe("0 in the whole catalog");
 	cleanup();
 	vi.mocked(catalogApi.inventory).mockResolvedValue({
 		items: [tableFixture],
@@ -537,7 +536,7 @@ it("counts the whole catalog in the filters, and only when it is complete", asyn
 	});
 	view(<CatalogView />);
 	await screen.findByRole("button", { name: tableFixture.id });
-	expect(screen.getByRole("button", { name: "All tiers" })).toBeTruthy();
+	expect(screen.getByRole("button", { name: "All tiers" }).title).toBe("");
 });
 
 describe("list layout, sorting and tabs in the URL", () => {
@@ -554,30 +553,42 @@ describe("list layout, sorting and tabs in the URL", () => {
 		});
 	});
 
-	it("uses the full width with more columns until a dataset is open, and Close returns to it", async () => {
+	it("shows the first table listed beside the list, without naming it in the address or taking focus", async () => {
+		vi.mocked(catalogApi.table).mockImplementation(async (id) => ({ ...tableFixture, id }));
 		view(<CatalogView />);
-		expect(await screen.findByRole("columnheader", { name: "Description" })).toBeTruthy();
-		// No row count is known, so there is no column of dashes.
-		expect(screen.queryByRole("columnheader", { name: "Rows" })).toBeNull();
-		fireEvent.click(await screen.findByRole("button", { name: other.id }));
-		expect(screen.queryByRole("columnheader", { name: "Description" })).toBeNull();
-		fireEvent.click(await screen.findByRole("button", { name: "Close dataset" }));
-		expect(await screen.findByRole("columnheader", { name: "Description" })).toBeTruthy();
-		expect(navigation.params.get("table")).toBeNull();
+		const heading = await screen.findByRole("heading", { name: named(tableFixture.id) });
+		await screen.findByText("Incident records");
+		expect(window.location.search).toBe("");
+		expect(heading.contains(document.activeElement)).toBe(false);
+		// It stays while the list changes, and opening a tab names both.
+		vi.mocked(catalogApi.inventory).mockResolvedValue({
+			items: [other],
+			coverage: "complete",
+			source: "metadata_service",
+		});
+		fireEvent.click(screen.getByRole("button", { name: "gold" }));
+		await screen.findByText("1 of 2");
+		fireEvent.click(screen.getByRole("tab", { name: "Drift" }));
+		expect(navigation.params.toString()).toBe(
+			`tier=gold&table=${encodeURIComponent(tableFixture.id)}&tab=drift`,
+		);
 	});
 
 	it("sorts by a header, keeps the order in the address and clears it on the third click", async () => {
 		view(<CatalogView />);
-		const header = await screen.findByRole("button", { name: "Columns" });
 		expect(await screen.findByRole("button", { name: other.id })).toBeTruthy();
+		const header = screen.getByRole("button", { name: "Table" });
 		fireEvent.click(header);
-		expect(navigation.params.get("sort")).toBe("columns");
-		expect(rowIds()).toEqual([tableFixture.id, other.id]);
-		fireEvent.click(header);
+		expect(navigation.params.get("sort")).toBe("id");
 		expect(rowIds()).toEqual([other.id, tableFixture.id]);
+		fireEvent.click(header);
+		expect(rowIds()).toEqual([tableFixture.id, other.id]);
 		expect(header.closest("th")?.getAttribute("aria-sort")).toBe("descending");
 		fireEvent.click(header);
 		expect(navigation.params.get("sort")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "More filters" }));
+		fireEvent.change(screen.getByLabelText("Sort by"), { target: { value: "-columns" } });
+		expect(rowIds()).toEqual([other.id, tableFixture.id]);
 	});
 
 	it("keeps the open tab in the address, without a history entry, and keeps keyboard focus", async () => {
@@ -587,8 +598,9 @@ describe("list layout, sorting and tabs in the URL", () => {
 		expect(columns.getAttribute("aria-selected")).toBe("true");
 		columns.focus();
 		fireEvent.keyDown(columns, { key: "ArrowRight" });
-		expect(navigation.params.get("tab")).toBe("lineage");
 		const lineage = screen.getByRole("tab", { name: "Lineage" });
+		fireEvent.click(lineage);
+		expect(navigation.params.get("tab")).toBe("lineage");
 		expect(lineage.getAttribute("aria-selected")).toBe("true");
 		expect(document.activeElement).toBe(lineage);
 		fireEvent.click(screen.getByRole("tab", { name: "Overview" }));
@@ -598,11 +610,11 @@ describe("list layout, sorting and tabs in the URL", () => {
 
 	it("marks the old rows as updating and never counts them as the new result", async () => {
 		view(<CatalogView />);
-		await screen.findByText(/^2 datasets/);
+		await screen.findByText("2 of 2");
 		vi.mocked(catalogApi.inventory).mockReturnValue(new Promise(() => {}));
-		fireEvent.click(screen.getByRole("button", { name: /^gold/ }));
+		fireEvent.click(screen.getByRole("button", { name: "gold" }));
 		expect(await screen.findByText("Updating…")).toBeTruthy();
-		expect(screen.queryByText(/^2 datasets/)).toBeNull();
+		expect(screen.queryByText("2 of 2")).toBeNull();
 		expect(document.querySelector("[aria-busy=true]")).toBeTruthy();
 	});
 });

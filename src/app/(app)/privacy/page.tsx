@@ -6,14 +6,18 @@ import { LoadingSkeleton } from "@/components/ui/skeleton";
 export const metadata: Metadata = { title: "Data privacy" };
 
 export default function PrivacyPage() {
-	// The filters come from the address, which is only known in the browser.
+	// The open tab and the filters come from the address, which is only known in the browser.
 	return (
 		<Suspense
 			fallback={
-				<div className="flex flex-col gap-4">
+				<>
 					<PrivacyHeader />
-					<LoadingSkeleton label="Loading PII declarations..." />
-				</div>
+					<section className="panel">
+						<div className="pb">
+							<LoadingSkeleton label="Loading PII declarations..." />
+						</div>
+					</section>
+				</>
 			}
 		>
 			<PrivacyView />

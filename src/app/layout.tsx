@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 import { Providers } from "@/providers/providers";
 import "./globals.css";
 
-const dmSans = localFont({
-	src: "../fonts/dm-sans.woff2",
+const inter = localFont({
+	src: "../fonts/inter.woff2",
 	weight: "100 900",
-	variable: "--font-dm-sans",
+	variable: "--font-inter",
 	display: "swap",
 });
 const jetbrains = localFont({
@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 		<html
 			lang="en"
 			suppressHydrationWarning
-			className={`${dmSans.variable} ${jetbrains.variable}`}
+			className={`${inter.variable} ${jetbrains.variable}`}
 		>
 			<body>
 				<Providers>{children}</Providers>

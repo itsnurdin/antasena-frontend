@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { DefinitionDetailView } from "@/components/governance/definition-detail-view";
 
 export async function generateMetadata({
 	params,
@@ -9,11 +8,7 @@ export async function generateMetadata({
 	return { title: (await params).tableId };
 }
 
-export default async function TableDefinitionPage({
-	params,
-}: {
-	params: Promise<{ tableId: string }>;
-}) {
-	const { tableId } = await params;
-	return <DefinitionDetailView tableId={tableId} />;
+/** The layout draws the list and the open record; this address only names the page. */
+export default function Page() {
+	return null;
 }

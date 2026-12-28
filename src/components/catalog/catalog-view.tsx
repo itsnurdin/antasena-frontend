@@ -1,19 +1,11 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
-import { RecordName } from "@/components/ui/record-name";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PageHead } from "@/components/portal/page-head";
+import { Detail, Split } from "@/components/portal/split";
+import { Tag } from "@/components/portal/tag";
 import {
 	CATALOG_TIERS,
 	CLEAR_FILTERS,
@@ -21,49 +13,43 @@ import {
 	hasActiveFilters,
 	readCatalogFilters,
 } from "@/lib/catalog-url";
-import { formatCount } from "@/lib/format";
-import { useListPlace } from "@/lib/list-place";
 import { inventoryQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
 import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
-import type { CatalogSummary as CatalogRow } from "@/lib/types";
-import { SortableTh } from "../ui/data-table";
-import { ExamplesToggle, FilterSelect, SearchBox } from "../ui/filters";
+import type { CatalogInventory, CatalogSummary } from "@/lib/types";
 import { LoadError } from "../ui/load-error";
-import { PageTitle } from "../ui/page-title";
-import { Tag, TierDot, TierTag, UndeclaredTag } from "./badges";
+import { Skeleton } from "../ui/skeleton";
+import { Chip, type Choice, MoreFilters } from "./catalog-filters";
+import { CatalogRows } from "./catalog-list";
+import { kindLabel } from "./facts";
 import { InventoryNotice } from "./inventory-notice";
 import { TableDetail } from "./table-detail";
 
-/**
- * A filter button. `count` is how
- * many datasets it stands for in the whole catalog, whatever else is filtered.
- */
-function Chip({
-	pressed,
-	onClick,
-	count,
-	children,
-}: {
-	pressed: boolean;
-	onClick: () => void;
-	count?: number;
-	children: React.ReactNode;
-}) {
-	return (
-		<button
-			type="button"
-			aria-pressed={pressed}
-			onClick={onClick}
-			className="chip max-[1100px]:h-11"
-		>
-			{children}
-			{count === undefined ? null : (
-				<span className="font-normal tabular-nums text-muted">{count}</span>
-			)}
-		</button>
-	);
-}
+const SOURCES: Record<CatalogInventory["source"], string> = {
+	metadata_service: "Durin (metadata service)",
+	morax_preview: "Morax definitions (preview)",
+	morax_clickhouse_preview: "Morax and ClickHouse (preview)",
+};
+
+const SORT_COLUMNS: SortColumns<CatalogSummary> = {
+	id: (row) => row.id,
+	tier: (row) => row.tier,
+	owner: (row) => row.owner,
+	columns: (row) => row.column_count,
+	rows: (row) => row.rows,
+};
+const SORT_LABELS: Record<string, string> = {
+	id: "Name",
+	"-id": "Name, Z to A",
+	owner: "Owner",
+	"-owner": "Owner, Z to A",
+	tier: "Tier",
+	"-tier": "Tier, Z to A",
+	"-columns": "Most columns",
+	columns: "Fewest columns",
+	"-rows": "Most rows",
+	rows: "Fewest rows",
+};
 
 function uniqueSorted(values: string[], current: string | undefined): string[] {
 	const found = new Set(values.filter(Boolean));
@@ -71,48 +57,14 @@ function uniqueSorted(values: string[], current: string | undefined): string[] {
 	return [...found].sort();
 }
 
-function kindLabel(kind: string): string {
-	return kind.replaceAll("_", " ");
-}
-
-const SORT_COLUMNS: SortColumns<CatalogRow> = {
-	id: (row) => row.id,
-	tier: (row) => row.tier,
-	owner: (row) => row.owner,
-	columns: (row) => row.column_count,
-	rows: (row) => row.rows,
-};
-
 function address(): URLSearchParams {
 	return new URLSearchParams(window.location.search);
-}
-
-/** Its own component, so the place is restored once the rows are there. */
-function ListBox({
-	box,
-	updating,
-	children,
-}: {
-	box: RefObject<HTMLDivElement | null>;
-	updating: boolean;
-	children: ReactNode;
-}) {
-	useListPlace(box, "Catalog tables");
-	return (
-		<div
-			ref={box}
-			aria-busy={updating}
-			className={`overflow-x-auto split:min-h-0 split:flex-1 split:overflow-y-auto split:[&_thead_th]:sticky split:[&_thead_th]:top-0 ${updating ? "opacity-60" : ""}`}
-		>
-			{children}
-		</div>
-	);
 }
 
 export function CatalogView() {
 	const router = useRouter();
 	const params = useSearchParams();
-	const selected = params.get("table");
+	const named = params.get("table");
 
 	// The URL is the only source of filter state, so a link or reload restores the same view.
 	const [showExamples, setShowExamples] = useShowExamples();
@@ -154,109 +106,65 @@ export function CatalogView() {
 	});
 	const inventory = list.isError ? undefined : list.data;
 	const updating = list.isPlaceholderData;
+	const partial = inventory?.coverage === "partial";
 	const sort = parseSort(params.get("sort") ?? "", SORT_COLUMNS);
 	// The API has no database filter, so this one is applied to its answer.
 	const database = params.get("database")?.trim() || undefined;
-	const matches = (inventory?.items ?? []).filter(
-		(item) => !database || item.database === database,
+	const items = sortRows(
+		(inventory?.items ?? []).filter((item) => !database || item.database === database),
+		sort,
+		SORT_COLUMNS,
 	);
-	const items = sortRows(matches, sort, SORT_COLUMNS);
-	const setSort = (value: string) => update({ sort: value || undefined });
-	// With nothing open the list has the whole page, and room for more columns.
-	const wide = !selected;
-	const hasRowCounts = items.some((item) => item.rows !== null && item.rows !== undefined);
-	const columnCount = wide ? 5 + (hasRowCounts ? 1 : 0) : 1;
+
+	// Without a table in the address the first one listed is shown. It stays while the filters
+	// change, so the record does not jump under the reader.
+	const [first, setFirst] = useState<string>();
+	if (!first && items.length) setFirst(items[0].id);
+	const selected = named ?? first ?? items[0]?.id;
 
 	// Options come from the unfiltered inventory (same cache entry as the default view).
-	const facetFilters = { includeExample: filters.includeExample };
-	const facets = useQuery(inventoryQuery(facetFilters));
-	const facetItems = facets.isError ? [] : (facets.data?.items ?? []);
-	const namespaces = uniqueSorted(
-		facetItems.map((item) => item.namespace),
-		filters.namespace,
-	);
-	const databases = uniqueSorted(
-		facetItems
-			.filter((item) => !filters.namespace || item.namespace === filters.namespace)
-			.map((item) => item.database),
-		database,
-	);
+	const facets = useQuery(inventoryQuery({ includeExample: filters.includeExample }));
+	const facetInventory = facets.isError ? undefined : facets.data;
+	const facetItems = facetInventory?.items ?? [];
 	// Only a complete inventory can say how many there are.
-	const total = (test: (item: CatalogRow) => boolean | null) =>
-		facets.data?.coverage === "complete" ? facetItems.filter(test).length : undefined;
-	const datasets = total(() => true);
+	const total = (test: (item: CatalogSummary) => boolean | null) =>
+		facetInventory?.coverage === "complete" ? facetItems.filter(test).length : undefined;
+	const tables = total(() => true);
 	const undeclared = total((item) => item.declared === false);
-	/** The narrow list has no room for counts in its filters. */
-	const chipCount = (test: (item: CatalogRow) => boolean | null) =>
-		wide ? total(test) : undefined;
-	const kinds = uniqueSorted(
-		facetItems.map((item) => item.kind),
-		filters.kind,
-	);
 
-	// The dataset the user just chose; its detail takes focus once it has loaded.
+	// The table the user just chose; its detail takes focus once it has loaded.
 	const [chosen, setChosen] = useState<string | null>(null);
-	// A selection is a history entry, so Back returns to the list.
-	const listScroll = useRef<number | null>(null);
-	// The dataset whose entry sits directly on top of the list's, so "Back to results" can pop it.
-	const openedFromList = useRef<string | null>(null);
 	const typed = useRef(text);
 	typed.current = text;
 	const open = useCallback(
 		(id: string) => {
 			const now = address();
-			const fromList = !now.get("table");
-			if (fromList) listScroll.current = window.scrollY;
-			openedFromList.current = fromList ? id : null;
 			setChosen(id);
-			// A search still waiting for its pause belongs to the list entry: write it there now,
-			// or its late update would cancel this navigation and Back would forget it.
+			// A search still waiting for its pause belongs to the entry being left: write it there
+			// now, or its late update would cancel this navigation and Back would forget it.
 			clearTimeout(timer.current);
 			const q = typed.current.trim() || undefined;
 			written.current = q ?? "";
 			if ((q ?? "") !== (now.get("q") ?? "")) update({ q });
-			router.push(catalogHref(now, { q, table: id, tab: undefined }), {
-				scroll: false,
-			});
+			if (now.get("table") === id) return;
+			router.push(catalogHref(now, { q, table: id, tab: undefined }), { scroll: false });
 		},
 		[router, update],
 	);
-	const closeDetail = () => {
-		if (openedFromList.current === selected) router.back();
-		else update({ table: undefined, tab: undefined });
-	};
-	// Closing the detail removes the focused heading; hand focus back to the row it came from.
-	const previous = useRef(selected);
+	// After Back or Forward the name that had the focus is gone; the row of the table now shown
+	// gets it. Not at first, and not for a table just chosen, whose detail takes it.
+	const shown = useRef(selected);
 	useEffect(() => {
-		const closed = previous.current;
-		previous.current = selected;
-		if (!closed || selected) return;
-		setChosen(null);
+		const before = shown.current;
+		shown.current = selected;
+		if (!before || !selected || before === selected || chosen === selected) return;
 		if (document.activeElement !== document.body) return;
 		const rows = document.querySelectorAll<HTMLElement>("[data-dataset]");
-		[...rows].find((row) => row.dataset.dataset === closed)?.focus({ preventScroll: true });
-	}, [selected]);
-	// On a narrow screen the detail replaces the list; put the reader back where they were.
-	useLayoutEffect(() => {
-		if (!window.matchMedia?.("(max-width: 1099px)").matches) return;
-		if (selected) window.scrollTo(0, 0);
-		else if (listScroll.current !== null) window.scrollTo(0, listScroll.current);
-	}, [selected]);
-	// Opening a dataset narrows the list, so bring its row back into view. Only the list scrolls.
-	const listBox = useRef<HTMLDivElement>(null);
-	const listReady = Boolean(inventory);
-	useEffect(() => {
-		const box = listBox.current;
-		if (!selected || !listReady || !box) return;
-		const rows = box.querySelectorAll<HTMLElement>("[data-dataset]");
-		const row = [...rows].find((node) => node.dataset.dataset === selected)?.closest("tr");
-		if (!row) return;
-		const view = box.getBoundingClientRect();
-		const place = row.getBoundingClientRect();
-		if (place.top < view.top + 40 || place.bottom > view.bottom)
-			box.scrollTop += place.top - view.top - 80;
-	}, [selected, listReady]);
-	const setTab = (tab: string) => update({ tab: tab === "overview" ? undefined : tab });
+		[...rows].find((row) => row.dataset.dataset === selected)?.focus({ preventScroll: true });
+	}, [selected, chosen]);
+	// The table is named with its tab, so a reload shows the same tab of the same table.
+	const setTab = (tab: string) =>
+		update({ table: selected, tab: tab === "overview" ? undefined : tab });
 	const clearFilters = () => {
 		// A search still waiting for its pause would come back after the clear.
 		clearTimeout(timer.current);
@@ -264,341 +172,247 @@ export function CatalogView() {
 		setText("");
 		update(CLEAR_FILTERS);
 	};
-	const examplesToggle = (
-		<ExamplesToggle
-			checked={filters.includeExample === true}
-			onChange={(checked) => {
-				setShowExamples(checked);
-				update({ examples: checked ? "true" : undefined });
-			}}
-		/>
-	);
-	const behindDetail = selected ? "max-[1100px]:hidden" : "";
+
+	const choices: Choice[] = [
+		{
+			label: "Namespace",
+			all: "All namespaces",
+			value: filters.namespace ?? "",
+			options: uniqueSorted(
+				facetItems.map((item) => item.namespace),
+				filters.namespace,
+			).map((value) => ({ value, label: value })),
+			// A database belongs to one namespace, so an older choice could match nothing.
+			onChange: (value) => update({ namespace: value, database: undefined }),
+		},
+		{
+			label: "Database",
+			all: "All databases",
+			value: database ?? "",
+			options: uniqueSorted(
+				facetItems
+					.filter((item) => !filters.namespace || item.namespace === filters.namespace)
+					.map((item) => item.database),
+				database,
+			).map((value) => ({ value, label: value })),
+			onChange: (value) => update({ database: value }),
+		},
+		{
+			label: "Kind",
+			all: "All kinds",
+			value: filters.kind ?? "",
+			options: uniqueSorted(
+				facetItems.map((item) => item.kind),
+				filters.kind,
+			).map((value) => ({ value, label: kindLabel(value) })),
+			onChange: (value) => update({ kind: value }),
+		},
+		{
+			label: "Sort by",
+			all: "Catalog order",
+			value: sort ? `${sort.descending ? "-" : ""}${sort.key}` : "",
+			options: Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label })),
+			onChange: (value) => update({ sort: value }),
+		},
+	];
+
+	const status = updating
+		? "Updating…"
+		: !inventory
+			? ""
+			: partial
+				? `${items.length} available`
+				: tables === undefined
+					? `${items.length} found`
+					: `${items.length} of ${tables}`;
 
 	return (
 		<>
-			<div className={`flex flex-col gap-4 ${behindDetail}`}>
-				<PageTitle
-					title="Data catalog"
-					count={datasets === undefined ? null : `${datasets} in the whole catalog`}
-				>
-					<p>Tables and views in the configured catalog. Open one to see its details.</p>
-				</PageTitle>
-			</div>
-			<div
-				className={`grid min-w-0 items-start gap-4 max-[1100px]:grid-cols-1 ${wide ? "grid-cols-1" : "grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"}`}
-			>
-				<section
-					className={`flex min-w-0 flex-col overflow-hidden card split:sticky split:top-3 split:max-h-[calc(100dvh-1.5rem)] ${behindDetail}`}
-				>
-					<header
-						className={`flex gap-2.5 border-b border-line p-3 ${wide ? "flex-wrap items-center gap-x-4" : "flex-col"}`}
-					>
-						<div className={wide ? "flex min-w-72 flex-1" : "flex"}>
-							<SearchBox
-								label="Search the catalog"
-								placeholder="Search tables, columns or descriptions…"
-								value={text}
-								onChange={search}
-							/>
-						</div>
-						<div
-							className={
-								wide
-									? "flex flex-wrap gap-2"
-									: "grid grid-cols-2 gap-2 [&>select]:min-w-0"
+			<PageHead
+				title="Data catalog"
+				count={
+					tables === undefined
+						? undefined
+						: {
+								n: tables,
+								label: `${tables === 1 ? "table" : "tables"} indexed${list.isFetching && !updating && !list.isPending ? " · refreshing" : ""}`,
 							}
-						>
-							<FilterSelect
-								label="Namespace"
-								all="All namespaces"
-								value={filters.namespace ?? ""}
-								options={namespaces}
-								// A database belongs to one namespace, so an older choice could match nothing.
-								onChange={(value) =>
-									update({ namespace: value, database: undefined })
-								}
-							/>
-							<FilterSelect
-								label="Database"
-								all="All databases"
-								value={database ?? ""}
-								options={databases}
-								onChange={(value) => update({ database: value })}
-							/>
-							<FilterSelect
-								label="Kind"
-								all="All kinds"
-								value={filters.kind ?? ""}
-								options={kinds.map((name) => ({
-									value: name,
-									label: kindLabel(name),
-								}))}
-								onChange={(value) => update({ kind: value })}
-							/>
-							{wide ? null : examplesToggle}
+				}
+				aside={
+					inventory ? (
+						<div className="chips">
+							<Tag tone={partial ? "warn" : "info"}>
+								Source: {SOURCES[inventory.source]} ·{" "}
+								{partial ? "incomplete" : "complete for this source snapshot"}
+							</Tag>
+							{undeclared ? (
+								<Tag tone="warn">{undeclared} not declared in Morax</Tag>
+							) : null}
 						</div>
-						{facets.isError ? (
-							<p className="text-xs text-muted">
-								Namespace, database and kind options are unavailable. Current
-								filters still apply.
-							</p>
-						) : facets.data?.coverage === "partial" ? (
-							<p className="text-xs text-muted">
-								Namespace, database and kind options list the available results
-								only.
-							</p>
-						) : null}
-						<div className="flex flex-wrap items-center gap-1.5">
-							<fieldset aria-label="Tier" className="flex flex-wrap gap-1.5">
-								<Chip
-									pressed={filters.tier === undefined}
-									onClick={() => update({ tier: undefined })}
-									count={chipCount(() => true)}
-								>
-									All tiers
-								</Chip>
-								{CATALOG_TIERS.map((name) => (
-									<Chip
-										key={name}
-										pressed={filters.tier === name}
-										onClick={() => update({ tier: name })}
-										count={chipCount((item) => item.tier === name)}
-									>
-										<TierDot tier={name} />
-										{name}
-									</Chip>
-								))}
-							</fieldset>
-							<Chip
-								pressed={Boolean(filters.pii)}
-								onClick={() => update({ pii: filters.pii ? undefined : "true" })}
-								count={chipCount((item) => item.has_pii)}
-							>
-								Has PII
-							</Chip>
-							<Chip
-								pressed={Boolean(filters.federated)}
-								onClick={() =>
-									update({ federated: filters.federated ? undefined : "true" })
+					) : null
+				}
+			>
+				Every ClickHouse table the platform knows, with its columns, PII, owner, ontology
+				entity, contract and lineage. Read on your behalf. Tables of other namespaces are
+				listed too. Column values are never shown here, so PII stays hidden.
+			</PageHead>
+			<Split
+				list={
+					<section className="panel lb" aria-label="Tables">
+						<header>
+							<h3>Tables</h3>
+							<output className="muted">{status}</output>
+						</header>
+						<div className="pb grid gap-2.5 border-b border-line">
+							<input
+								id="cq"
+								type="search"
+								className="field border bg-surface"
+								aria-label="Search the catalog"
+								placeholder="Search table name, column or description"
+								value={text}
+								onChange={(event) => search(event.target.value)}
+							/>
+							<MoreFilters
+								choices={choices}
+								examples={filters.includeExample === true}
+								onExamples={(checked) => {
+									setShowExamples(checked);
+									update({ examples: checked ? "true" : undefined });
+								}}
+								note={
+									facets.isError
+										? "Namespace, database and kind options are unavailable. Current filters still apply."
+										: facets.data?.coverage === "partial"
+											? "Namespace, database and kind options list the available results only."
+											: undefined
 								}
-								count={chipCount((item) => item.federated)}
-							>
-								Federated
-							</Chip>
-							{wide ? <div className="px-1">{examplesToggle}</div> : null}
-							{(hasActiveFilters(filters) || database) && (
-								<button type="button" className="link" onClick={clearFilters}>
+								chips={
+									<>
+										<Chip
+											pressed={filters.tier === undefined}
+											count={tables}
+											onClick={() => update({ tier: undefined })}
+										>
+											All tiers
+										</Chip>
+										{CATALOG_TIERS.map((name) => (
+											<Chip
+												key={name}
+												pressed={filters.tier === name}
+												count={total((item) => item.tier === name)}
+												onClick={() => update({ tier: name })}
+											>
+												{name}
+											</Chip>
+										))}
+										<Chip
+											pressed={Boolean(filters.pii)}
+											count={total((item) => item.has_pii)}
+											onClick={() =>
+												update({ pii: filters.pii ? undefined : "true" })
+											}
+										>
+											Has PII
+										</Chip>
+										<Chip
+											pressed={Boolean(filters.federated)}
+											count={total((item) => item.federated)}
+											onClick={() =>
+												update({
+													federated: filters.federated
+														? undefined
+														: "true",
+												})
+											}
+										>
+											federated_
+										</Chip>
+									</>
+								}
+							/>
+							{hasActiveFilters(filters) || database ? (
+								<button
+									type="button"
+									className="link justify-self-start"
+									onClick={clearFilters}
+								>
 									Clear filters
 								</button>
-							)}
+							) : null}
 						</div>
-					</header>
-					{list.isPending ? (
-						<output className="block p-4">
-							<span className="sr-only">Loading catalog…</span>
-							<div className="space-y-3">
+						{list.isPending ? (
+							<output className="pb block space-y-3">
+								<span className="sr-only">Loading catalog…</span>
 								{["r1", "r2", "r3", "r4", "r5"].map((id) => (
 									<Skeleton key={id} className="h-10 w-full" />
 								))}
-							</div>
-						</output>
-					) : null}
-					{list.isError && (
-						<div className="p-5">
-							<LoadError
-								inPanel
-								title="Catalog unavailable"
-								subject="the catalog"
-								error={list.error}
-								message={
-									list.data && !updating
-										? "Previous results were hidden after the refresh failed."
-										: "The list of datasets could not be read."
-								}
-								onRetry={() => void list.refetch()}
-							/>
-						</div>
-					)}
-					{inventory?.coverage === "partial" && (
-						<InventoryNotice inventory={inventory} refreshing={list.isFetching} />
-					)}
-					{inventory ? (
-						<ListBox box={listBox} updating={updating}>
-							<table className="metadata-table" aria-label="Catalog tables">
-								<thead>
-									<tr>
-										<SortableTh column="id" sort={sort} onSort={setSort}>
-											Dataset
-										</SortableTh>
-										{wide && (
-											<>
-												<SortableTh
-													column="tier"
-													sort={sort}
-													onSort={setSort}
-												>
-													Tier
-												</SortableTh>
-												<th scope="col">Description</th>
-												<SortableTh
-													column="owner"
-													sort={sort}
-													onSort={setSort}
-												>
-													Owner
-												</SortableTh>
-											</>
-										)}
-										{wide && (
-											<SortableTh
-												column="columns"
-												sort={sort}
-												onSort={setSort}
-												align="right"
-											>
-												Columns
-											</SortableTh>
-										)}
-										{wide && hasRowCounts && (
-											<SortableTh
-												column="rows"
-												sort={sort}
-												onSort={setSort}
-												align="right"
-											>
-												Rows
-											</SortableTh>
-										)}
-									</tr>
-								</thead>
-								<tbody>
-									{items.length === 0 && (
-										<tr>
-											<td colSpan={columnCount} className="text-muted">
-												{inventory.coverage === "partial"
-													? "No matches in the available results. Other tables may be missing."
-													: "No table matches these filters."}
-											</td>
-										</tr>
-									)}
-									{items.map((item) => (
-										<tr
-											key={item.id}
-											className={
-												item.id === selected
-													? "bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]"
-													: ""
-											}
-										>
-											{/* Wide enough for most names on one line. */}
-											<td className={wide ? "min-w-80" : undefined}>
-												<button
-													type="button"
-													aria-label={item.id}
-													data-dataset={item.id}
-													onClick={() => open(item.id)}
-													aria-current={
-														item.id === selected ? "true" : undefined
-													}
-													className="record break-words"
-												>
-													<RecordName id={item.id} />
-												</button>
-												<div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-													{wide ? null : <TierTag tier={item.tier} />}
-													<span>{kindLabel(item.kind)}</span>
-													{item.federated && (
-														<Tag tone="info">federated</Tag>
-													)}
-													{item.declared === false && <UndeclaredTag />}
-													{item.has_pii && <Tag tone="warn">PII</Tag>}
-													{item.example && <Tag>example</Tag>}
-												</div>
-											</td>
-											{wide && (
-												<td>
-													{item.tier ? (
-														<TierTag tier={item.tier} />
-													) : (
-														<span className="text-muted">—</span>
-													)}
-												</td>
-											)}
-											{wide && (
-												<td className="min-w-48 max-w-xl text-muted">
-													{/* One long word must not push the other columns out. */}
-													<span
-														className="line-clamp-2 wrap-anywhere"
-														title={item.description || undefined}
-													>
-														{item.description || "Not described"}
-													</span>
-												</td>
-											)}
-											{wide && (
-												<td className="whitespace-nowrap text-muted">
-													{item.owner || "Not declared"}
-												</td>
-											)}
-											{wide && (
-												<td className="text-right tabular-nums text-muted">
-													{item.column_count || "—"}
-												</td>
-											)}
-											{wide && hasRowCounts && (
-												<td className="whitespace-nowrap text-right text-muted">
-													{formatCount(item.rows)}
-												</td>
-											)}
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</ListBox>
-					) : null}
-					{inventory && (inventory.coverage === "complete" || items.length > 0) ? (
-						<footer className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line px-3 py-2 text-xs text-muted">
-							<span>
-								{updating
-									? "Updating…"
-									: `${items.length} ${inventory.coverage === "partial" ? "available match(es)" : items.length === 1 ? "dataset" : "datasets"}`}
-								{undeclared ? ` · ${undeclared} not declared in Morax` : ""}
-							</span>
-							{inventory.coverage === "complete" && (
-								<InventoryNotice
-									inventory={inventory}
-									refreshing={list.isFetching && !updating}
-									className="flex flex-wrap gap-x-2 text-xs"
+							</output>
+						) : null}
+						{list.isError ? (
+							<div className="pb">
+								<LoadError
+									inPanel
+									title="Catalog unavailable"
+									subject="the catalog"
+									error={list.error}
+									message={
+										list.data && !updating
+											? "Previous results were hidden after the refresh failed."
+											: "The list of tables could not be read."
+									}
+									onRetry={() => void list.refetch()}
 								/>
-							)}
-						</footer>
-					) : null}
-				</section>
-				{selected ? (
-					<div
-						key={selected}
-						className="min-w-0 min-[1100px]:sticky min-[1100px]:top-3 min-[1100px]:max-h-[calc(100dvh-1.5rem)] min-[1100px]:overflow-y-auto min-[1100px]:pb-44"
-					>
-						<button
-							type="button"
-							className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm text-accent min-[1100px]:hidden"
-							onClick={closeDetail}
-						>
-							<ArrowLeft size={16} aria-hidden="true" />
-							Back to results
-						</button>
+							</div>
+						) : null}
+						{inventory && partial ? (
+							<InventoryNotice
+								inventory={inventory}
+								refreshing={list.isFetching}
+								className="block border-b border-line bg-warn-soft px-4 py-2 text-[13px] text-warn"
+							/>
+						) : null}
+						{inventory ? (
+							<CatalogRows
+								items={items}
+								empty={
+									partial
+										? "No matches in the available results. Other tables may be missing."
+										: "No matching tables."
+								}
+								open={selected}
+								reveal={named}
+								updating={updating}
+								sort={sort}
+								onSort={(value) => update({ sort: value || undefined })}
+								onOpen={open}
+							/>
+						) : null}
+					</section>
+				}
+				detail={
+					selected ? (
 						<TableDetail
+							key={selected}
 							id={selected}
 							onOpen={open}
 							tab={params.get("tab")}
 							onTab={setTab}
-							onClose={closeDetail}
 							focusOnLoad={chosen === selected}
 						/>
-					</div>
-				) : null}
-			</div>
+					) : (
+						<Detail icon="cols" title="No table open">
+							<p className="muted">
+								{list.isPending
+									? "Loading the catalog…"
+									: list.isError
+										? "The catalog could not be read, so there is no table to show."
+										: "There is no table to show for these filters."}
+							</p>
+						</Detail>
+					)
+				}
+			/>
 		</>
 	);
 }

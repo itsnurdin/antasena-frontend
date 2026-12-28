@@ -19,21 +19,21 @@ import Link from "next/link";
 import { useId, useMemo } from "react";
 import { Flow, FlowLine, useFlowBox } from "@/components/ui/flow";
 import { layoutLineage, ROW_HEIGHT } from "@/lib/lineage-layout";
-import type { Lineage, LineageNode } from "@/lib/types";
-import { TierDot } from "./badges";
+import type { JobSummary, Lineage, LineageNode } from "@/lib/types";
+import { lineagePosition } from "./lineage-position";
 
-type FlowData = { node: LineageNode; root: boolean; onOpen: (id: string) => void };
+type FlowData = {
+	node: LineageNode;
+	root: boolean;
+	/** The page of a job, or undefined when the job is not a known one. */
+	href?: string;
+	onOpen: (id: string) => void;
+};
 
-function levels(count: number): string {
-	return `${count} ${count === 1 ? "level" : "levels"}`;
-}
-
-/** Where a node sits relative to the dataset being viewed, in words. */
-export function lineagePosition(node: LineageNode, root: boolean): string {
-	if (root) return "this dataset";
-	if (node.depth < 0) return `upstream, ${levels(-node.depth)}`;
-	if (node.depth > 0) return `downstream, ${levels(node.depth)}`;
-	return "related";
+function jobHref(node: LineageNode, jobs: JobSummary[] | undefined): string | undefined {
+	if (node.kind !== "job") return undefined;
+	const id = jobs ? jobs.find((job) => job.id === node.id || job.id === node.label)?.id : node.id;
+	return id && `/jobs/${encodeURIComponent(id)}`;
 }
 
 function describe(node: LineageNode): string {
@@ -43,7 +43,7 @@ function describe(node: LineageNode): string {
 }
 
 function LineageBox({ data }: NodeProps<Node<FlowData>>) {
-	const { node, root, onOpen } = data;
+	const { node, root, href, onOpen } = data;
 	const flow = useFlowBox(node.id, Math.abs(node.depth));
 	const port = {
 		"data-flow": flow["data-flow"],
@@ -63,10 +63,10 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 					root ? "border-hl bg-accent-soft" : "border-line bg-surface hover:border-accent"
 				}`}
 			>
-				{node.kind === "job" ? (
+				{href ? (
 					<Link
 						className="nopan block truncate link"
-						href={`/jobs/${encodeURIComponent(node.id)}`}
+						href={href}
 						aria-label={`Job ${node.id}, ${position}`}
 					>
 						{node.label}
@@ -88,10 +88,7 @@ function LineageBox({ data }: NodeProps<Node<FlowData>>) {
 						<span className="sr-only">, {position}</span>
 					</span>
 				)}
-				<div className="flex items-center gap-1 text-xs text-muted">
-					{node.tier ? <TierDot tier={node.tier} /> : null}
-					{describe(node)}
-				</div>
+				<div className="text-xs text-muted">{describe(node)}</div>
 			</div>
 			<Handle type="source" position={Position.Right} {...port} />
 		</>
@@ -125,11 +122,14 @@ const EDGE_TYPES = { flow: LineageLine };
 
 export function LineageGraph({
 	lineage,
+	jobs,
 	onOpen,
 	className,
 	minFitZoom = 0.7,
 }: {
 	lineage: Lineage;
+	/** The known jobs. With them, only a known job is a link. */
+	jobs?: JobSummary[];
 	onOpen: (id: string) => void;
 	/** Sizes the canvas. Without it the canvas is as tall as the graph needs, within limits. */
 	className?: string;
@@ -148,7 +148,7 @@ export function LineageGraph({
 			id: node.id,
 			type: "box",
 			position: { x: positions.get(node.id)?.x ?? 0, y: positions.get(node.id)?.y ?? 0 },
-			data: { node, root: node.id === lineage.root, onOpen },
+			data: { node, root: node.id === lineage.root, href: jobHref(node, jobs), onOpen },
 			draggable: false,
 			// Nothing is draggable or selectable, so React Flow would otherwise ignore the mouse.
 			style: { pointerEvents: "all" },
@@ -165,7 +165,7 @@ export function LineageGraph({
 			labelBgStyle: { fill: "var(--surface)" },
 		}));
 		return { nodes: flowNodes, edges: flowEdges, steps: Math.max(0, ...depths.values()) };
-	}, [lineage, onOpen]);
+	}, [lineage, jobs, onOpen]);
 
 	const upstream = lineage.nodes.filter((node) => node.depth < 0).length;
 	const downstream = lineage.nodes.filter((node) => node.depth > 0).length;

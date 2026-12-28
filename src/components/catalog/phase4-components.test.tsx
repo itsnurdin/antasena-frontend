@@ -58,6 +58,7 @@ it("ontology graph allows keyboard-native entity selection from supplied facts",
 	const onSelect = vi.fn();
 	view(
 		<EntityGraph
+			domain={data.entities[0].domain}
 			entities={data.entities}
 			relationships={data.relationships}
 			onSelect={onSelect}
@@ -68,13 +69,13 @@ it("ontology graph allows keyboard-native entity selection from supplied facts",
 	expect(onSelect).toHaveBeenCalledWith(entity.id);
 });
 it("empty graph does not infer entities", () => {
-	view(<EntityGraph entities={[]} relationships={[]} onSelect={vi.fn()} />);
+	view(<EntityGraph domain="facility" entities={[]} relationships={[]} onSelect={vi.fn()} />);
 	expect(screen.getByText(/No entity mappings/)).toBeTruthy();
 });
 it("products label fixture metadata as a draft preview", async () => {
 	vi.mocked(metadataApi.ontology).mockResolvedValue(data);
 	view(<ProductsView />);
-	expect(await screen.findByText(/Draft metadata/)).toBeTruthy();
+	expect(await screen.findByText(/Draft, not approved yet/)).toBeTruthy();
 	expect(screen.getByText(/Development preview/)).toBeTruthy();
 	for (const product of data.products)
 		expect(screen.getByRole("heading", { name: product.name }).closest("article")?.id).toBe(

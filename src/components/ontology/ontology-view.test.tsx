@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ApiError, metadataApi } from "@/lib/api";
+import { ApiError, catalogApi, metadataApi } from "@/lib/api";
 import type { GlossaryResponse, OntologyResponse } from "@/lib/metadata-types";
 import facilityMetadata from "@/test/facility-metadata.json";
 import { ontologyFixture } from "@/test/metadata-fixtures";
@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/api", () => ({
 	metadataApi: { ontology: vi.fn(), glossary: vi.fn() },
+	catalogApi: { inventory: vi.fn() },
 	ApiError: class ApiError extends Error {
 		constructor(
 			readonly status: number,
@@ -24,8 +25,9 @@ vi.mock("@/lib/api", () => ({
 		}
 	},
 }));
-function view() {
+function view(namespaces?: string[]) {
 	const c = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+	if (namespaces) c.setQueryData(["session"], { namespaces });
 	return render(
 		<QueryClientProvider client={c}>
 			<OntologyView />
@@ -52,8 +54,8 @@ afterEach(() => {
 it("loads real response fields and links canonical datasets, keys and representations", async () => {
 	view();
 	expect(await screen.findByRole("heading", { name: "Incident" })).toBeTruthy();
-	expect(screen.getByRole("heading", { name: "How they connect" })).toBeTruthy();
-	expect(screen.getByText("one incident per code")).toBeTruthy();
+	expect(screen.getByRole("heading", { name: "Entity graph: proactive" })).toBeTruthy();
+	expect(screen.getAllByText("one incident per code")).toHaveLength(2);
 	expect(
 		within(screen.getByRole("list", { name: "Key columns" })).getByText("incident_code"),
 	).toBeTruthy();
@@ -69,7 +71,11 @@ it("loads real response fields and links canonical datasets, keys and representa
 		screen.getAllByRole("link", { name: "proactive_silver.incident" })[0].getAttribute("href"),
 	).toBe("/catalog?table=proactive_silver.incident");
 	expect(screen.getByText("Incident analytics")).toBeTruthy();
-	fireEvent.change(screen.getByLabelText("Domain"), { target: { value: "facility" } });
+	const domains = within(screen.getByRole("group", { name: "Domain" }));
+	expect(domains.getByRole("button", { name: "proactive" }).getAttribute("aria-pressed")).toBe(
+		"true",
+	);
+	fireEvent.click(domains.getByRole("button", { name: "facility" }));
 	expect(navigation.replace).toHaveBeenCalledWith("/ontology?domain=facility", { scroll: false });
 	fireEvent.click(screen.getByRole("button", { name: "Select entity Site" }));
 	expect(navigation.replace).toHaveBeenLastCalledWith(
@@ -81,7 +87,8 @@ it("honors deep links for domain and entity selection", async () => {
 	navigation.params = new URLSearchParams("domain=facility&entity=facility.Site");
 	view();
 	expect(await screen.findByRole("heading", { name: "Site" })).toBeTruthy();
-	expect(screen.getByRole("link", { name: "facility_silver.reference_site" })).toBeTruthy();
+	const card = screen.getByRole("region", { name: "Site" });
+	expect(within(card).getByRole("link", { name: "facility_silver.reference_site" })).toBeTruthy();
 });
 it("shows a loading state", () => {
 	vi.mocked(metadataApi.ontology).mockReturnValue(new Promise(() => {}));
@@ -121,9 +128,12 @@ it("retains unresolved declarations but excludes their edges from the graph", as
 	vi.mocked(metadataApi.ontology).mockResolvedValue(data);
 	view();
 	expect((await screen.findAllByText("Unresolved")).length).toBeGreaterThan(0);
-	expect(screen.getByText("Missing join column")).toBeTruthy();
 	// Listed with its problem, but neither drawn nor stated as a connection.
-	expect(screen.queryByLabelText("Entity relationship graph")).toBeNull();
+	const relations = screen.getByRole("table", { name: "Declared ontology relationships" });
+	expect(within(relations).getByText("Missing join column")).toBeTruthy();
+	const graph = within(screen.getByLabelText("Entity relationship graph"));
+	expect(graph.queryByText("at_site")).toBeNull();
+	expect(graph.queryByRole("button", { name: "Select entity Site" })).toBeNull();
 	const card = screen.getByRole("region", { name: "Incident" });
 	expect(within(card).getByText("(at site)")).toBeTruthy();
 	expect(within(card).getByText("Unresolved")).toBeTruthy();
@@ -131,10 +141,18 @@ it("retains unresolved declarations but excludes their edges from the graph", as
 });
 it("does not draw undeclared relationships", () => {
 	render(
-		<EntityGraph entities={ontologyFixture.entities} relationships={[]} onSelect={vi.fn()} />,
+		<EntityGraph
+			domain="proactive"
+			entities={ontologyFixture.entities}
+			relationships={[]}
+			onSelect={vi.fn()}
+		/>,
 	);
 	expect(screen.queryByText("at_site")).toBeNull();
-	expect(screen.getAllByRole("button")).toHaveLength(2);
+	// Only its own entity: nothing declares a connection to the other domain.
+	expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+		"Select entity Incident",
+	]);
 });
 
 it("renders the actual draft Facility response without invented relationships", async () => {
@@ -143,16 +161,18 @@ it("renders the actual draft Facility response without invented relationships", 
 	);
 	view();
 	expect(await screen.findByRole("heading", { name: "PueWeekly" })).toBeTruthy();
-	// One entity: no diagram of a single box, no choice of one domain, no empty panels.
-	expect(screen.queryByLabelText("Entity relationship graph")).toBeNull();
-	expect(screen.queryByLabelText("Domain")).toBeNull();
+	// One entity: a graph without lines, no choice of one domain, no empty panels.
+	const graph = screen.getByLabelText("Entity relationship graph");
+	expect(graph.querySelector(".flow-line")).toBeNull();
+	expect(within(graph).getAllByRole("button")).toHaveLength(1);
+	expect(screen.queryByRole("group", { name: "Domain" })).toBeNull();
 	expect(screen.queryByText(/Data products|Also found in|Connects to/)).toBeNull();
 	expect(
 		await screen.findByText(
 			/^Nobody has declared a description, a kind, connections to other entities or glossary terms for this entity yet\./,
 		),
 	).toBeTruthy();
-	expect(screen.getByText("Draft metadata · awaiting domain-owner approval")).toBeTruthy();
+	expect(screen.getByTitle("Draft metadata · awaiting domain-owner approval")).toBeTruthy();
 	expect(
 		within(screen.getByRole("list", { name: "Key columns" }))
 			.getAllByRole("listitem")
@@ -160,10 +180,12 @@ it("renders the actual draft Facility response without invented relationships", 
 	).toEqual(["building", "level", "week_start", "week_end"]);
 	expect(
 		screen
-			.getByRole("link", { name: "facility_silver.federated_pue_weekly" })
+			.getAllByRole("link", { name: "facility_silver.federated_pue_weekly" })[0]
 			.getAttribute("href"),
 	).toContain("/catalog?table=facility_silver.federated_pue_weekly");
-	expect(screen.queryByRole("table", { name: "Declared ontology relationships" })).toBeNull();
+	expect(
+		screen.getByText(/No relationships are declared\. Joins are never inferred\./),
+	).toBeTruthy();
 });
 
 it("shows a configured-service failure without preview entities", async () => {
@@ -285,7 +307,8 @@ it("shows a shared draft notice once", async () => {
 	});
 	view();
 	await screen.findByText(/^Nobody has declared .*glossary terms for/);
-	expect(screen.getAllByText("Draft metadata · awaiting domain-owner approval")).toHaveLength(1);
+	expect(screen.getAllByTitle("Draft metadata · awaiting domain-owner approval")).toHaveLength(1);
+	expect(screen.queryByText("Draft metadata · awaiting domain-owner approval")).toBeNull();
 });
 
 it("keeps a glossary notice that says something the page notice does not", async () => {
@@ -316,13 +339,97 @@ it("lists the entities of a domain that has several and marks the open one", asy
 	navigation.params = new URLSearchParams("domain=proactive&entity=proactive.Report");
 	view();
 	const list = await screen.findByRole("navigation", { name: "Entities" });
-	expect(within(list).getAllByRole("link")).toHaveLength(2);
+	expect(within(list).getByRole("link", { name: "Incident" })).toBeTruthy();
 	expect(
 		within(list).getByRole("link", { name: "Report, unresolved" }).getAttribute("aria-current"),
 	).toBe("true");
 	// Withheld is not the same as undeclared.
-	expect(screen.getAllByText("Could not be resolved")).toHaveLength(3);
-	expect(screen.queryByText(/Not declared|Nobody has declared/)).toBeNull();
 	const card = screen.getByRole("region", { name: "Report" });
+	expect(within(card).getAllByText("Could not be resolved")).toHaveLength(3);
+	expect(within(card).queryByText(/Not declared|Nobody has declared/)).toBeNull();
 	expect(within(card).queryByRole("link", { name: "proactive_silver.incident" })).toBeNull();
+});
+
+it("lists the table to use only once, not again among the other tables", async () => {
+	const data = structuredClone(ontologyFixture);
+	data.entities[0].representations.unshift({
+		table_id: "proactive_silver.incident",
+		kind: "canonical",
+		grain: "one incident per code",
+		canonical: true,
+	});
+	vi.mocked(metadataApi.ontology).mockResolvedValue(data);
+	view();
+	const others = await screen.findByRole("table", { name: "Other representing tables" });
+	expect(
+		within(others).getByRole("link", { name: "proactive_gold.detail_incident" }),
+	).toBeTruthy();
+	expect(within(others).queryByRole("link", { name: "proactive_silver.incident" })).toBeNull();
+});
+
+it("says who enforces a relationship only when it is declared", async () => {
+	const data = structuredClone(ontologyFixture);
+	data.relationships.push({
+		...data.relationships[0],
+		id: "proactive:1:checked",
+		name: "checked",
+		enforced_by: "quality check site_known",
+	});
+	vi.mocked(metadataApi.ontology).mockResolvedValue(data);
+	view();
+	const table = await screen.findByRole("table", { name: "Declared ontology relationships" });
+	const [, first, second] = within(table).getAllByRole("row");
+	expect(within(first).getByText("not declared")).toBeTruthy();
+	expect(within(first).getByText("many-to-one")).toBeTruthy();
+	expect(within(second).getByText("quality check site_known")).toBeTruthy();
+});
+
+it("changes nothing when a change is proposed", async () => {
+	view();
+	const said: string[] = [];
+	const listen = (event: Event) => said.push(String((event as CustomEvent).detail));
+	window.addEventListener("antasena:toast", listen);
+	fireEvent.click(await screen.findByRole("button", { name: "Propose a change via MR" }));
+	window.removeEventListener("antasena:toast", listen);
+	expect(said).toEqual([
+		"Change to resources/_ontology/proactive.yaml: sample only, nothing was changed",
+	]);
+});
+
+const inventory = (places: Record<string, string>) =>
+	({
+		items: Object.entries(places).map(([id, namespace]) => ({ id, namespace })),
+	}) as unknown as Awaited<ReturnType<typeof catalogApi.inventory>>;
+
+it("shows the domains of the chosen namespace, and the ones the catalog cannot place", async () => {
+	vi.mocked(catalogApi.inventory).mockResolvedValue(
+		inventory({ "proactive_silver.incident": "business" }),
+	);
+	view(["operations", "business"]);
+	// facility has no table in the catalog, so it is not hidden.
+	expect(await screen.findByRole("heading", { name: "Entity graph: facility" })).toBeTruthy();
+	expect(screen.queryByRole("group", { name: "Domain" })).toBeNull();
+});
+
+it("opens a linked domain of another namespace", async () => {
+	navigation.params = new URLSearchParams("domain=proactive");
+	vi.mocked(catalogApi.inventory).mockResolvedValue(
+		inventory({ "proactive_silver.incident": "business" }),
+	);
+	view(["operations", "business"]);
+	expect(await screen.findByRole("heading", { name: "Entity graph: proactive" })).toBeTruthy();
+});
+
+it("names the namespace when nothing is declared for it", async () => {
+	vi.mocked(catalogApi.inventory).mockResolvedValue(
+		inventory({
+			"proactive_silver.incident": "business",
+			"facility_silver.reference_site": "business",
+		}),
+	);
+	view(["operations", "business"]);
+	expect(
+		await screen.findByText("No entity is declared for the operations namespace yet."),
+	).toBeTruthy();
+	expect(screen.getByRole("button", { name: "View business" })).toBeTruthy();
 });

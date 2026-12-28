@@ -6,7 +6,7 @@ import type { GlossaryResponse } from "@/lib/metadata-types";
 import type { ContractSummary } from "@/lib/spec-types";
 import { tableFixture } from "@/test/metadata-fixtures";
 import { GlobalSearch } from "./global-search";
-import { SearchTrigger } from "./search-trigger";
+import { openSearch } from "./open-search";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -46,7 +46,9 @@ function view() {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	return render(
 		<QueryClientProvider client={client}>
-			<SearchTrigger />
+			<button type="button" onClick={openSearch}>
+				Search
+			</button>
 			<GlobalSearch />
 		</QueryClientProvider>,
 	);
@@ -86,8 +88,11 @@ it("reads nothing until it is opened, then offers the pages", async () => {
 	press("k", { ctrlKey: true });
 	const pages = await screen.findByRole("group", { name: "Pages" });
 	expect(within(pages).getByText("Data catalog")).toBeTruthy();
-	// Pages that are not built are not offered.
+	// Only the first pages are listed; the scope of its own shows them all, examples marked.
 	expect(within(pages).queryByText("Streams")).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: /^Pages/ }));
+	const streams = screen.getByText("Streams", { selector: "b" }).closest("[role=option]");
+	expect(streams?.textContent).toContain("Sample");
 	await waitFor(() => expect(catalogApi.inventory).toHaveBeenCalledTimes(1));
 	press("k", { ctrlKey: true });
 	await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
@@ -95,13 +100,13 @@ it("reads nothing until it is opened, then offers the pages", async () => {
 
 it("finds datasets, jobs, contracts and terms, and opens the chosen one from the keyboard", async () => {
 	view();
-	fireEvent.click(screen.getByRole("button", { name: /Search datasets, jobs and pages/ }));
+	fireEvent.click(screen.getByRole("button", { name: "Search" }));
 	type("incident");
-	expect(await screen.findByRole("group", { name: "Datasets" })).toBeTruthy();
+	expect(await screen.findByRole("group", { name: "Tables" })).toBeTruthy();
 	expect(await screen.findByRole("group", { name: "Jobs" })).toBeTruthy();
-	expect(screen.getByText("ch-sql · Daily at 07:00")).toBeTruthy();
-	expect(await screen.findByRole("group", { name: "Data contracts" })).toBeTruthy();
-	expect(await screen.findByRole("group", { name: "Business terms" })).toBeTruthy();
+	expect(screen.getByText("Job ch-sql · Daily at 07:00 · fixture")).toBeTruthy();
+	expect(await screen.findByRole("group", { name: "Contracts" })).toBeTruthy();
+	expect(await screen.findByRole("group", { name: "Terms" })).toBeTruthy();
 	expect(screen.queryByText("_example.incident_contract")).toBeNull();
 
 	type("incident_load");
@@ -118,7 +123,7 @@ it("moves through the options and wraps, ending with a catalog search for the sa
 	press("k", { metaKey: true });
 	type("no such thing");
 	const box = await screen.findByRole("combobox");
-	expect(screen.getByText(/^0 matches/)).toBeTruthy();
+	expect(screen.getByText("Nothing matches")).toBeTruthy();
 	expect(selected()?.textContent).toContain("Search columns and descriptions");
 	fireEvent.keyDown(box, { key: "ArrowDown" });
 	fireEvent.keyDown(box, { key: "Enter" });
@@ -132,7 +137,7 @@ it("names the sources it could not search and still finds the rest", async () =>
 	type("incident");
 	expect(await screen.findByText(/could not search jobs/)).toBeTruthy();
 	expect(screen.queryByText(/private sentinel/)).toBeNull();
-	expect(await screen.findByRole("group", { name: "Datasets" })).toBeTruthy();
+	expect(await screen.findByRole("group", { name: "Tables" })).toBeTruthy();
 });
 
 it("leaves other shortcuts alone and stores nothing that was typed", async () => {
@@ -168,18 +173,18 @@ describe("while the slow catalog read is still running", () => {
 		press("k", { ctrlKey: true });
 		type("incident_load");
 		await screen.findByRole("group", { name: "Jobs" });
-		await screen.findByRole("group", { name: "Data contracts" });
+		await screen.findByRole("group", { name: "Contracts" });
 		const box = screen.getByRole("combobox");
 		fireEvent.keyDown(box, { key: "ArrowDown" });
 		fireEvent.keyDown(box, { key: "ArrowDown" });
 		const chosen = selected()?.textContent;
 		const before = groups();
 		act(() => arrive());
-		await screen.findByRole("group", { name: "Datasets" });
+		await screen.findByRole("group", { name: "Tables" });
 		expect(selected()?.textContent).toBe(chosen);
 		expect(box.getAttribute("aria-activedescendant")).toBe(selected()?.id);
 		// Late results go below what is already on screen.
-		expect(groups()).toEqual([...before, "Datasets"]);
+		expect(groups()).toEqual([...before, "Tables"]);
 		fireEvent.keyDown(box, { key: "Enter" });
 		expect(router.push).toHaveBeenCalledExactlyOnceWith("/contracts/ops.incident_load_history");
 	});
@@ -189,10 +194,10 @@ describe("while the slow catalog read is still running", () => {
 		press("k", { ctrlKey: true });
 		type("incident_load");
 		await screen.findByRole("group", { name: "Jobs" });
-		await screen.findByRole("group", { name: "Data contracts" });
+		await screen.findByRole("group", { name: "Contracts" });
 		const first = selected()?.textContent;
 		act(() => arrive());
-		await screen.findByRole("group", { name: "Datasets" });
+		await screen.findByRole("group", { name: "Tables" });
 		expect(selected()?.textContent).toBe(first);
 	});
 });

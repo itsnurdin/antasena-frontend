@@ -1,30 +1,66 @@
 "use client";
 
 import { useQueries } from "@tanstack/react-query";
-import { CornerDownLeft, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Ico, type IconName } from "@/components/portal/ico";
+import { Tag } from "@/components/portal/tag";
 import { describeCron } from "@/lib/cron";
 import { contractsQuery, glossaryQuery, inventoryQuery, jobsQuery } from "@/lib/queries";
+import { SAMPLE_CHANGES } from "@/lib/sample/changes";
+import { SAMPLE_STREAMS } from "@/lib/sample/streams";
 import { type SearchGroup, type SearchItem, searchSections } from "@/lib/search-index";
 import { useShowExamples } from "@/lib/show-examples";
 import { NAV_GROUPS } from "./nav-config";
 import { onOpenSearch } from "./open-search";
 
-const PER_GROUP = 6;
+/** Results per group while every scope is shown; a chosen scope lists all of its matches. */
+const PER_GROUP = 3;
+
+const ICONS: Record<SearchGroup, IconName> = {
+	Pages: "home",
+	Tables: "cols",
+	Jobs: "jobs",
+	Streams: "streams",
+	"Change requests": "reviews",
+	Terms: "glossary",
+	Contracts: "contracts",
+};
 
 const PAGES: SearchItem[] = NAV_GROUPS.flatMap(({ label: group, items }) =>
-	items
-		.filter((item) => item.ready)
-		.map((item) => ({
-			key: `page:${item.href}`,
-			group: "Pages" as const,
-			label: item.label,
-			detail: group.charAt(0) + group.slice(1).toLowerCase(),
-			keywords: "",
-			href: item.href,
-		})),
+	items.map((item) => ({
+		key: `page:${item.href}`,
+		group: "Pages" as const,
+		label: item.label,
+		detail: `Page · ${group}`,
+		keywords: "",
+		icon: item.icon,
+		badges: item.data === "sample" ? [["Sample", "info"]] : [],
+		href: item.href,
+	})),
 );
+
+/** Example records of pages that are not connected yet. Each one says so. */
+const EXAMPLES: SearchItem[] = [
+	...SAMPLE_STREAMS.map((stream) => ({
+		key: `stream:${stream.id}`,
+		group: "Streams" as const,
+		label: stream.id,
+		detail: `Stream · ${stream.topic} to ${stream.dest}`,
+		keywords: "",
+		badges: [["Sample", "info"]] satisfies SearchItem["badges"],
+		href: `/streams?stream=${encodeURIComponent(stream.id)}`,
+	})),
+	...SAMPLE_CHANGES.map((change) => ({
+		key: `change:${change.id}`,
+		group: "Change requests" as const,
+		label: `${change.id} ${change.title}`,
+		detail: "Example change request",
+		keywords: "",
+		badges: [["Sample", "info"]] satisfies SearchItem["badges"],
+		href: "/changes",
+	})),
+];
 
 const facts = (...parts: (string | null | undefined | false)[]) =>
 	parts.filter(Boolean).join(" · ");
@@ -45,10 +81,14 @@ function useSearchItems() {
 		for (const row of inventory.data?.items ?? [])
 			found.push({
 				key: `dataset:${row.id}`,
-				group: "Datasets",
+				group: "Tables",
 				label: row.id,
-				detail: facts(row.kind.replaceAll("_", " "), row.tier, row.owner),
-				keywords: `${row.namespace} ${row.description}`,
+				detail: facts("Table", row.owner, row.description),
+				badges: [
+					...(row.tier ? ([[row.tier, "acc"]] as const) : []),
+					...(row.has_pii ? ([["PII", "warn"]] as const) : []),
+				].map(([text, tone]) => [text, tone]),
+				keywords: `${row.namespace} ${row.kind.replaceAll("_", " ")}`,
 				href: `/catalog?table=${encodeURIComponent(row.id)}`,
 			});
 		for (const job of jobs.data ?? [])
@@ -56,17 +96,25 @@ function useSearchItems() {
 				key: `job:${job.id}`,
 				group: "Jobs",
 				label: job.id,
-				detail: facts(job.task, describeCron(job.interval) ?? job.interval ?? "Manual"),
-				keywords: `${job.namespace} ${job.owner} ${job.output ?? ""}`,
+				detail: facts(
+					`Job ${job.task}`,
+					describeCron(job.interval) ?? job.interval ?? "Manual",
+					job.owner,
+				),
+				keywords: `${job.namespace} ${job.output ?? ""}`,
 				href: `/jobs/${encodeURIComponent(job.id)}`,
 			});
 		for (const contract of contracts.data ?? []) {
 			if (contract.example && !includeExample) continue;
 			found.push({
 				key: `contract:${contract.dataset}`,
-				group: "Data contracts",
+				group: "Contracts",
 				label: contract.dataset,
-				detail: facts(contract.version && `v${contract.version}`, contract.status),
+				detail: facts(
+					"Data contract",
+					contract.version && `v${contract.version}`,
+					contract.status,
+				),
 				keywords: `contract ${contract.description}`,
 				href: `/contracts/${encodeURIComponent(contract.dataset)}`,
 			});
@@ -74,12 +122,13 @@ function useSearchItems() {
 		for (const term of glossary.data?.terms ?? [])
 			found.push({
 				key: `term:${term.id}`,
-				group: "Business terms",
+				group: "Terms",
 				label: term.name,
-				detail: "",
+				detail: facts("Term", term.definition),
 				keywords: `${term.definition ?? ""} ${(term.synonyms ?? []).join(" ")}`,
 				href: `/glossary?term=${encodeURIComponent(term.id)}`,
 			});
+		found.push(...EXAMPLES);
 		return found;
 	}, [inventory.data, jobs.data, contracts.data, glossary.data, includeExample]);
 	const sources = [
@@ -98,32 +147,56 @@ function useSearchItems() {
 	};
 }
 
+type Scope = SearchGroup | "All";
+
+/** The part of a text that matched, underlined. */
+function Lit({ text, query }: { text: string; query: string }) {
+	const at = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
+	if (at < 0) return text;
+	return (
+		<>
+			{text.slice(0, at)}
+			<mark>{text.slice(at, at + query.length)}</mark>
+			{text.slice(at + query.length)}
+		</>
+	);
+}
+
 function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 	const router = useRouter();
 	const id = useId();
 	const [query, setQuery] = useState("");
+	const [scope, setScope] = useState<Scope>("All");
 	// The chosen option by key: its position moves when a slow source arrives. Null is the first.
 	const [active, setActive] = useState<string | null>(null);
 	const shown = useRef<{ text: string; groups: SearchGroup[] }>({ text: "", groups: [] });
 	const list = useRef<HTMLDivElement>(null);
+	const input = useRef<HTMLInputElement>(null);
 	const { items, loading, failed, partial } = useSearchItems();
 	const text = query.trim();
-	const sections = useMemo(() => {
-		if (!text) return [{ group: "Pages" as const, items: PAGES, total: PAGES.length }];
+	const found = useMemo(() => {
+		if (!text) return searchSections(items, "", Number.POSITIVE_INFINITY, ["Pages"]);
 		// Groups already on screen for these words keep their place; late ones go below them.
 		if (shown.current.text !== text) shown.current = { text, groups: [] };
-		const next = searchSections(items, text, PER_GROUP, shown.current.groups);
+		const next = searchSections(items, text, Number.POSITIVE_INFINITY, shown.current.groups);
 		shown.current.groups = next.map((section) => section.group);
 		return next;
 	}, [items, text]);
+	const chosen: Scope = found.some((section) => section.group === scope) ? scope : "All";
+	const sections = found
+		.filter((section) => chosen === "All" || section.group === chosen)
+		.map((section) =>
+			chosen === "All" ? { ...section, items: section.items.slice(0, PER_GROUP) } : section,
+		);
 	// The catalog searches column names on the server, which this list cannot.
 	const deeper: SearchItem | null = text
 		? {
 				key: "catalog-search",
-				group: "Datasets",
+				group: "Tables",
 				label: `Search columns and descriptions for “${text}”`,
 				detail: "Data catalog",
 				keywords: "",
+				icon: "colm",
 				href: `/catalog?q=${encodeURIComponent(text)}`,
 			}
 		: null;
@@ -132,7 +205,11 @@ function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 		0,
 		options.findIndex((item) => item.key === active),
 	);
-	const matches = sections.reduce((sum, section) => sum + section.total, 0);
+	const matches = found.reduce((sum, section) => sum + section.total, 0);
+	const scopes: [Scope, number][] = [
+		["All", matches],
+		...found.map((section): [Scope, number] => [section.group, section.total]),
+	];
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new active option is the signal.
 	useEffect(() => {
@@ -144,38 +221,59 @@ function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 		close(true);
 		router.push(item.href);
 	};
+	const pick = (next: Scope) => {
+		setScope(next);
+		setActive(null);
+		if (list.current) list.current.scrollTop = 0;
+		input.current?.focus();
+	};
 	const option = (item: SearchItem) => {
 		const index = options.indexOf(item);
-		const selected = index === current;
 		return (
 			// biome-ignore lint/a11y/useKeyWithClickEvents: the search box handles the keys.
 			<div
 				key={item.key}
 				role="option"
 				id={`${id}-${index}`}
-				aria-selected={selected}
+				aria-selected={index === current}
 				tabIndex={-1}
 				onClick={() => go(item)}
 				onMouseMove={() => setActive(item.key)}
-				className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 ${selected ? "bg-accent-soft" : ""}`}
 			>
-				<span className={`min-w-0 flex-1 truncate font-medium`}>{item.label}</span>
-				<span className="max-w-[45%] shrink-0 truncate text-xs text-muted">
-					{item.detail}
+				<span className="tile">
+					<Ico name={(item.icon as IconName | undefined) ?? ICONS[item.group]} />
 				</span>
-				<CornerDownLeft
-					size={14}
-					aria-hidden="true"
-					className={`shrink-0 text-muted ${selected ? "" : "invisible"}`}
-				/>
+				<span className="tx">
+					<b>
+						<Lit text={item.label} query={text} />
+					</b>
+					{item.badges?.map(([badge, tone]) => (
+						<Tag key={badge} tone={tone}>
+							{badge}
+						</Tag>
+					))}
+					<small>
+						<Lit text={item.detail} query={text} />
+					</small>
+				</span>
+				{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a key hint is not focusable. */}
+				<kbd className="go" aria-hidden="true">
+					↵
+				</kbd>
 			</div>
 		);
 	};
+	const state = [
+		loading.length ? `still loading ${loading.join(", ")}` : "",
+		failed.length ? `could not search ${failed.join(", ")}` : "",
+		partial ? "the catalog is partial" : "",
+	].filter(Boolean);
 	return (
 		<>
-			<div className="flex items-center gap-3 border-b border-line px-4">
-				<Search size={18} aria-hidden="true" className="shrink-0 text-muted" />
+			<div className="sq">
+				<Ico name="find" />
 				<input
+					ref={input}
 					// biome-ignore lint/a11y/noAutofocus: the reader just asked for this box.
 					autoFocus
 					role="combobox"
@@ -186,8 +284,7 @@ function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 					aria-autocomplete="list"
 					autoComplete="off"
 					spellCheck={false}
-					placeholder="Dataset, job, contract, term or page"
-					className="h-14 min-w-0 flex-1 bg-transparent text-base outline-none!"
+					placeholder="Search tables, jobs, streams, change requests, terms, or pages"
 					value={query}
 					onChange={(event) => {
 						setQuery(event.target.value);
@@ -196,65 +293,171 @@ function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 					onKeyDown={(event) => {
 						if (event.nativeEvent.isComposing) return;
 						const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-						if (step) {
+						if (step && options.length) {
 							event.preventDefault();
 							setActive(
 								options[(current + step + options.length) % options.length].key,
 							);
+						} else if (event.key === "Tab" && !event.shiftKey) {
+							event.preventDefault();
+							const at = scopes.findIndex(([name]) => name === chosen);
+							pick(scopes[(at + 1) % scopes.length][0]);
 						} else if (event.key === "Enter") {
 							event.preventDefault();
 							go(options[current]);
 						}
 					}}
 				/>
+				{query ? (
+					<button
+						type="button"
+						className="clr"
+						onClick={() => {
+							setQuery("");
+							pick("All");
+						}}
+					>
+						Clear
+					</button>
+				) : null}
 				<button
 					type="button"
+					className="ib"
+					aria-label="Close search"
 					onClick={() => close()}
-					className="rounded-md border border-line px-2 py-1 text-xs text-muted hover:text-ink"
 				>
-					Close
+					<Ico name="close" />
 				</button>
 			</div>
+			<ScopeBar scopes={scopes} chosen={chosen} pick={pick} />
 			<div
 				ref={list}
 				id={`${id}-list`}
 				role="listbox"
 				aria-label="Search results"
-				className="min-h-0 flex-1 overflow-y-auto p-2"
+				className="sl"
 			>
+				{state.length ? (
+					<p className="note m-1">Results so far: {state.join(" · ")}</p>
+				) : null}
 				{sections.map(({ group, items: rows, total }) => (
 					// biome-ignore lint/a11y/useSemanticElements: a group of options, not form fields.
-					<div key={group} role="group" aria-label={group} className="pb-2">
-						<div
-							aria-hidden="true"
-							className="eyebrow flex justify-between px-3 py-1.5"
-						>
-							<span>{group}</span>
+					<div key={group} role="group" aria-label={group}>
+						<div className="sg" role="presentation">
+							{group}
 							{total > rows.length ? (
-								<span className="normal-case tracking-normal">
-									{rows.length} of {total}
+								<span aria-hidden="true" onClick={() => pick(group)}>
+									See all {total}
 								</span>
 							) : null}
 						</div>
 						{rows.map(option)}
 					</div>
 				))}
-				{deeper ? <div className="border-t border-line pt-2">{option(deeper)}</div> : null}
+				{text && !matches ? (
+					<div className="none">
+						<b>Nothing matches</b>
+						<span>Try another word, such as a table name, a column or a domain.</span>
+					</div>
+				) : null}
+				{deeper ? option(deeper) : null}
 			</div>
-			<footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-surface2 px-4 py-2 text-xs text-muted">
-				<output>
-					{text
-						? `${matches} ${matches === 1 ? "match" : "matches"}`
-						: "Type to search datasets, jobs, contracts and terms"}
-					{loading.length ? ` · still loading ${loading.join(", ")}` : ""}
-					{failed.length ? ` · could not search ${failed.join(", ")}` : ""}
-					{partial ? " · the catalog is partial" : ""}
-				</output>
-				<span aria-hidden="true" className="ml-auto max-[900px]:hidden">
-					↑ ↓ to move · Enter to open · Esc to close
+			<div className="sf" aria-hidden="true">
+				<span>
+					Select <kbd>↑</kbd>
+					<kbd>↓</kbd>
 				</span>
-			</footer>
+				<span>
+					Open <kbd>↵</kbd>
+				</span>
+				<span>
+					Close <kbd>esc</kbd>
+				</span>
+			</div>
+			<output className="vh">
+				{text ? `${matches} ${matches === 1 ? "match" : "matches"}` : ""}
+			</output>
 		</>
+	);
+}
+
+/** The scopes in one line; the ones that do not fit are behind "+ N more". */
+function ScopeBar({
+	scopes,
+	chosen,
+	pick,
+}: {
+	scopes: [Scope, number][];
+	chosen: Scope;
+	pick: (scope: Scope) => void;
+}) {
+	const bar = useRef<HTMLDivElement>(null);
+	const [room, setRoom] = useState(scopes.length);
+	const [menu, setMenu] = useState(false);
+	const [width, setWidth] = useState(0);
+	const key = scopes.map(([name, count]) => name + count).join();
+	useEffect(() => {
+		const onResize = () => setWidth(window.innerWidth);
+		window.addEventListener("resize", onResize);
+		return () => window.removeEventListener("resize", onResize);
+	}, []);
+	// Everything is tried first, then one scope less until the line fits.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: other scopes or another width start over.
+	useLayoutEffect(() => {
+		setRoom(scopes.length);
+		setMenu(false);
+	}, [key, chosen, width]);
+	useLayoutEffect(() => {
+		const node = bar.current;
+		if (node && room > 1 && node.scrollWidth > node.clientWidth + 1) setRoom(room - 1);
+	}, [room]);
+	let inLine = scopes.slice(0, room);
+	const mine = scopes.find(([name]) => name === chosen);
+	if (mine && !inLine.includes(mine)) inLine = [...inLine.slice(0, -1), mine];
+	const rest = scopes.filter((item) => !inLine.includes(item));
+	return (
+		<div className="stw">
+			{/* biome-ignore lint/a11y/useSemanticElements: a group of filters, not form fields. */}
+			<div className="stb" ref={bar} role="group" aria-label="Scope">
+				{inLine.map(([name, count]) => (
+					<button
+						key={name}
+						type="button"
+						aria-pressed={name === chosen}
+						onClick={() => pick(name)}
+					>
+						{name} <small>{count}</small>
+					</button>
+				))}
+			</div>
+			{rest.length ? (
+				<button
+					type="button"
+					className="smore"
+					aria-expanded={menu}
+					onClick={() => setMenu(!menu)}
+				>
+					<span>+ {rest.length} more</span>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M6 9l6 6 6-6" />
+					</svg>
+				</button>
+			) : null}
+			<span className="hint" aria-hidden="true">
+				Switch <kbd>tab</kbd>
+			</span>
+			{menu && rest.length ? (
+				// biome-ignore lint/a11y/useSemanticElements: a group of filters, not form fields.
+				<div className="smm" role="group" aria-label="More scopes">
+					{rest.map(([name, count]) => (
+						<button key={name} type="button" className="ni" onClick={() => pick(name)}>
+							<span className="t">{name}</span>
+							<small>{count}</small>
+						</button>
+					))}
+				</div>
+			) : null}
+		</div>
 	);
 }
 
@@ -297,17 +500,15 @@ export function GlobalSearch() {
 			onClick={(event) => {
 				if (event.target === event.currentTarget) setOpen(false);
 			}}
-			className="mx-auto mt-[12dvh] mb-auto w-[min(680px,94vw)] max-w-none overflow-hidden rounded-xl border border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/50"
+			className="sd max-w-none"
 		>
 			{open ? (
-				<div className="flex max-h-[70dvh] flex-col">
-					<SearchPanel
-						close={(result = false) => {
-							opened.current = result;
-							setOpen(false);
-						}}
-					/>
-				</div>
+				<SearchPanel
+					close={(result = false) => {
+						opened.current = result;
+						setOpen(false);
+					}}
+				/>
 			) : null}
 		</dialog>
 	);

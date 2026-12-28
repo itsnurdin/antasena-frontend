@@ -18,8 +18,9 @@ test.beforeEach(async ({ page, baseURL }) => {
 for (const width of [1280, 390]) {
 	test(`Lil Nurdin settings work by keyboard at ${width}px`, async ({ page }, info) => {
 		await page.setViewportSize({ width, height: 800 });
-		await page.goto("/home");
-		// Narrow windows start with the pet hidden; the top bar brings it back.
+		// Home has its own conversation, so the pet is not shown there.
+		await page.goto("/overview");
+		// Narrow windows start with the pet hidden; a button in its corner brings it back.
 		if (width < 640) await page.getByRole("button", { name: "Show Lil Nurdin" }).click();
 		const pet = page.getByRole("button", { name: /^Ask Lil Nurdin/ });
 		await expect(pet).toBeVisible();

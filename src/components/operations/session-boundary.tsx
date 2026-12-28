@@ -19,7 +19,7 @@ function currentPath(): string {
  * error). Once a session has been read, a failed background poll (503, network blip, BFF rollout, or
  * a real 401) keeps the children mounted, so unsaved drafts survive, and shows a banner instead.
  * A real 401 offers sign-in in a new tab so the draft on screen is not discarded. Who is signed in,
- * and Sign out, are in the top bar (AccountBar).
+ * and Sign out, are in the menu (MenuFooter).
  */
 export function SessionBoundary({ children }: { children: ReactNode }) {
 	const client = useQueryClient();

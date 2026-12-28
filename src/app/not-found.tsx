@@ -10,9 +10,9 @@ export default function NotFound() {
 	return (
 		<SessionBoundary>
 			<AppShell>
-				<div className="max-w-xl card p-5">
+				<div className="panel max-w-xl p-5">
 					<p className="eyebrow">Error 404</p>
-					<h1 className="mt-1">Page not found</h1>
+					<h1 className="mt-1 text-lg">Page not found</h1>
 					<p className="mt-2 text-muted">
 						Nothing is published at this address. Check the link, or start from one of
 						these pages.

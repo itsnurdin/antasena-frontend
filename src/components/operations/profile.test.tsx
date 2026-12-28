@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 import { operationsApi, type Session } from "@/lib/operations-api";
-import { PolicyPage, ProfilePage } from "./profile";
+import { ProfilePage } from "./profile";
+import { PolicyPage } from "./roles";
 
+vi.mock("next/navigation", () => import("@/test/navigation"));
 vi.mock("@/lib/assistant-api", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/lib/assistant-api")>()),
 	assistantApi: {
@@ -40,6 +42,7 @@ function show(ui: React.ReactNode) {
 	return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 beforeEach(() => {
+	window.history.replaceState(null, "", "/settings");
 	vi.mocked(operationsApi.session).mockResolvedValue(session);
 });
 afterEach(() => {
@@ -49,7 +52,7 @@ afterEach(() => {
 
 it("shows who you are, how you signed in and when the access token ends", async () => {
 	show(<ProfilePage />);
-	expect(await screen.findByRole("heading", { name: "Profile & session" })).toBeTruthy();
+	expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
 	expect(await screen.findByText("Alice Example")).toBeTruthy();
 	expect(screen.getByText("alice@example.test")).toBeTruthy();
 	expect(screen.getByText("Organizational sign-in (OIDC)")).toBeTruthy();
@@ -106,7 +109,8 @@ it("uses the same readable view on Roles & permissions instead of a JSON dump", 
 	show(<PolicyPage />);
 	expect(await screen.findByRole("table", { name: "Your permissions" })).toBeTruthy();
 	expect(screen.getByRole("heading", { name: "Roles & permissions" })).toBeTruthy();
-	expect(document.querySelector("pre")).toBeNull();
+	// The only code block is the example group file.
+	expect(document.body.textContent).not.toMatch(/person_id|access_expires_at/);
 });
 
 it("shows the answer-rating summary only to people who hold audit:read", async () => {
@@ -120,4 +124,46 @@ it("shows the answer-rating summary only to people who hold audit:read", async (
 	});
 	show(<ProfilePage />);
 	expect(await screen.findByRole("heading", { name: "Lil Nurdin answer ratings" })).toBeTruthy();
+});
+
+it("claims no role or Google check that the session does not report", async () => {
+	show(<ProfilePage />);
+	await screen.findByText("Alice Example");
+	const fact = (name: string) => screen.getByText(name).nextElementSibling?.textContent;
+	expect(fact("Google domain")).toBe("Not reported by the session");
+	expect(fact("Role")).toContain("Not connected");
+	expect(fact("Namespace")).toBe("operations, business");
+});
+
+it("moves an example switch on screen only, and says that nothing was saved", async () => {
+	const said = vi.fn();
+	const listen = (event: Event) => said((event as CustomEvent<string>).detail);
+	window.addEventListener("antasena:toast", listen);
+	show(<ProfilePage />);
+	await screen.findByText("Alice Example");
+	const stored = JSON.stringify(localStorage);
+	const control = screen.getByRole("button", { name: "Failed jobs" });
+	expect(control.getAttribute("aria-pressed")).toBe("true");
+	fireEvent.click(control);
+	expect(control.getAttribute("aria-pressed")).toBe("false");
+	expect(said).toHaveBeenLastCalledWith("Failed jobs: sample only, nothing was saved");
+	fireEvent.click(screen.getByRole("button", { name: "Revoke Claude.ai · browser" }));
+	expect(said).toHaveBeenLastCalledWith("Revoke: sample only, nothing was changed");
+	expect(JSON.stringify(localStorage)).toBe(stored);
+	window.removeEventListener("antasena:toast", listen);
+});
+
+it("opens the MCP tab from the address, as samples without a field for a token", async () => {
+	window.history.replaceState(null, "", "/settings?tab=mcp");
+	show(<ProfilePage />);
+	expect(screen.getByRole("tab", { name: "Antasena MCP" }).getAttribute("aria-selected")).toBe(
+		"true",
+	);
+	const tools = screen.getByRole("table", { name: "Planned MCP tools" });
+	expect(within(tools).getAllByRole("row")).toHaveLength(12);
+	expect(screen.getAllByText("Sample")).toHaveLength(3);
+	expect(screen.queryByRole("textbox")).toBeNull();
+	fireEvent.click(screen.getByRole("tab", { name: "Profile & notifications" }));
+	expect(window.location.search).toBe("");
+	expect(await screen.findByText("Alice Example")).toBeTruthy();
 });

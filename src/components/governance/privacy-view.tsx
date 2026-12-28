@@ -1,207 +1,122 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { useMemo } from "react";
-import { Tag } from "@/components/catalog/badges";
-import { DataTable, SortableTh } from "@/components/ui/data-table";
-import { ExamplesToggle, SearchBox } from "@/components/ui/filters";
-import { LoadError } from "@/components/ui/load-error";
-import { RecordName } from "@/components/ui/record-name";
-import { LoadingSkeleton } from "@/components/ui/skeleton";
+import { useState } from "react";
+import { PageHead } from "@/components/portal/page-head";
+import { Detail, Duo, type RailItem, TabRail } from "@/components/portal/split";
+import { SampleTag, Tag } from "@/components/portal/tag";
 import { specsApi } from "@/lib/api";
+import { useNamespace } from "@/lib/namespace";
+import { REVEAL_RULES } from "@/lib/sample/privacy";
 import { useShowExamples } from "@/lib/show-examples";
-import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
-import type { PrivacyEntry } from "@/lib/spec-types";
-import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
-import { Empty, PageHeader } from "./shared";
+import { useUrlFilters } from "@/lib/use-url-filters";
+import { canReveal } from "./pii-policy";
+import { PlanLines } from "./plan-lines";
+import { ColumnPolicy } from "./privacy-policy";
+import { RevealForm } from "./privacy-reveal";
 
-const UNDECLARED = "not declared";
-const SORT_COLUMNS: SortColumns<PrivacyEntry> = {
-	id: (entry) => entry.id,
-	classification: (entry) => entry.classification ?? UNDECLARED,
-	role: (entry) => entry.reader_role,
-};
+const PANEL = "privacy-panel";
+const TABS: RailItem[] = [
+	{ id: "policy", label: "Column policy", icon: "cols" },
+	{ id: "reveal", label: "Reveal values", icon: "lock", badge: "Locked", badgeTone: "bad" },
+	{ id: "rules", label: "Rules", icon: "guide" },
+];
 
-export function PrivacyHeader() {
+export function PrivacyHeader({ columns }: { columns?: number }) {
 	return (
-		<PageHeader title="Data privacy">
-			The PII posture each Morax resource declares: classification, rationale, PII columns and
-			the reader role access should be narrowed to.
-		</PageHeader>
+		<PageHead
+			title="Data privacy"
+			count={
+				columns === undefined
+					? undefined
+					: {
+							n: columns.toLocaleString("en-US"),
+							label: `sensitive ${columns === 1 ? "column" : "columns"}`,
+						}
+			}
+			aside={<Tag tone="bad">P7 · locked</Tag>}
+		>
+			See how sensitive columns are handled and request to reveal their values. rbac grants
+			this for a limited time, not as a permanent role.
+		</PageHead>
 	);
 }
 
 export function PrivacyView() {
 	const { get, set } = useUrlFilters();
-	const [search, setSearch] = useUrlSearch();
-	const query = search.trim().toLowerCase();
-	const classification = get("classification");
-	const setClassification = (value: string) => set({ classification: value });
+	const { current } = useNamespace();
 	const [storedExample, setStoredExample] = useShowExamples();
 	// A link that states it wins; otherwise the reader's own choice applies.
 	const includeExample = get("examples") === "true" || storedExample;
-	const { data, isPending, isError, error, refetch } = useQuery({
-		queryKey: ["privacy"],
-		queryFn: () => specsApi.privacy(),
-	});
+	const [wanted, setWanted] = useState("");
+	const query = useQuery({ queryKey: ["privacy"], queryFn: () => specsApi.privacy() });
 
-	const visible = useMemo(
-		() => (data?.entries ?? []).filter((entry) => includeExample || !entry.example),
-		[data, includeExample],
-	);
-	const counts = useMemo(() => {
-		const found = new Map<string, number>();
-		for (const entry of visible) {
-			const key = entry.classification ?? UNDECLARED;
-			found.set(key, (found.get(key) ?? 0) + 1);
-		}
-		return [...found.entries()].sort(([a], [b]) => a.localeCompare(b));
-	}, [visible]);
-	const sort = parseSort(get("sort"), SORT_COLUMNS);
-	const setSort = (value: string) => set({ sort: value });
-	const matches = visible.filter(
-		(entry) =>
-			(!classification || (entry.classification ?? UNDECLARED) === classification) &&
-			[entry.id, entry.namespace, entry.reader_role, ...entry.pii_columns].some((value) =>
-				value?.toLowerCase().includes(query),
-			),
-	);
-	const rows = sortRows(matches, sort, SORT_COLUMNS);
+	const entries = query.data?.entries.filter((entry) => includeExample || !entry.example);
+	const tab = TABS.some((item) => item.id === get("tab")) ? get("tab") : "policy";
+	const setTab = (id: string) => set({ tab: id === "policy" ? "" : id });
 
 	return (
-		<div className="flex flex-col gap-4">
-			<PrivacyHeader />
-			{isPending ? (
-				<LoadingSkeleton label="Loading PII declarations..." />
-			) : isError ? (
-				<LoadError
-					title="Unable to load PII declarations"
-					subject="Morax metadata"
-					error={error}
-					onRetry={() => void refetch()}
-				/>
-			) : (
-				<>
-					<div role="note" className="notice">
-						{data.note}
-					</div>
-					<div className="flex flex-wrap items-center gap-3">
-						<SearchBox
-							label="Search resources"
-							placeholder="Search resources, PII columns or reader roles…"
-							value={search}
-							onChange={setSearch}
+		<>
+			<PrivacyHeader
+				columns={entries?.reduce((total, entry) => total + entry.pii_columns.length, 0)}
+			/>
+			<Duo
+				rail={
+					<TabRail
+						label="Data privacy"
+						items={TABS}
+						value={tab}
+						onChange={setTab}
+						panelId={PANEL}
+					/>
+				}
+				detail={
+					tab === "reveal" ? (
+						<RevealForm
+							panelId={PANEL}
+							wanted={wanted}
+							columns={entries
+								?.filter((entry) => entry.namespace === current && canReveal(entry))
+								.flatMap((entry) =>
+									entry.pii_columns.map((column) => `${entry.id}.${column}`),
+								)}
 						/>
-						<ExamplesToggle
-							checked={includeExample}
-							onChange={(checked) => {
+					) : tab === "rules" ? (
+						<Detail
+							icon="pii"
+							title="Rules"
+							tags={
+								<SampleTag what="The rules planned for the PII service. It is not running yet." />
+							}
+							panelId={PANEL}
+						>
+							<div className="chk">
+								<PlanLines lines={REVEAL_RULES.map((text) => ["ok", text])} />
+							</div>
+						</Detail>
+					) : (
+						<ColumnPolicy
+							panelId={PANEL}
+							entries={entries}
+							note={query.data?.note}
+							error={query.isError ? query.error : null}
+							onRetry={() => void query.refetch()}
+							namespace={current}
+							includeExample={includeExample}
+							onIncludeExample={(checked) => {
 								setStoredExample(checked);
-								set({ examples: checked ? "true" : "" });
-								setClassification("");
+								set({ examples: checked ? "true" : "", classification: "" });
+							}}
+							onReveal={(column) => {
+								setWanted(column);
+								setTab("reveal");
+								// The button that was pressed goes away with its tab.
+								document.getElementById(`${PANEL}-tab-reveal`)?.focus();
 							}}
 						/>
-					</div>
-					<div className="flex flex-wrap items-center gap-2">
-						<button
-							type="button"
-							aria-pressed={classification === ""}
-							onClick={() => setClassification("")}
-							className="chip"
-						>
-							All ({visible.length})
-						</button>
-						{counts.map(([key, count]) => (
-							<button
-								key={key}
-								type="button"
-								aria-pressed={classification === key}
-								onClick={() => setClassification(key)}
-								className="chip"
-							>
-								{key} ({count})
-							</button>
-						))}
-					</div>
-					{rows.length === 0 ? (
-						<Empty title="No resources">
-							No resource matches this search and classification.
-						</Empty>
-					) : (
-						<DataTable label="PII declarations">
-							<thead>
-								<tr>
-									<SortableTh column="id" sort={sort} onSort={setSort}>
-										Resource
-									</SortableTh>
-									<SortableTh
-										column="classification"
-										sort={sort}
-										onSort={setSort}
-									>
-										Classification
-									</SortableTh>
-									<th scope="col">PII columns</th>
-									<SortableTh column="role" sort={sort} onSort={setSort}>
-										Reader role
-									</SortableTh>
-									<th scope="col">Retention</th>
-								</tr>
-							</thead>
-							<tbody>
-								{rows.map((entry) => (
-									<tr key={entry.id}>
-										<td className="min-w-64">
-											<Link
-												href={`/tables/${encodeURIComponent(entry.id)}`}
-												aria-label={entry.id}
-												className="record break-words"
-											>
-												<RecordName id={entry.id} />
-											</Link>
-											<div className="mt-1 text-xs text-muted">
-												{entry.namespace} / {entry.kind}
-												{entry.labeled_columns.length
-													? ` / ${entry.labeled_columns.length} labeled columns`
-													: ""}
-											</div>
-											{entry.rationale ? (
-												<details className="mt-1 max-w-md text-xs text-muted">
-													<summary className="cursor-pointer">
-														Rationale
-													</summary>
-													<p className="mt-1">{entry.rationale}</p>
-												</details>
-											) : null}
-										</td>
-										<td>
-											<Tag
-												tone={
-													!entry.classification ||
-													entry.classification === "none"
-														? "neutral"
-														: "warn"
-												}
-											>
-												{entry.classification ?? UNDECLARED}
-											</Tag>
-										</td>
-										<td className="wrap-anywhere">
-											{entry.pii_columns.join(", ") || "—"}
-										</td>
-										<td className="wrap-anywhere">
-											{entry.reader_role ?? "—"}
-										</td>
-										<td className="min-w-56 font-mono text-xs text-muted wrap-anywhere">
-											{entry.ttl_rule ?? "—"}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</DataTable>
-					)}
-				</>
-			)}
-		</div>
+					)
+				}
+			/>
+		</>
 	);
 }

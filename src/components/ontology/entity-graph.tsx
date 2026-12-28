@@ -1,62 +1,91 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef } from "react";
 import { Flow, FlowLine, FlowName, useFlowBox } from "@/components/ui/flow";
-import { layoutEntities, NODE_HEIGHT, NODE_WIDTH } from "@/lib/entity-layout";
 import type { OntologyEntity, OntologyRelationship } from "@/lib/metadata-types";
-
-function shorten(text: string): string {
-	return text.length > 22 ? `${text.slice(0, 21)}…` : text;
-}
+import { type GraphBox, layoutGraph } from "./graph-layout";
 
 function EntityBox({
-	entity,
-	column,
+	at,
+	size,
+	domain,
 	selected,
 	onSelect,
 }: {
-	entity: OntologyEntity;
-	column: number;
+	at: GraphBox;
+	size: { width: number; height: number };
+	domain: string;
 	selected: boolean;
 	onSelect: (id: string) => void;
 }) {
+	const { entity, x, y, column } = at;
+	const { style, ...flow } = useFlowBox(entity.id, column);
+	const own = entity.domain === domain;
+	const about = own
+		? [
+				entity.state === "unresolved" ? "unresolved" : entity.kind,
+				entity.key.length ? `key ${entity.key.join(", ")}` : null,
+			]
+				.filter(Boolean)
+				.join(" · ")
+		: "other domain";
 	return (
-		<button
-			type="button"
-			{...useFlowBox(entity.id, column)}
-			onClick={() => onSelect(entity.id)}
-			aria-pressed={selected}
-			aria-label={`Select entity ${entity.name}`}
-			className={`flow-box flex h-full w-full flex-col justify-center gap-0.5 rounded-md border px-3 text-left hover:border-accent ${selected ? "border-accent bg-accent-soft" : "border-line bg-surface"}`}
+		<g
+			{...flow}
+			className="flow-box"
+			style={{ ...style, transformBox: "fill-box", transformOrigin: "center" }}
 		>
-			<b className="w-full truncate text-[15px]">{entity.name}</b>
-			<span className="w-full truncate text-xs text-muted">
-				{entity.kind ? `${entity.kind} · ${entity.domain}` : entity.domain}
-			</span>
-		</button>
+			<title>{own ? `${entity.name} · ${about}` : `${entity.name} · ${entity.domain}`}</title>
+			<rect
+				className={own ? "box f" : "box"}
+				x={x}
+				y={y}
+				{...size}
+				strokeDasharray={own ? undefined : "4 3"}
+				style={selected ? { stroke: "var(--hl)", strokeWidth: 3 } : undefined}
+			/>
+			<foreignObject x={x} y={y} {...size} className="overflow-visible">
+				<button
+					type="button"
+					onClick={() => onSelect(entity.id)}
+					aria-pressed={selected}
+					aria-label={`Select entity ${entity.name}`}
+					className="flex h-full w-full flex-col justify-center rounded-[5px] px-2.5 pb-[3px] text-left hover:underline"
+				>
+					<span className="block w-full truncate text-[13px] leading-[18px] font-medium">
+						{entity.name}
+					</span>
+					<span className="block w-full truncate text-[12px] leading-[18px] font-medium text-muted">
+						{about}
+					</span>
+				</button>
+			</foreignObject>
+		</g>
 	);
 }
 
-/** How entities connect. Worth showing only when `drawable` finds something to draw. */
+/** The entities of one domain, and the entities of other domains they are declared to point at. */
 export function EntityGraph({
+	domain,
 	entities,
 	relationships,
 	selected,
 	onSelect,
 }: {
+	domain: string;
+	/** Of every domain: a relationship can point outside its own. */
 	entities: OntologyEntity[];
 	relationships: OntologyRelationship[];
 	selected?: string;
 	onSelect: (id: string) => void;
 }) {
-	const marker = useId();
-	const frame = useRef<HTMLElement>(null);
-	const { positions, edges, width, height } = useMemo(
-		() => layoutEntities(entities, relationships),
-		[entities, relationships],
+	const frame = useRef<HTMLDivElement>(null);
+	const { boxes, lines, box, width, height } = useMemo(
+		() => layoutGraph(domain, entities, relationships),
+		[domain, entities, relationships],
 	);
-	// A map larger than its frame opens on the selected entity. Only the frame scrolls.
-	const place = positions.get(selected ?? "");
+	// A graph larger than its frame opens on the selected entity. Only the frame scrolls.
+	const place = boxes.find((item) => item.entity.id === selected);
 	const x = place?.x;
 	const y = place?.y;
 	useEffect(() => {
@@ -64,98 +93,77 @@ export function EntityGraph({
 		if (!node || x === undefined || y === undefined) return;
 		const hidden =
 			x < node.scrollLeft ||
-			x + NODE_WIDTH > node.scrollLeft + node.clientWidth ||
+			x + box.width > node.scrollLeft + node.clientWidth ||
 			y < node.scrollTop ||
-			y + NODE_HEIGHT > node.scrollTop + node.clientHeight;
+			y + box.height > node.scrollTop + node.clientHeight;
 		if (!hidden) return;
-		node.scrollLeft = x + NODE_WIDTH / 2 - node.clientWidth / 2;
-		node.scrollTop = y + NODE_HEIGHT / 2 - node.clientHeight / 2;
-	}, [x, y]);
-	if (!entities.length)
-		return <p className="p-5 text-muted">No entity mappings have been declared.</p>;
-	const column = (id: string) => positions.get(id)?.column ?? 0;
-	const steps = Math.max(...[...positions.values()].map((p) => p.column));
+		node.scrollLeft = x + box.width / 2 - node.clientWidth / 2;
+		node.scrollTop = y + box.height / 2 - node.clientHeight / 2;
+	}, [x, y, box]);
+	if (!boxes.length) return <p className="muted">No entity mappings have been declared.</p>;
+	const column = (id: string) => boxes.find((item) => item.entity.id === id)?.column ?? 0;
 	return (
-		<Flow links={edges} steps={steps}>
-			<section
+		<Flow links={lines} steps={Math.max(0, ...boxes.map((item) => item.column))}>
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form. */}
+			<div
 				ref={frame}
-				aria-label="Scrollable ontology diagram"
-				// biome-ignore lint/a11y/noNoninteractiveTabindex: This scroll region must support keyboard scrolling.
+				className="gwrap max-h-[65dvh] overflow-y-auto"
+				role="group"
+				aria-label={`Entities of ${domain} and their relations, scrollable`}
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: a wide graph is scrolled with the arrow keys.
 				tabIndex={0}
-				className="max-h-[50dvh] overflow-auto rounded-lg border border-line bg-surface2 focus-visible:outline-2"
 			>
 				<svg
-					aria-label="Entity relationship graph"
+					className="g inline max-w-none align-baseline"
 					width={width}
 					height={height}
 					viewBox={`0 0 ${width} ${height}`}
-					className="mx-auto block"
+					aria-label="Entity relationship graph"
 				>
-					<title>Declared ontology entities and validated relationships</title>
-					<defs>
-						<marker
-							id={marker}
-							markerUnits="userSpaceOnUse"
-							viewBox="0 0 8 8"
-							markerWidth="12"
-							markerHeight="12"
-							refX="7"
-							refY="3"
-							orient="auto"
-						>
-							<path d="M0,0 L0,6 L7,3 z" fill="var(--muted)" />
-						</marker>
-					</defs>
-					{edges.map(({ id, source, path }) => (
-						<FlowLine
-							key={id}
-							id={id}
-							path={path}
-							step={column(source)}
-							markerEnd={`url(#${marker})`}
-						/>
-					))}
-					{entities.map((e) => {
-						const p = positions.get(e.id);
-						if (!p) return null;
-						return (
-							<foreignObject
-								key={e.id}
-								x={p.x}
-								y={p.y}
-								width={NODE_WIDTH}
-								height={NODE_HEIGHT}
-								className="overflow-visible"
-							>
-								<EntityBox
-									entity={e}
-									column={p.column}
-									selected={selected === e.id}
-									onSelect={onSelect}
+					<title>Declared entities and validated relationships</title>
+					{/* The design's quiet line colour, for the lines of this graph only. */}
+					<g style={{ "--muted": "var(--ctl)" } as CSSProperties}>
+						{lines.map(({ id, source, path, end }) => (
+							<FlowLine key={id} id={id} path={path} step={column(source)}>
+								<path
+									className="edge"
+									d={`M${end.x - 6} ${end.y - 4}L${end.x} ${end.y}L${end.x - 6} ${end.y + 4}`}
 								/>
-							</foreignObject>
-						);
-					})}
-					{edges.map((edge) => (
-						<FlowName key={edge.id} id={edge.id} step={column(edge.source)}>
+							</FlowLine>
+						))}
+					</g>
+					{lines.map((line) => (
+						<FlowName key={line.id} id={line.id} step={column(line.source)}>
 							<text
-								x={edge.x}
-								y={edge.y}
-								textAnchor="middle"
-								fill="var(--ink)"
-								stroke="var(--surface2)"
-								strokeWidth="5"
-								paintOrder="stroke"
-								fontSize="11"
-								fontFamily="var(--font-sans)"
+								className="mono"
+								x={line.label.x}
+								y={line.label.y}
+								style={{ fill: "var(--muted)" }}
 							>
-								<title>{edge.name}</title>
-								{shorten(edge.name)}
+								{line.name}
+							</text>
+							<text
+								className="mono"
+								x={line.label.x}
+								y={line.label.y + 14}
+								style={{ fill: "var(--muted)" }}
+							>
+								{line.detail}
 							</text>
 						</FlowName>
 					))}
+					{boxes.map((at) => (
+						<EntityBox
+							key={at.entity.id}
+							at={at}
+							size={box}
+							domain={domain}
+							selected={at.entity.id === selected}
+							onSelect={onSelect}
+						/>
+					))}
 				</svg>
-			</section>
+			</div>
 		</Flow>
 	);
 }

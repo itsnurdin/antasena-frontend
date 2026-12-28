@@ -1,167 +1,212 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { Backdrop } from "@/components/home/backdrop";
+import { Composer } from "@/components/home/composer";
+import { SampleTurn, TurnView } from "@/components/home/message";
+import { type Assistant, useAssistant } from "@/components/home/use-assistant";
+import { Ico, type IconName } from "@/components/portal/ico";
+import { SampleTag } from "@/components/portal/tag";
 import {
-	ArrowUp,
-	BookOpen,
-	CirclePlay,
-	Database,
-	KeyRound,
-	Search,
-	ShieldCheck,
-} from "lucide-react";
-import Link from "next/link";
-import { useRef, useState } from "react";
-import { requestAsk } from "@/components/companion/ask-request";
-import { GENERAL_STARTERS } from "@/components/companion/starter-questions";
-import { operationsApi } from "@/lib/operations-api";
-import { inventoryQuery } from "@/lib/queries";
+	admit,
+	type Conversation,
+	isBusy,
+	openConversation,
+	setDraft,
+	useHomeChat,
+} from "@/lib/home-chat";
+import { useNamespace, useSession } from "@/lib/namespace";
+import { jobsQuery } from "@/lib/queries";
+import { SAMPLE_CONVERSATIONS } from "@/lib/sample/home";
 import { useShowExamples } from "@/lib/show-examples";
-import { useFailedJobs } from "./recent-runs";
+import { latestRuns, useRecentRuns } from "./recent-runs";
 
-const STARTER_ICONS = [BookOpen, ShieldCheck, KeyRound, Database];
-const PILL =
-	"glass inline-flex min-h-10 items-center gap-2 rounded-full px-4 py-1.5 text-left hover:border-accent hover:text-accent";
+/** `proactive_bronze.incident_fetch` is `incident_fetch` in a sentence. */
+const shortName = (id: string) => id.split(".").at(-1) ?? id;
 
-/** Home starts with a question. Finding data and checking jobs are one click away beside it. */
-export function HomeView() {
-	const [text, setText] = useState("");
-	const [unavailable, setUnavailable] = useState(false);
-	const box = useRef<HTMLTextAreaElement>(null);
-	const { data: session } = useQuery({
-		queryKey: ["session"],
-		queryFn: operationsApi.session,
-		enabled: false,
-	});
+type Suggestion = [icon: IconName, tone: "" | "bad" | "warn", text: string];
+
+/** Starting points. The first two appear only when a job of this namespace really failed. */
+function useSuggestions(): Suggestion[] {
+	const { current } = useNamespace();
 	const [examples] = useShowExamples();
-	const catalog = useQuery(inventoryQuery({ includeExample: examples }));
-	const failed = useFailedJobs();
+	const jobs = useQuery(jobsQuery(examples));
+	const runs = useRecentRuns();
+	const failed = new Set(
+		latestRuns(runs.data?.runs ?? [])
+			.filter(({ state }) => state === "failed")
+			.map(({ job_id }) => job_id),
+	);
+	const job = jobs.data?.find(
+		({ id, namespace }) => failed.has(id) && (!current || namespace === current),
+	);
+	const found: Suggestion[] = job
+		? [["runs", "bad", `Why did ${shortName(job.id)} fail?`]]
+		: [["runs", "", "Which jobs failed in their latest run?"]];
+	if (job?.output) found.push(["hist", "warn", `Is table ${shortName(job.output)} up to date?`]);
+	return [
+		...found,
+		["jobs", "", "How do I draft a weekly summary job?"],
+		["catalog", "", "Which table holds PUE data?"],
+	];
+}
+
+function Welcome({ assistant, onPick }: { assistant: Assistant; onPick: (text: string) => void }) {
+	const session = useSession();
+	const suggestions = useSuggestions();
 	const signedIn = session && session.auth_mode !== "disabled";
-	const name = signedIn ? session.display_name?.split(" ")[0] : "";
-	const question = text.trim();
-	const datasets =
-		catalog.data?.coverage === "complete" && !catalog.isError
-			? catalog.data.items.length
-			: undefined;
-
-	const ask = () => {
-		if (!question) return;
-		const handled = requestAsk("", question);
-		setUnavailable(!handled);
-		// The chat has the question now.
-		if (handled) setText("");
-	};
-
+	const name = signedIn ? session.display_name.trim().split(/\s+/)[0] : "";
 	return (
-		<div className="flex flex-1 flex-col items-center">
-			<div aria-hidden="true" className="home-backdrop">
-				<svg aria-hidden="true" viewBox="0 0 1400 800" preserveAspectRatio="none">
-					<path d="M0 230C220 300 380 520 640 500S1060 190 1400 260V400C1100 330 900 560 640 590S230 420 0 370Z" />
-					<path d="M0 640C260 600 420 420 720 400S1160 520 1400 480V640C1160 700 940 520 700 560S260 740 0 760Z" />
-					<path d="M0 420C240 480 420 700 720 660S1120 470 1400 560V800H0Z" />
-				</svg>
-			</div>
-			<div className="my-auto flex w-full max-w-3xl flex-col items-center gap-4 px-2 py-10 text-center motion-safe:animate-[chat-in_400ms_ease-out]">
-				<Link href="/runs" className={`${PILL} min-h-9! text-[13px]`}>
-					<span
-						aria-hidden="true"
-						className={`size-2 rounded-full ${failed === undefined ? "bg-muted" : failed ? "bg-bad" : "bg-ok"}`}
-					/>
-					{failed === undefined
-						? "See how the latest jobs ran"
-						: failed
-							? `${failed} ${failed === 1 ? "job" : "jobs"} failed in the latest run`
-							: "No job failed in its latest run"}
-				</Link>
-				<h1 className="text-[clamp(30px,3.2vw,48px)] leading-[1.12] tracking-tight">
-					Hello{name ? ` ${name}` : ""}, what data are we{" "}
-					<span className="text-accent">working on</span> today?
-				</h1>
-				<p className="max-w-[54ch] text-base">
-					Ask about the catalog, the jobs or how a change is approved, or go straight to
-					the data.
-				</p>
-				<div className="mt-2 flex flex-wrap justify-center gap-2.5">
-					<Link href="/catalog" className={PILL}>
-						<Search size={17} aria-hidden="true" className="text-accent" />
-						{datasets === undefined
-							? "Browse the data catalog"
-							: `Browse ${datasets} datasets`}
-					</Link>
-					<Link href="/overview" className={PILL}>
-						<CirclePlay size={17} aria-hidden="true" className="text-accent" />
-						See the overview
-					</Link>
-					{GENERAL_STARTERS.map((starter, index) => {
-						const Icon = STARTER_ICONS[index % STARTER_ICONS.length];
-						return (
-							<button
-								key={starter}
-								type="button"
-								className={PILL}
-								onClick={() => {
-									setText(starter);
-									box.current?.focus();
-								}}
-							>
-								<Icon size={17} aria-hidden="true" className="text-accent" />
-								{starter}
-							</button>
-						);
-					})}
-				</div>
-			</div>
-			<form
-				className="sticky bottom-3 w-full max-w-[780px] pb-1"
-				onSubmit={(event) => {
-					event.preventDefault();
-					ask();
-				}}
-			>
-				{unavailable ? (
-					<output className="glass mb-2 block rounded-lg px-4 py-2.5">
-						Lil Nurdin can't chat right now.{" "}
-						{signedIn
-							? "Show Lil Nurdin with the button at the bottom right first."
-							: "Chat needs a sign-in, which this preview does not have."}{" "}
-						<Link href={`/catalog?q=${encodeURIComponent(question)}`} className="link">
-							Search the catalog for these words
-						</Link>
-					</output>
-				) : null}
-				<div className="glass flex items-end gap-2 rounded-[28px] py-2.5 pr-2.5 pl-5 shadow-lg backdrop-blur-lg focus-within:border-accent">
-					<textarea
-						ref={box}
-						rows={2}
-						aria-label="Ask Lil Nurdin"
-						placeholder="Ask Lil Nurdin about your data…"
-						value={text}
-						onChange={(event) => {
-							setText(event.target.value);
-							setUnavailable(false);
-						}}
-						onKeyDown={(event) => {
-							if (event.key !== "Enter" || event.shiftKey) return;
-							if (event.nativeEvent.isComposing) return;
-							event.preventDefault();
-							ask();
-						}}
-						className="max-h-36 min-h-12 flex-1 resize-none bg-transparent text-base outline-none! placeholder:text-muted"
-					/>
+		<div className="wel">
+			<span className="gl">
+				<i
+					style={
+						assistant.state === "ready"
+							? undefined
+							: { background: "var(--muted)", animation: "none" }
+					}
+				/>
+				{assistant.state === "ready" ? `${assistant.label} ready` : assistant.label}
+			</span>
+			<h1>
+				Hello{name ? ` ${name}` : ""}, what data are <em>we working on</em> today?
+			</h1>
+			<p>
+				Ask about the catalog, look into a failed run, or ask how to draft a job or table.
+				Every change still goes via an MR.
+			</p>
+			<div className="sug">
+				{suggestions.map(([icon, tone, text]) => (
 					<button
-						type="submit"
-						aria-label="Open this question in the chat"
-						title="Open this question in the chat"
-						disabled={!question}
-						className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-ink disabled:opacity-50"
+						key={text}
+						type="button"
+						className={`gl ${tone}`}
+						title="Puts this question in the box. You send it."
+						onClick={() => onPick(text)}
 					>
-						<ArrowUp size={19} aria-hidden="true" />
+						<Ico name={icon} />
+						{text}
+					</button>
+				))}
+			</div>
+		</div>
+	);
+}
+
+/** Follows the conversation: down to a new question, along with its text, then to the answer. */
+function useFollow(open: Conversation | undefined) {
+	const chat = useRef<HTMLElement>(null);
+	const last = open?.turns.at(-1);
+	const id = last?.id;
+	const text = last?.streamed.length ?? 0;
+	const done = last?.reply !== undefined;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another conversation or question.
+	useEffect(() => {
+		const node = chat.current;
+		if (node && id !== undefined) node.scrollTop = node.scrollHeight;
+	}, [open?.id, id]);
+	useEffect(() => {
+		const node = chat.current;
+		if (node && text && node.scrollHeight - node.scrollTop - node.clientHeight < 80)
+			node.scrollTop = node.scrollHeight;
+	}, [text]);
+	const seen = useRef<number | undefined>(undefined);
+	useEffect(() => {
+		if (id === undefined) return;
+		// An answer that has just come in reads from its first line.
+		if (done && seen.current === id)
+			chat.current?.querySelector(".ms.a:last-child")?.scrollIntoView?.({ block: "start" });
+		seen.current = done ? undefined : id;
+	}, [id, done]);
+	return chat;
+}
+
+/** Home is one conversation with the assistant, with earlier ones in the panel beside it. */
+export function HomeView() {
+	const assistant = useAssistant();
+	const chat = useHomeChat();
+	const box = useRef<HTMLTextAreaElement>(null);
+	const open = chat.conversations.find((item) => item.id === chat.current);
+	const sample = open ? undefined : SAMPLE_CONVERSATIONS.find((item) => item.id === chat.current);
+	const talking = Boolean(open ?? sample);
+	const scroller = useFollow(open);
+	const { person } = assistant;
+
+	useEffect(() => admit(person), [person]);
+	useEffect(() => {
+		document.body.classList.toggle("talk", talking);
+		return () => document.body.classList.remove("talk");
+	}, [talking]);
+
+	const title = open?.title ?? sample?.title;
+	const stream = assistant.capabilities ? assistant.capabilities.stream === true : null;
+	return (
+		<>
+			<Backdrop busy={chat.conversations.some(isBusy)} />
+			<div className="hm">
+				<div className="ht">
+					{title ? <h1>{title}</h1> : null}
+					{sample ? (
+						<SampleTag what="An example conversation. Nobody asked this and nothing was read." />
+					) : null}
+					<span className="sp" />
+					<button
+						type="button"
+						className="gl only-m"
+						onClick={() =>
+							document
+								.querySelector<HTMLElement>('.mtop [aria-controls="sn"]')
+								?.click()
+						}
+					>
+						<Ico name="hist" />
+						<span className="lx">History</span>
+					</button>
+					<button
+						type="button"
+						className="gl"
+						aria-label="New chat"
+						onClick={() => {
+							openConversation(null);
+							box.current?.focus();
+						}}
+					>
+						<Ico name="build" />
+						<span className="lx">New chat</span>
 					</button>
 				</div>
-				<p className="pt-1.5 text-center text-xs">
-					Your question opens in the chat, where you send it. Answers can be wrong.
-				</p>
-			</form>
-		</div>
+				<section
+					ref={scroller}
+					className="chat"
+					aria-label="Conversation"
+					// biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys scroll it.
+					tabIndex={0}
+				>
+					{open ? (
+						open.turns.map((turn, index) => (
+							<TurnView
+								key={turn.id}
+								turn={turn}
+								last={index === open.turns.length - 1}
+								stream={stream}
+							/>
+						))
+					) : sample ? (
+						<SampleTurn key={sample.id} sample={sample} />
+					) : (
+						<Welcome
+							assistant={assistant}
+							onPick={(text) => {
+								setDraft(text);
+								box.current?.focus();
+							}}
+						/>
+					)}
+				</section>
+				<Composer assistant={assistant} open={open} box={box} />
+				<output className="vh">{chat.said}</output>
+			</div>
+		</>
 	);
 }

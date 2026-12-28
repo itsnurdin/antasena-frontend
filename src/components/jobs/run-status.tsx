@@ -1,15 +1,11 @@
-import { Tag } from "@/components/catalog/badges";
+import { Tag } from "@/components/portal/tag";
 import { formatTimestamp } from "@/lib/format";
 
 const TONES = { success: "ok", failed: "bad", running: "info", up_for_retry: "warn" } as const;
 
 /** The state Airflow reported, coloured only for the states with a plain meaning. */
 export function RunStatus({ state }: { state: string }) {
-	return (
-		<Tag tone={TONES[state as keyof typeof TONES] ?? "neutral"}>
-			{state.replaceAll("_", " ")}
-		</Tag>
-	);
+	return <Tag tone={TONES[state as keyof typeof TONES] ?? ""}>{state.replaceAll("_", " ")}</Tag>;
 }
 
 export function Timestamp({ value, empty = "—" }: { value: string | null; empty?: string }) {

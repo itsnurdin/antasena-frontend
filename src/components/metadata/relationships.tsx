@@ -4,9 +4,15 @@ import { Breakable } from "@/components/ui/breakable";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { datasetHref, type OntologyRelationship } from "@/lib/metadata-types";
 
-export function DatasetLink({ id }: { id: string | null }) {
+export function DatasetLink({
+	id,
+	className = "link wrap-break-word",
+}: {
+	id: string | null;
+	className?: string;
+}) {
 	return id ? (
-		<Link aria-label={id} className="link wrap-break-word" href={datasetHref(id)}>
+		<Link aria-label={id} className={className} href={datasetHref(id)}>
 			<Breakable text={id} />
 		</Link>
 	) : (
