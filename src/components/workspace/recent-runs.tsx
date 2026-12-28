@@ -9,6 +9,8 @@ import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { isNotFound } from "@/lib/access-error";
 import { airflowProblem } from "@/lib/airflow-error";
 import { runsApi } from "@/lib/api";
+import { jobsQuery } from "@/lib/queries";
+import { useShowExamples } from "@/lib/show-examples";
 import type { WorkspaceRunsResponse } from "@/lib/types";
 
 /** Many jobs start in the same hour, so a short window could miss a failure among them. */
@@ -28,18 +30,37 @@ export function latestRuns(runs: Run[]): Run[] {
 	return [...latest.values()].sort((a, b) => rank(a) - rank(b));
 }
 
+export function useRecentRuns() {
+	return useQuery({
+		queryKey: ["recent-runs"],
+		queryFn: () => runsApi.list(0, WINDOW),
+		staleTime: 60_000,
+		retry: false,
+	});
+}
+
+/**
+ * How many listed jobs failed in their latest run; undefined until both the runs and the job list
+ * are known, so a guess is never shown.
+ */
+export function useFailedJobs(): number | undefined {
+	const [examples] = useShowExamples();
+	const runs = useRecentRuns();
+	const jobs = useQuery(jobsQuery(examples));
+	if (!runs.isSuccess || !jobs.isSuccess) return undefined;
+	const known = new Set(jobs.data.map((job) => job.id));
+	return latestRuns(runs.data.runs).filter(
+		(run) => run.state === "failed" && (examples || known.has(run.job_id)),
+	).length;
+}
+
 /**
  * How the jobs ran, in the words of Airflow and only for the window that was read. `known` holds
  * the listed job ids; a run of any other job is an example the reader chose not to see. It is
  * undefined when the job list could not be read, and then nothing is left out.
  */
 export function RecentRuns({ known }: { known?: Set<string> }) {
-	const { data, isPending, isError, error, refetch } = useQuery({
-		queryKey: ["recent-runs"],
-		queryFn: () => runsApi.list(0, WINDOW),
-		staleTime: 60_000,
-		retry: false,
-	});
+	const { data, isPending, isError, error, refetch } = useRecentRuns();
 	if (isPending) return <LoadingSkeleton label="Loading recent runs…" />;
 	// Switched off is a setting, not a fault.
 	if (isError && isNotFound(error))

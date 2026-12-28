@@ -5,11 +5,11 @@ type Tone = "neutral" | "ok" | "warn" | "bad" | "info" | "accent";
 
 const TONES: Record<Tone, string> = {
 	neutral: "border-line bg-surface2 text-ink",
-	ok: "border-transparent bg-ok-soft text-ok",
-	warn: "border-transparent bg-warn-soft text-warn",
-	bad: "border-transparent bg-bad-soft text-bad",
-	info: "border-transparent bg-info-soft text-info",
-	accent: "border-transparent bg-accent-soft text-accent",
+	ok: "border-ok/40 bg-ok-soft text-ok",
+	warn: "border-warn/40 bg-warn-soft text-warn",
+	bad: "border-bad/40 bg-bad-soft text-bad",
+	info: "border-info/40 bg-info-soft text-info",
+	accent: "border-accent/40 bg-accent-soft text-accent",
 };
 
 export function Tag({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {

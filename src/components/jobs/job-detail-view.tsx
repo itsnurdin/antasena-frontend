@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { CalendarRange, FileText, History, Plug, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 import { DatasetLink, useKnownDatasets } from "@/components/catalog/dataset-link";
 import { BackLink } from "@/components/governance/shared";
@@ -8,6 +9,7 @@ import { Breakable } from "@/components/ui/breakable";
 import { LoadError } from "@/components/ui/load-error";
 import { MissingRecord } from "@/components/ui/missing-record";
 import { PageTitle } from "@/components/ui/page-title";
+import { WithRail } from "@/components/ui/section-rail";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { isNotFound } from "@/lib/access-error";
 import { jobsApi } from "@/lib/api";
@@ -93,7 +95,15 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 					onRetry={() => void refetch()}
 				/>
 			) : job ? (
-				<div className="flex flex-col gap-4 motion-safe:animate-[fade-in_150ms_ease-out]">
+				<WithRail
+					sections={[
+						{ id: "job-information", label: "Details", icon: FileText },
+						{ id: "execution-history", label: "Run history", icon: History },
+						{ id: "dependencies", label: "Dependencies", icon: Workflow },
+						{ id: "execution-window", label: "Window", icon: CalendarRange },
+						{ id: "hooks", label: "Hooks", icon: Plug },
+					]}
+				>
 					<PageTitle
 						eyebrow={`${job.namespace} / ${job.tier || "Unclassified"}`}
 						title={job.id}
@@ -104,7 +114,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 						</p>
 					</PageTitle>
 
-					<section className="card p-5">
+					<section id="job-information" className="card scroll-mt-3 p-5">
 						<h2 className="mb-4">Job information</h2>
 						<dl className="grid grid-cols-1 gap-5 @lg:grid-cols-2 @3xl:grid-cols-3">
 							<DetailField label="Owner" value={job.owner} />
@@ -131,7 +141,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 					<JobRuns jobId={job.id} />
 
 					<div className="grid gap-4 @3xl:grid-cols-3">
-						<section className="card p-5">
+						<section id="dependencies" className="card scroll-mt-3 p-5">
 							<h2 className="mb-4">Dependencies</h2>
 							<h3 className="mb-1.5">Runs after</h3>
 							<JobList
@@ -152,7 +162,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 							) : null}
 						</section>
 
-						<section className="card p-5">
+						<section id="execution-window" className="card scroll-mt-3 p-5">
 							<h2 className="mb-4">Execution window</h2>
 							{Object.keys(job.window).length ? (
 								<dl className="grid gap-3 @lg:grid-cols-2">
@@ -172,7 +182,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 							)}
 						</section>
 
-						<section className="card p-5">
+						<section id="hooks" className="card scroll-mt-3 p-5">
 							<h2 className="mb-4">Hooks</h2>
 							{job.hooks.length ? (
 								<ul className="list-inside list-disc text-sm text-ink">
@@ -185,7 +195,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 							)}
 						</section>
 					</div>
-				</div>
+				</WithRail>
 			) : (
 				<p className="text-sm text-muted">Job not found.</p>
 			)}

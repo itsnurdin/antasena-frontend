@@ -68,12 +68,12 @@ function RecordSide({
 
 	return (
 		<div
-			className={`grid items-start gap-4 ${shown ? "min-[1200px]:grid-cols-[280px_minmax(0,1fr)]" : ""}`}
+			className={`grid items-start gap-3 ${shown ? "min-[1360px]:grid-cols-[260px_minmax(0,1fr)] min-[1600px]:grid-cols-[minmax(0,3fr)_minmax(0,8fr)]" : ""}`}
 		>
 			{shown && listed ? (
 				<nav
 					aria-label={label}
-					className="card sticky top-3 flex max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden max-[1199px]:hidden"
+					className="card sticky top-3 flex max-h-[calc(100dvh-1.5rem)] flex-col overflow-hidden max-[1359px]:hidden"
 				>
 					<div className="space-y-2 border-b border-line p-3">
 						<h2>{label}</h2>
@@ -94,7 +94,7 @@ function RecordSide({
 									aria-current={item.id === current ? "page" : undefined}
 									className={`block px-3 py-2 hover:bg-accent-soft focus-visible:-outline-offset-2 ${
 										item.id === current
-											? "bg-accent-soft shadow-[inset_3px_0_0_var(--hl)]"
+											? "bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]"
 											: ""
 									}`}
 								>

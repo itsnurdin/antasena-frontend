@@ -12,6 +12,7 @@ export function Card({
 	icon: Icon,
 	summary,
 	aside,
+	tone,
 	className = "",
 	footer,
 	children,
@@ -21,6 +22,8 @@ export function Card({
 	icon?: LucideIcon;
 	summary?: ReactNode;
 	aside?: ReactNode;
+	/** Colours the icon when the card reports something that needs a person. */
+	tone?: "bad";
 	className?: string;
 	footer?: ReactNode;
 	children: ReactNode;
@@ -34,7 +37,7 @@ export function Card({
 				<header className="flex items-center gap-3 border-b border-line px-5 py-3">
 					<span
 						aria-hidden="true"
-						className="grid size-9 shrink-0 place-items-center rounded-md bg-accent-soft text-accent"
+						className={`grid size-9 shrink-0 place-items-center rounded-md ${tone === "bad" ? "bg-bad-soft text-bad" : "bg-accent-soft text-accent"}`}
 					>
 						<Icon size={18} />
 					</span>

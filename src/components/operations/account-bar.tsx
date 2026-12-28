@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
+import { Box, ChevronRight, LogOut } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { operationsApi } from "@/lib/operations-api";
 import { forgetUnsaved, mayLeave } from "@/lib/unsaved";
@@ -59,7 +60,7 @@ export function AccountBar({
 				<span
 					aria-hidden="true"
 					title={compact ? name : undefined}
-					className="grid size-9 shrink-0 place-items-center rounded-full bg-side-act font-semibold text-side-act-fg"
+					className="grid size-9 shrink-0 place-items-center rounded-full bg-[#efe6cc] text-[13px] font-semibold text-[#121b14]"
 				>
 					{initials(name)}
 				</span>
@@ -115,5 +116,33 @@ export function AccountBar({
 				</p>
 			)}
 		</div>
+	);
+}
+
+/** The namespaces of this session. Opens the page that explains them; there is nothing to switch. */
+export function NamespaceLink({ compact }: { compact: boolean }) {
+	const { data } = useQuery({
+		queryKey: ["session"],
+		queryFn: operationsApi.session,
+		enabled: false,
+	});
+	const names = data?.namespaces ?? [];
+	if (!names.length) return null;
+	const text = names.length === 1 ? names[0] : `${names.length} namespaces`;
+	return (
+		<Link
+			href="/settings"
+			title={names.join(", ")}
+			className={`mt-1.5 flex min-h-9 items-center gap-2.5 border-t border-side-line pt-1.5 font-medium hover:text-accent ${compact ? "justify-center" : "px-2"}`}
+		>
+			<Box size={17} aria-hidden="true" className="shrink-0 text-accent" />
+			<span className={compact ? "sr-only" : "min-w-0 flex-1 truncate"}>
+				<span className="sr-only">Your access: </span>
+				{text}
+			</span>
+			{compact ? null : (
+				<ChevronRight size={14} aria-hidden="true" className="shrink-0 text-side-mute" />
+			)}
+		</Link>
 	);
 }

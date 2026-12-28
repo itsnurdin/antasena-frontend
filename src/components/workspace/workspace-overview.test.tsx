@@ -58,9 +58,8 @@ it("shows loading states instead of inventing zero counts", () => {
 
 it("summarizes returned definitions and explicitly requests examples only on opt-in", async () => {
 	view();
-	const catalog = within(screen.getByRole("region", { name: "Catalog summary" }));
-	expect((await catalog.findByText("Datasets")).nextElementSibling?.textContent).toBe("2");
-	expect(catalog.getByText("Views").nextElementSibling?.textContent).toBe("1");
+	expect((await screen.findByText("Datasets")).nextElementSibling?.textContent).toBe("2");
+	expect(screen.getByText("Views").nextElementSibling?.textContent).toBe("1");
 	expect(await screen.findByRole("link", { name: /Job definitions/ })).toBeTruthy();
 	expect(catalogApi.inventory).toHaveBeenCalledWith({ includeExample: false });
 	fireEvent.click(screen.getByRole("checkbox", { name: "Include example definitions" }));

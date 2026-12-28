@@ -10,6 +10,7 @@ import {
 	ListChecks,
 	Network,
 	ShieldCheck,
+	Table2,
 	Workflow,
 	X,
 } from "lucide-react";
@@ -401,21 +402,22 @@ export function TableDetail({
 			className="flex min-w-0 items-start gap-3 max-[900px]:flex-col motion-safe:animate-[fade-in_150ms_ease-out]"
 		>
 			<div className="card flex min-w-0 flex-1 flex-col max-[900px]:w-full">
-				<header className="flex flex-col gap-1.5 border-b border-line px-4 py-3">
-					<div className="flex items-start justify-between gap-3">
-						<h2
-							ref={(node) => {
-								target.current = node;
-							}}
-							id={`${tabsId}-title`}
-							aria-label={entry.id}
-							tabIndex={-1}
-							className="min-w-0 wrap-anywhere text-xl outline-none focus-visible:ring-2 focus-visible:ring-accent"
-						>
-							<RecordName id={entry.id} />
-						</h2>
-						{close}
-					</div>
+				<div className="record-strip">
+					<Table2 size={18} aria-hidden="true" className="shrink-0 text-muted" />
+					<h2
+						ref={(node) => {
+							target.current = node;
+						}}
+						id={`${tabsId}-title`}
+						aria-label={entry.id}
+						tabIndex={-1}
+						className="wrap-anywhere outline-none focus-visible:ring-2 focus-visible:ring-accent"
+					>
+						<RecordName id={entry.id} />
+					</h2>
+					{close}
+				</div>
+				<header className="flex flex-col gap-2 border-b border-line px-[18px] py-3">
 					<Description text={entry.description || "No description in the spec."} />
 					<div className="flex flex-wrap gap-1.5 pt-1">
 						<TierTag tier={entry.tier} />
@@ -478,7 +480,7 @@ export function TableDetail({
 				role="tablist"
 				aria-label="Dataset details"
 				aria-orientation="vertical"
-				className="card flex p-1 text-xs max-[900px]:flex-wrap min-[901px]:sticky min-[901px]:top-0 min-[901px]:w-[84px] min-[901px]:shrink-0 min-[901px]:flex-col"
+				className="rail min-[901px]:top-0!"
 			>
 				{TABS.map(([tabId, label, Icon]) => (
 					<button
@@ -509,13 +511,8 @@ export function TableDetail({
 								[next]?.focus();
 						}}
 						onClick={() => setTab(tabId)}
-						className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 ${
-							tab === tabId
-								? "bg-accent-soft font-semibold text-accent before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-hl"
-								: "text-muted hover:bg-surface2 hover:text-ink"
-						}`}
 					>
-						<Icon size={16} aria-hidden="true" />
+						<Icon size={19} strokeWidth={1.7} aria-hidden="true" />
 						<span>
 							{label}
 							{tabId === "drift" && entry.drift_count

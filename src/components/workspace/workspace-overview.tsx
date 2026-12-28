@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Boxes, Database } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Tag } from "@/components/catalog/badges";
 import { InventoryNotice } from "@/components/catalog/inventory-notice";
 import { Card } from "@/components/ui/card";
 import { LoadError } from "@/components/ui/load-error";
@@ -13,7 +14,7 @@ import { catalogHref } from "@/lib/catalog-url";
 import { inventoryQuery, jobsQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
 import type { CatalogSummary } from "@/lib/types";
-import { RecentRuns } from "./recent-runs";
+import { RecentRuns, useFailedJobs } from "./recent-runs";
 import { TierFlow } from "./tier-flow";
 
 function CardLink({ href, children }: { href: string; children: string }) {
@@ -53,11 +54,11 @@ function Totals({ tables }: { tables: CatalogSummary[] }) {
 		["Views", views],
 	];
 	return (
-		<dl className="flex flex-wrap gap-x-4">
+		<dl className="flex flex-wrap gap-x-7 gap-y-1 text-[13px]">
 			{parts.map(([label, value]) => (
-				<div key={label} className="flex items-baseline gap-1.5">
-					<dt>{label}</dt>
-					<dd className="font-semibold tabular-nums text-ink">{value}</dd>
+				<div key={label} className="flex flex-row-reverse items-baseline gap-1.5">
+					<dt className="text-muted">{label}</dt>
+					<dd className="text-base font-semibold tabular-nums">{value}</dd>
 				</div>
 			))}
 		</dl>
@@ -97,18 +98,22 @@ function countBy(values: string[]): [string, number][] {
 	return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-/** `children` is shown below the catalog, beside the jobs. */
+/** `children` is shown below the two cards. */
 export function WorkspaceOverview({ children }: { children?: ReactNode }) {
 	const [examples, setExamples] = useShowExamples();
 	const catalog = useQuery(inventoryQuery({ includeExample: examples }));
 	const jobs = useQuery(jobsQuery(examples));
+	const failed = useFailedJobs();
 	const inventory = catalog.isError ? undefined : catalog.data;
 	const tables = inventory?.items;
 	const complete = inventory?.coverage === "complete";
+	const pii = complete ? tables?.filter((table) => table.has_pii).length : 0;
 	return (
 		<div className="space-y-4">
 			<PageTitle
-				title="Welcome to Antasena"
+				title="Overview"
+				// A partial snapshot gets no totals: they would read as the whole catalog.
+				strip={complete && tables ? <Totals tables={tables} /> : null}
 				aside={
 					<label className="flex min-h-9 cursor-pointer items-center gap-2 text-muted hover:text-ink">
 						<input
@@ -121,63 +126,20 @@ export function WorkspaceOverview({ children }: { children?: ReactNode }) {
 					</label>
 				}
 			>
-				<p>Find datasets, understand their definitions and see how the latest jobs ran.</p>
+				<p>
+					What the catalog holds and how the latest jobs ran. To ask something, start at
+					Home.
+				</p>
 			</PageTitle>
 			{/* Two reasons to come here, side by side: find data, and see how the jobs ran. */}
-			<div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-				<div className="flex min-w-0 flex-col gap-4">
-					<Card
-						label="Catalog summary"
-						title="Data catalog"
-						icon={Database}
-						// A partial snapshot gets no totals: they would read as the whole catalog.
-						summary={complete && tables ? <Totals tables={tables} /> : null}
-						footer={<CardLink href="/catalog">Explore datasets</CardLink>}
-					>
-						{catalog.isPending ? (
-							<output className="block space-y-4">
-								<span className="sr-only">Loading catalog summary…</span>
-								<Skeleton className="h-5 w-80" />
-								<Skeleton className="h-2 w-full" />
-								<Skeleton className="h-48 w-full" />
-							</output>
-						) : catalog.isError ? (
-							<LoadError
-								inPanel
-								title="Catalog summary unavailable"
-								subject="the catalog"
-								error={catalog.error}
-								message="No zero count is substituted."
-								retryName="Retry catalog"
-								onRetry={() => void catalog.refetch()}
-							/>
-						) : inventory && tables ? (
-							<>
-								{complete ? (
-									<>
-										<TierFlow items={tables} />
-										<HandleWithCare tables={tables} />
-									</>
-								) : null}
-								<InventoryNotice
-									inventory={inventory}
-									refreshing={catalog.isFetching}
-									className={
-										complete
-											? "flex flex-wrap gap-x-2 text-xs text-muted"
-											: "block"
-									}
-								/>
-							</>
-						) : null}
-					</Card>
-					{children}
-				</div>
+			<div className="grid gap-4 lg:grid-cols-2">
 				<Card
 					label="Job summary"
 					title="Jobs"
 					icon={Boxes}
 					summary="The latest run of each job, failures first"
+					aside={failed ? <Tag tone="bad">Needs action</Tag> : null}
+					tone={failed ? "bad" : undefined}
 					footer={
 						<div className="flex flex-wrap gap-x-6 gap-y-1">
 							<CardLink href="/runs">All runs</CardLink>
@@ -234,7 +196,51 @@ export function WorkspaceOverview({ children }: { children?: ReactNode }) {
 						</>
 					)}
 				</Card>
+				<Card
+					label="Catalog summary"
+					title="Data catalog"
+					icon={Database}
+					summary="Datasets by tier and database"
+					aside={pii ? <Tag tone="info">{pii} with PII</Tag> : null}
+					footer={<CardLink href="/catalog">Explore datasets</CardLink>}
+				>
+					{catalog.isPending ? (
+						<output className="block space-y-4">
+							<span className="sr-only">Loading catalog summary…</span>
+							<Skeleton className="h-5 w-80" />
+							<Skeleton className="h-2 w-full" />
+							<Skeleton className="h-48 w-full" />
+						</output>
+					) : catalog.isError ? (
+						<LoadError
+							inPanel
+							title="Catalog summary unavailable"
+							subject="the catalog"
+							error={catalog.error}
+							message="No zero count is substituted."
+							retryName="Retry catalog"
+							onRetry={() => void catalog.refetch()}
+						/>
+					) : inventory && tables ? (
+						<>
+							{complete ? (
+								<>
+									<TierFlow items={tables} />
+									<HandleWithCare tables={tables} />
+								</>
+							) : null}
+							<InventoryNotice
+								inventory={inventory}
+								refreshing={catalog.isFetching}
+								className={
+									complete ? "flex flex-wrap gap-x-2 text-xs text-muted" : "block"
+								}
+							/>
+						</>
+					) : null}
+				</Card>
 			</div>
+			{children}
 			<p className="text-xs text-muted">
 				Counts describe the definitions visible to your session, not data quality or access
 				grants. Run states are what Airflow reported. A tier is a declared label; it does

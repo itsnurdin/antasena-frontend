@@ -89,7 +89,7 @@ export function AssistantPanel({
 	motionReduced?: boolean;
 	togglePause: () => void;
 	/** Set by "Ask Lil Nurdin about this table": choose this table; nothing is sent. */
-	preset?: { datasetId: string; nonce: number } | null;
+	preset?: { datasetId: string; question?: string; nonce: number } | null;
 	/** Reports the phase of the current question for the bubble over the pet; null when idle. */
 	onWork?: (work: PetWork | null) => void;
 }) {
@@ -156,6 +156,10 @@ export function AssistantPanel({
 		setDatasetId("");
 	}, [sessionAllowed]);
 
+	useEffect(() => {
+		if (preset?.question) setDraft(preset.question);
+	}, [preset]);
+
 	const allowed = sessionAllowed && !sessionLost;
 	const ready = allowed && status.data?.state === "ready" && !status.isError;
 	const provider = status.data?.provider ?? "";
@@ -168,7 +172,7 @@ export function AssistantPanel({
 		gcTime: 0,
 	});
 	useEffect(() => {
-		if (!preset || appliedPreset.current === preset.nonce) return;
+		if (!preset?.datasetId || appliedPreset.current === preset.nonce) return;
 		if (status.data?.clickhouse_context !== true) return;
 		appliedPreset.current = preset.nonce;
 		setAttachDataset(true);

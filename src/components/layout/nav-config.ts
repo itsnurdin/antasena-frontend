@@ -8,12 +8,13 @@ import {
 	FileText,
 	GitPullRequest,
 	History,
-	Home,
 	KeyRound,
+	LayoutDashboard,
 	LayoutGrid,
 	ListChecks,
 	Lock,
 	type LucideIcon,
+	MessageSquare,
 	Network,
 	PlayCircle,
 	Plus,
@@ -40,9 +41,14 @@ export interface NavGroup {
 
 export const NAV_GROUPS: NavGroup[] = [
 	{
-		label: "Workspace",
-		icon: Home,
-		items: [{ label: "Home", href: "/home", icon: Home, ready: true }],
+		label: "Home",
+		icon: MessageSquare,
+		items: [{ label: "Home", href: "/home", icon: MessageSquare, ready: true }],
+	},
+	{
+		label: "Overview",
+		icon: LayoutDashboard,
+		items: [{ label: "Overview", href: "/overview", icon: LayoutDashboard, ready: true }],
 	},
 	{
 		label: "Catalog",

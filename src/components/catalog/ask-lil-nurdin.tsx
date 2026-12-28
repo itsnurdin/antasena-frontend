@@ -14,7 +14,7 @@ export function AskLilNurdin({ id }: { id: string }) {
 			{unavailable ? (
 				<output className="mt-1 block text-xs text-muted">
 					Lil Nurdin chat is not available right now. Sign in, and show Lil Nurdin with
-					the button in the top bar if it is hidden.
+					the button at the bottom right if it is hidden.
 				</output>
 			) : null}
 		</div>

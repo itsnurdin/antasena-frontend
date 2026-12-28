@@ -114,17 +114,25 @@ it("opens the narrow-screen menu on request and closes it on Escape and on a new
 	expect(open.getAttribute("aria-expanded")).toBe("false");
 });
 
-it("opens another area in place, and keeps the area of the current page open", () => {
+it("shows the pages of the current area beside the areas, and only one menu wide", () => {
 	mocks.pathname = "/jobs";
 	render(<AppShell>content</AppShell>);
-	const menu = within(screen.getByLabelText("Main navigation"));
-	expect(menu.getByRole("link", { name: "Runs" })).toBeTruthy();
-	expect(menu.queryByRole("button", { name: "Pages in Batch" })).toBeNull();
-	expect(menu.queryByRole("link", { name: "Glossary" })).toBeNull();
-	const toggle = menu.getByRole("button", { name: "Pages in Catalog" });
-	fireEvent.click(toggle);
-	expect(toggle.getAttribute("aria-expanded")).toBe("true");
-	expect(menu.getByRole("link", { name: "Glossary" })).toBeTruthy();
-	fireEvent.click(toggle);
-	expect(menu.queryByRole("link", { name: "Glossary" })).toBeNull();
+	const aside = screen.getByLabelText("Main navigation");
+	const areas = within(within(aside).getByRole("navigation", { name: "Areas" }));
+	const pages = within(within(aside).getByRole("navigation", { name: "Pages in Batch" }));
+	expect(areas.getByRole("link", { name: "Governance" }).getAttribute("href")).toBe("/contracts");
+	expect(areas.getByRole("link", { name: "Batch" }).getAttribute("aria-current")).toBeNull();
+	expect(pages.getByRole("link", { current: "page" }).textContent).toBe("Jobs");
+	expect(aside.dataset.collapsed).toBe("false");
+	fireEvent.click(screen.getByRole("button", { name: "Show page names" }));
+	expect(aside.dataset.collapsed).toBe("true");
+	fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+	expect(aside.dataset.collapsed).toBe("false");
+	expect(screen.getByRole("button", { name: "Show page names" })).toBeTruthy();
+});
+
+it("shows no page menu for an area of one page", () => {
+	mocks.pathname = "/overview";
+	render(<AppShell>content</AppShell>);
+	expect(screen.queryByRole("navigation", { name: /^Pages in/ })).toBeNull();
 });

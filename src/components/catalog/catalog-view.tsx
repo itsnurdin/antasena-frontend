@@ -36,19 +36,17 @@ import { InventoryNotice } from "./inventory-notice";
 import { TableDetail } from "./table-detail";
 
 /**
- * A filter button. `shape` sets its corners: alone, or a part of the tier control. `count` is how
+ * A filter button. `count` is how
  * many datasets it stands for in the whole catalog, whatever else is filtered.
  */
 function Chip({
 	pressed,
 	onClick,
-	shape = "",
 	count,
 	children,
 }: {
 	pressed: boolean;
 	onClick: () => void;
-	shape?: string;
 	count?: number;
 	children: React.ReactNode;
 }) {
@@ -57,7 +55,7 @@ function Chip({
 			type="button"
 			aria-pressed={pressed}
 			onClick={onClick}
-			className={`chip focus-visible:relative focus-visible:z-10 max-[1100px]:h-11 ${shape}`}
+			className="chip max-[1100px]:h-11"
 		>
 			{children}
 			{count === undefined ? null : (
@@ -352,26 +350,20 @@ export function CatalogView() {
 							</p>
 						) : null}
 						<div className="flex flex-wrap items-center gap-1.5">
-							<fieldset aria-label="Tier" className="flex">
+							<fieldset aria-label="Tier" className="flex flex-wrap gap-1.5">
 								<Chip
 									pressed={filters.tier === undefined}
 									onClick={() => update({ tier: undefined })}
-									shape="rounded-r-none"
 									count={chipCount(() => true)}
 								>
 									All tiers
 								</Chip>
-								{CATALOG_TIERS.map((name, index) => (
+								{CATALOG_TIERS.map((name) => (
 									<Chip
 										key={name}
 										pressed={filters.tier === name}
 										onClick={() => update({ tier: name })}
 										count={chipCount((item) => item.tier === name)}
-										shape={
-											index === CATALOG_TIERS.length - 1
-												? "-ml-px rounded-l-none"
-												: "-ml-px rounded-none"
-										}
 									>
 										<TierDot tier={name} />
 										{name}
@@ -495,7 +487,7 @@ export function CatalogView() {
 											key={item.id}
 											className={
 												item.id === selected
-													? "bg-accent-soft shadow-[inset_3px_0_0_var(--hl)]"
+													? "bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]"
 													: ""
 											}
 										>
