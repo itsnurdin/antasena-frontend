@@ -1,5 +1,9 @@
 # Progress log: antasena-frontend
 
+## 2026-12-28: name the Bifrost gateway (branch feat/assistant-bifrost)
+
+The AI chat names "DCI AI gateway (Bifrost)" as provider and as the place a question goes to. No push.
+
 ## 2026-12-28: let Lil Nurdin look things up (branch feat/assistant-lookups)
 
 An opt-in in the AI chat panel, the name of the running lookup, lookups as sources, and a warning for table names that

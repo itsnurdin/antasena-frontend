@@ -398,6 +398,7 @@ export function conversationContext(turns: AssistantTurn[]): AssistantTurn[] {
 }
 
 const PROVIDER_NAMES: Record<string, string> = {
+	bifrost: "DCI AI gateway (Bifrost)",
 	openai: "OpenAI (hosted)",
 	ollama: "Ollama (self-hosted)",
 	fake: "Canned development replies",
@@ -411,6 +412,7 @@ export function providerLabel(provider: string, model?: string | null): string {
 
 /** Where a question and any shared dataset metadata go, in plain words for the consent text. */
 export function providerDestination(provider: string): string {
+	if (provider === "bifrost") return "DCI's AI gateway (Bifrost)";
 	if (provider === "openai") return "OpenAI, a hosted service outside Antasena";
 	if (provider === "ollama") return "the Ollama model server run by the operator";
 	if (provider === "fake")

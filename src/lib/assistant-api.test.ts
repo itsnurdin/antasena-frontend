@@ -171,6 +171,8 @@ it("rejects malformed dataset choices and context rather than claiming a verifie
 it("labels providers and destinations and decides which failures may be retried", async () => {
 	const { providerDestination, providerLabel, retryable } = await import("./assistant-api");
 	expect(providerLabel("openai", "gpt-4.1-mini")).toBe("OpenAI (hosted) · gpt-4.1-mini");
+	expect(providerLabel("bifrost", "qwen")).toBe("DCI AI gateway (Bifrost) · qwen");
+	expect(providerDestination("bifrost")).toBe("DCI's AI gateway (Bifrost)");
 	expect(providerLabel("ollama", "qwen2.5:3b")).toBe("Ollama (self-hosted) · qwen2.5:3b");
 	expect(providerLabel("fake", "canned-v1")).toBe("Canned development replies · canned-v1");
 	expect(providerLabel("other", null)).toBe("other");

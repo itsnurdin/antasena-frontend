@@ -45,7 +45,7 @@ rendered as text, not HTML. Unsupported response shapes/execution modes are refu
 
 ## Providers, waiting and errors (2026-11-17)
 
-The BFF chooses the provider (`openai`, self-hosted `ollama`, or the local-only `fake` with
+The BFF chooses the provider (`bifrost`, `openai`, self-hosted `ollama`, or the local-only `fake` with
 canned replies); the browser cannot. The panel header and the intro text name it, e.g.
 "Ollama (self-hosted) · qwen2.5:3b", and every answer ends with "Answered by <provider · model>"
 from the reply. The consent text says where questions go (OpenAI outside Antasena, the
