@@ -42,7 +42,7 @@ it("shows counts by reason and provider, and says what the window is", async () 
 			/5 questions answered: 3 with reference sources, 2 answered by the model alone/,
 		),
 	).toBeTruthy();
-	expect(screen.getByText("It was wrong")).toBeTruthy();
+	expect(screen.getByText("It was wrong: 1")).toBeTruthy();
 	expect(screen.getByText(/last 5000 assistant audit events/)).toBeTruthy();
 	expect(screen.getByText(/No questions, answers or names are stored/)).toBeTruthy();
 });

@@ -1,6 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { PageTitle } from "./page-title";
 import { RecordName } from "./record-name";
 
 afterEach(cleanup);
@@ -18,10 +17,3 @@ it.each(["plain", ".hidden", "trailing."])(
 		expect(container.querySelector(".font-semibold")?.textContent).toBe(id);
 	},
 );
-
-it("announces a record page by its full id", () => {
-	render(<PageTitle record title="billing_gold.detail_bill" />);
-	expect(
-		screen.getByRole("heading", { level: 1, name: "billing_gold.detail_bill" }),
-	).toBeTruthy();
-});

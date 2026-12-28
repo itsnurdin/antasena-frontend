@@ -21,32 +21,50 @@ export function FeedbackSummary() {
 		retry: false,
 	});
 	return (
-		<section className="space-y-2">
-			<h2>Lil Nurdin answer ratings</h2>
+		<section className="panel">
+			<header>
+				<h3>Lil Nurdin answer ratings</h3>
+			</header>
 			{query.data?.questions ? (
-				<p className="text-sm">
+				<p className="pb">
 					{`${query.data.questions.answered} questions answered: ${query.data.questions.with_sources} with reference sources, ${query.data.questions.without_sources} answered by the model alone (no reviewed source matched), ${query.data.questions.failed} failed.`}
 				</p>
 			) : null}
 			{query.isPending ? (
-				<LoadingSkeleton label="Loading ratings…" />
+				<div className="pb">
+					<LoadingSkeleton label="Loading ratings…" />
+				</div>
 			) : query.isError ? (
-				<LoadError
-					title="Ratings unavailable"
-					subject="the ratings"
-					error={query.error}
-					message="The ratings could not be loaded."
-					onRetry={() => void query.refetch()}
-				/>
+				<div className="pb">
+					<LoadError
+						title="Ratings unavailable"
+						subject="the ratings"
+						error={query.error}
+						message="The ratings could not be loaded."
+						inPanel
+						onRetry={() => void query.refetch()}
+					/>
+				</div>
 			) : query.data.total === 0 ? (
-				<p className="text-sm text-muted">No answers have been rated yet.</p>
+				<p className="pb muted">No answers have been rated yet.</p>
 			) : (
 				<>
-					<p className="text-sm">
-						{`${query.data.up} helpful, ${query.data.down} not helpful (${query.data.total} ratings)`}
-					</p>
-					<ScrollArea label="Ratings by provider, scrollable" className="card">
-						<table aria-label="Ratings by provider" className="metadata-table">
+					<div className="pb pt-0">
+						<p>
+							{`${query.data.up} helpful, ${query.data.down} not helpful (${query.data.total} ratings)`}
+						</p>
+						{Object.keys(query.data.by_reason).length ? (
+							<ul aria-label="Reasons given" className="chips mt-2">
+								{Object.entries(query.data.by_reason).map(([reason, count]) => (
+									<li key={reason} className="tag">
+										{`${REASON_LABELS[reason] ?? reason}: ${count}`}
+									</li>
+								))}
+							</ul>
+						) : null}
+					</div>
+					<ScrollArea label="Ratings by provider, scrollable" className="tw">
+						<table aria-label="Ratings by provider">
 							<thead>
 								<tr>
 									<th scope="col">Provider</th>
@@ -67,18 +85,9 @@ export function FeedbackSummary() {
 							</tbody>
 						</table>
 					</ScrollArea>
-					{Object.keys(query.data.by_reason).length ? (
-						<ul aria-label="Reasons given" className="text-sm">
-							{Object.entries(query.data.by_reason).map(([reason, count]) => (
-								<li key={reason}>
-									<span>{REASON_LABELS[reason] ?? reason}</span>: {count}
-								</li>
-							))}
-						</ul>
-					) : null}
 				</>
 			)}
-			<p className="text-xs text-muted">
+			<p className="pb muted border-t border-line">
 				Counts over the {query.data?.window ?? "most recent assistant audit events"}. No
 				questions, answers or names are stored with a rating.
 			</p>

@@ -7,16 +7,22 @@ import { requestAsk } from "@/components/companion/ask-request";
 export function AskLilNurdin({ id }: { id: string }) {
 	const [unavailable, setUnavailable] = useState(false);
 	return (
-		<div className="pt-1">
-			<button type="button" className="btn" onClick={() => setUnavailable(!requestAsk(id))}>
-				Ask Lil Nurdin about this table
+		<>
+			<button
+				type="button"
+				className="btn sm"
+				aria-label="Ask Lil Nurdin about this table"
+				title="Ask Lil Nurdin about this table"
+				onClick={() => setUnavailable(!requestAsk(id))}
+			>
+				Ask Lil Nurdin
 			</button>
 			{unavailable ? (
-				<output className="mt-1 block text-xs text-muted">
+				<output className="muted order-last basis-full text-[13px]">
 					Lil Nurdin chat is not available right now. Sign in, and show Lil Nurdin with
-					the button in the top bar if it is hidden.
+					the button at the bottom right if it is hidden.
 				</output>
 			) : null}
-		</div>
+		</>
 	);
 }

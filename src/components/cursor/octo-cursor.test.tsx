@@ -56,12 +56,12 @@ function open() {
 		</>,
 	);
 }
-const box = () => screen.getByRole<HTMLInputElement>("checkbox", { name: /octo/i });
+const box = () => screen.getByRole("button", { name: /octo/i });
 
 describe("Octo pointer", () => {
 	it("is off by default and loads nothing", async () => {
 		open();
-		expect(box().checked).toBe(false);
+		expect(box().getAttribute("aria-pressed")).toBe("false");
 		move(document.body, 5, 5);
 		await act(async () => {});
 		expect(host()).toBeNull();

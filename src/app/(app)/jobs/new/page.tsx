@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import { WorkflowPage } from "@/components/operations/workflows";
+import { Suspense } from "react";
+import { JobRequestPage } from "@/components/operations/job-request";
 
-export const metadata: Metadata = { title: "Request a job" };
+export const metadata: Metadata = { title: "Create job" };
 
 export default function Page() {
-	return <WorkflowPage kind="job" />;
+	return (
+		<Suspense>
+			<JobRequestPage />
+		</Suspense>
+	);
 }

@@ -43,7 +43,7 @@ export function FilterSelect({
 	return (
 		<select
 			aria-label={label}
-			className={`field ${value ? "border-accent font-semibold" : ""}`}
+			className={`control ${value ? "border-accent font-semibold" : ""}`}
 			value={value}
 			onChange={(event) => onChange(event.target.value)}
 		>

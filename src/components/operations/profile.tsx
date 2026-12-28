@@ -1,168 +1,228 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { Tag } from "@/components/catalog/badges";
+import { type ReactNode, useState } from "react";
+import { CursorSetting } from "@/components/cursor/cursor-setting";
+import { PageTabs } from "@/components/governance/record-list";
+import { PageHead } from "@/components/portal/page-head";
+import { SampleTag } from "@/components/portal/tag";
+import { sampleOnly, toast } from "@/components/portal/toast";
 import { EpochTime } from "@/components/ui/epoch-time";
-import { LoadError } from "@/components/ui/load-error";
-import { PageTitle } from "@/components/ui/page-title";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { operationsApi, type Session } from "@/lib/operations-api";
-import { describePermission } from "@/lib/permissions";
+import type { Session } from "@/lib/operations-api";
+import { SAMPLE_MCP_SESSIONS, SAMPLE_NOTIFICATIONS } from "@/lib/sample/privacy";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { FeedbackSummary } from "./feedback-summary";
+import { McpSettings } from "./mcp-settings";
+import { PermissionsPanel } from "./permissions-panel";
+import { useSessionQuery } from "./records";
+import { SessionUnavailable } from "./session-unavailable";
 
-function useSession() {
-	return useQuery({ queryKey: ["session"], queryFn: operationsApi.session, retry: false });
-}
-
-function SessionUnavailable({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+export function SettingsHeader() {
 	return (
-		<LoadError
-			title="Session unavailable"
-			subject="your session"
-			error={error}
-			message="Your permissions could not be read, so none are shown. This is not the same as having none."
-			onRetry={onRetry}
-		/>
+		<PageHead title="Settings">
+			Profile, notifications, and connecting Claude to Antasena through MCP.
+		</PageHead>
 	);
 }
 
-const POLICY_NOTE =
-	"Effective application policy only. These are not actual database, storage or BI grants, and there is no approve permission in Antasena.";
-
-/** Effective application policy: what the permissions mean, and the namespaces they apply to. */
-export function PermissionsView({ session }: { session: Session }) {
-	// A malformed session must not crash the page: absent lists read as empty.
-	const permissions = Array.isArray(session.permissions) ? session.permissions : [];
-	const namespaces = Array.isArray(session.namespaces) ? session.namespaces : [];
+/** Settings. The session is real and read-only; the BFF stores no personal settings. */
+export function ProfilePage() {
+	const { get, set } = useUrlFilters();
+	const tab = get("tab") === "mcp" ? "mcp" : "profile";
 	return (
-		<div className="space-y-4">
-			<section>
-				<h2 className="mb-2">Permissions</h2>
-				{permissions.length ? (
-					<ScrollArea label="Your permissions, scrollable" className="card">
-						<table aria-label="Your permissions" className="metadata-table">
-							<thead>
-								<tr>
-									<th scope="col">Permission</th>
-									<th scope="col">What it lets you do</th>
-								</tr>
-							</thead>
-							<tbody>
-								{permissions.map((permission) => {
-									const info = describePermission(permission);
-									return (
-										<tr key={permission}>
-											<td>
-												<div className="text-ink">{permission}</div>
-												{info.known ? (
-													<div className="text-xs text-muted">
-														{info.label}
-													</div>
-												) : null}
-											</td>
-											<td>{info.meaning}</td>
-										</tr>
-									);
-								})}
-							</tbody>
-						</table>
-					</ScrollArea>
-				) : (
-					<p className="text-sm text-muted">
-						No permissions are granted to this identity.
-					</p>
-				)}
-			</section>
-			<section>
-				<h2 className="mb-2">Namespaces</h2>
-				{namespaces.length ? (
-					<ul aria-label="Your namespaces" className="flex flex-wrap gap-2">
-						{namespaces.map((namespace) => (
-							<li key={namespace}>
-								<Tag>{namespace}</Tag>
-							</li>
+		<>
+			<SettingsHeader />
+			<PageTabs
+				label="Settings"
+				items={[
+					{ id: "profile", label: "Profile & notifications" },
+					{ id: "mcp", label: "Antasena MCP" },
+				]}
+				value={tab}
+				onChange={(id) => set({ tab: id === "mcp" ? id : "" })}
+			/>
+			{tab === "mcp" ? <McpSettings /> : <ProfileSettings />}
+		</>
+	);
+}
+
+function ProfileSettings() {
+	const session = useSessionQuery();
+	const { data } = session;
+	return (
+		<>
+			<div className="grid2">
+				<section className="panel">
+					<header>
+						<h3>Profile</h3>
+					</header>
+					{data ? (
+						<Facts
+							rows={[
+								["Name", data.display_name || "Not provided"],
+								["Email", data.email || "Not provided"],
+								["Google domain", "Not reported by the session"],
+								["Namespace", data.namespaces?.join(", ") || "None granted"],
+								["Role", "Not connected, see permissions"],
+							]}
+						/>
+					) : (
+						<div className="pb">
+							{session.isError ? (
+								<SessionUnavailable
+									error={session.error}
+									onRetry={() => void session.refetch()}
+								/>
+							) : (
+								<LoadingSkeleton label="Loading session…" />
+							)}
+						</div>
+					)}
+				</section>
+				<section className="panel">
+					<header>
+						<h3>Notifications</h3>
+						<SampleTag what="Example settings. This app sends no notifications." />
+					</header>
+					<div className="list">
+						{SAMPLE_NOTIFICATIONS.map((item) => (
+							<ExampleSwitch key={item.title} {...item} />
 						))}
-					</ul>
-				) : (
-					<p className="text-sm text-muted">
-						No namespaces are granted to this identity.
-					</p>
-				)}
-			</section>
+					</div>
+				</section>
+				<section className="panel">
+					<header>
+						<h3>MCP sessions</h3>
+						<SampleTag what="Example sessions. Antasena has no MCP endpoint yet." />
+					</header>
+					<div className="list">
+						{SAMPLE_MCP_SESSIONS.map((item) => (
+							<div key={item.name}>
+								<div className="grow">
+									<b>{item.name}</b>
+									<div className="muted">{item.seen}</div>
+								</div>
+								<button
+									type="button"
+									className="btn sm"
+									aria-label={`Revoke ${item.name}`}
+									onClick={() => sampleOnly("Revoke")}
+								>
+									Revoke
+								</button>
+							</div>
+						))}
+					</div>
+					<div className="pb muted">
+						No static tokens. Sessions use the same sign-in and can be revoked at any
+						time.
+					</div>
+				</section>
+				<section className="panel">
+					<header>
+						<h3>Assistant</h3>
+						<SampleTag what="An example setting. It does not change what Lil Nurdin reads." />
+					</header>
+					<div className="list">
+						<ExampleSwitch
+							title="Let the assistant read catalog schemas"
+							text="Only schemas and descriptions. Data rows are never sent to the model"
+							on
+						/>
+						<div>
+							<div className="grow muted">
+								Every draft is recorded in the audit log with a hash of the prompt,
+								not its full text.
+							</div>
+						</div>
+					</div>
+				</section>
+				<CursorSetting />
+			</div>
+			{data ? (
+				<>
+					<SessionPanel session={data} />
+					<PermissionsPanel session={data} />
+					{data.permissions?.includes("audit:read") ? <FeedbackSummary /> : null}
+				</>
+			) : null}
+		</>
+	);
+}
+
+function Facts({ rows }: { rows: [label: string, value: ReactNode][] }) {
+	return (
+		<dl className="list">
+			{rows.map(([label, value]) => (
+				<div key={label}>
+					<dt className="muted w-[130px] flex-none">{label}</dt>
+					<dd className="grow wrap-anywhere">{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
+}
+
+/** A switch of the design with nothing behind it: it moves on screen and says so. */
+function ExampleSwitch({ title, text, on: first }: { title: string; text: string; on: boolean }) {
+	const [on, setOn] = useState(first);
+	return (
+		<div>
+			<div className="grow">
+				<b>{title}</b>
+				<div className="muted">{text}</div>
+			</div>
+			<button
+				type="button"
+				className="chip"
+				aria-pressed={on}
+				aria-label={title}
+				onClick={() => {
+					setOn(!on);
+					toast(`${title}: sample only, nothing was saved`);
+				}}
+			>
+				{on ? "On" : "Off"}
+			</button>
 		</div>
 	);
 }
 
-/** Settings > Profile & session. Read-only: the BFF stores no per-user settings. */
-export function ProfilePage() {
-	const session = useSession();
+function SessionPanel({ session }: { session: Session }) {
 	return (
-		<section className="space-y-4">
-			<PageTitle title="Profile & session" />
-			{session.isPending ? (
-				<LoadingSkeleton label="Loading session…" />
-			) : session.isError ? (
-				<SessionUnavailable error={session.error} onRetry={() => void session.refetch()} />
-			) : (
-				<>
-					<dl className="grid grid-cols-1 gap-x-4 gap-y-3 card p-5 text-sm sm:grid-cols-[180px_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words">
-						<dt className="text-muted">Name</dt>
-						<dd>{session.data.display_name || "Not provided"}</dd>
-						<dt className="text-muted">E-mail</dt>
-						<dd>{session.data.email || "Not provided"}</dd>
-						<dt className="text-muted">Person ID</dt>
-						<dd>{session.data.person_id}</dd>
-						<dt className="text-muted">Sign-in</dt>
-						<dd>
-							{session.data.auth_mode === "disabled"
-								? "Preview · no sign-in"
-								: "Organizational sign-in (OIDC)"}
-						</dd>
-						<dt className="text-muted">Access token ends</dt>
-						<dd>
-							{typeof session.data.access_expires_at === "number" ? (
-								<>
-									<EpochTime seconds={session.data.access_expires_at} />,
-									refreshed automatically while you are active
-								</>
-							) : (
-								"No expiry (preview identity)"
-							)}
-						</dd>
-						<dt className="text-muted">Record-only requests</dt>
-						<dd>{session.data.workflows_enabled ? "enabled" : "disabled"}</dd>
-					</dl>
-					<p role="note" className="text-muted">
-						{POLICY_NOTE}
-					</p>
-					<PermissionsView session={session.data} />
-					{session.data.permissions?.includes("audit:read") ? <FeedbackSummary /> : null}
-					<p className="text-sm text-muted">
-						Antasena stores no personal settings or notification preferences. Sign out
-						from the bar at the top of the page.
-					</p>
-				</>
-			)}
-		</section>
-	);
-}
-
-/** Roles & permissions: the same readable policy view, under its own heading. */
-export function PolicyPage() {
-	const session = useSession();
-	return (
-		<section className="space-y-4">
-			<PageTitle title="Roles & permissions">
-				<p role="note">{POLICY_NOTE}</p>
-			</PageTitle>
-			{session.isPending ? (
-				<LoadingSkeleton label="Loading policy…" />
-			) : session.isError ? (
-				<SessionUnavailable error={session.error} onRetry={() => void session.refetch()} />
-			) : (
-				<PermissionsView session={session.data} />
-			)}
+		<section className="panel">
+			<header>
+				<h3>Session</h3>
+			</header>
+			<Facts
+				rows={[
+					["Person ID", session.person_id],
+					[
+						"Sign-in",
+						session.auth_mode === "disabled"
+							? "Preview · no sign-in"
+							: "Organizational sign-in (OIDC)",
+					],
+					[
+						"Access token ends",
+						typeof session.access_expires_at === "number" ? (
+							<>
+								<EpochTime seconds={session.access_expires_at} />, refreshed
+								automatically while you are active
+							</>
+						) : (
+							"No expiry (preview identity)"
+						),
+					],
+					["Request records", session.workflows_enabled ? "enabled" : "disabled"],
+				]}
+			/>
+			<div className="pb muted">
+				Antasena stores no personal settings or notification preferences.
+				{session.auth_mode === "disabled"
+					? null
+					: " Sign out from the account button at the foot of the menu."}
+			</div>
 		</section>
 	);
 }

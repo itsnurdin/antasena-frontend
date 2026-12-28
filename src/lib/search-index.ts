@@ -1,12 +1,23 @@
-export type SearchGroup = "Pages" | "Datasets" | "Jobs" | "Data contracts" | "Business terms";
+export type SearchGroup =
+	| "Pages"
+	| "Tables"
+	| "Jobs"
+	| "Streams"
+	| "Change requests"
+	| "Terms"
+	| "Contracts";
 
 export interface SearchItem {
 	/** Unique across groups. */
 	key: string;
 	group: SearchGroup;
 	label: string;
-	/** Short facts shown beside the label. */
+	/** Short facts shown under the label. */
 	detail: string;
+	/** Short marks after the label, each with a tone of `Tag`. */
+	badges?: [text: string, tone: "" | "ok" | "warn" | "bad" | "info" | "acc"][];
+	/** The icon of the result, when it is not the one of its group. */
+	icon?: string;
 	/** Also searched, ranked below the label. */
 	keywords: string;
 	href: string;

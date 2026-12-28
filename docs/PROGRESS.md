@@ -1,5 +1,15 @@
 # Progress log: antasena-frontend
 
+## 2026-12-28: area menu, title box, records beside their list (branch feat/portal-layout)
+
+Structure and look taken from a design mock the operator shared. An area menu with the pages of the area beside it;
+search, account and theme moved into it and the desktop top bar is gone. Page titles are a box with the page icon.
+Dataset tabs are a vertical rail. Jobs, table definitions and contracts show their list beside the open record.
+Home is a question box on a moving background that opens Lil Nurdin with the text filled in; the cards moved to
+`/overview`. Left out: everything the API has no data for (freshness and quality percentages, notifications,
+streams, pause or backfill). The font stays DM Sans (the mock uses Inter). Checked with fixtures in both themes (axe
+clean on seven pages, 25 mocked browser tests); the backend was not running, so not with real data. No push.
+
 ## 2026-12-28: name the Bifrost gateway (branch feat/assistant-bifrost)
 
 The AI chat names "DCI AI gateway (Bifrost)" as provider and as the place a question goes to. No push.

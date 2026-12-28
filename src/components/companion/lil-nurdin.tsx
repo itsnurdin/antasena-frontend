@@ -53,7 +53,11 @@ export function LilNurdinCompanion() {
 	const [preferences, setPreferences] = useState<Preferences | null>(null);
 	const [open, setOpen] = useState(false);
 	const [work, setWork] = useState<PetWork | null>(null);
-	const [preset, setPreset] = useState<{ datasetId: string; nonce: number } | null>(null);
+	const [preset, setPreset] = useState<{
+		datasetId: string;
+		question?: string;
+		nonce: number;
+	} | null>(null);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [panelMode, setPanelMode] = useState<"local" | "ai">("local");
 	const [mood, setMood] = useState<PetMood>("idle");
@@ -171,7 +175,11 @@ export function LilNurdinCompanion() {
 			onAsk((detail) => {
 				if (!canAsk) return;
 				detail.handled = true;
-				setPreset((old) => ({ datasetId: detail.datasetId, nonce: (old?.nonce ?? 0) + 1 }));
+				setPreset((old) => ({
+					datasetId: detail.datasetId,
+					question: detail.question,
+					nonce: (old?.nonce ?? 0) + 1,
+				}));
 				setPanelMode("ai");
 				setOpen(true);
 				setMood("wave");
@@ -179,6 +187,8 @@ export function LilNurdinCompanion() {
 		[canAsk],
 	);
 	const close = () => {
+		// A question is handed over once; reopening the chat must not bring it back.
+		setPreset((old) => (old?.question ? null : old));
 		setOpen(false);
 		setMood("idle");
 		(pet.current || toggle.current)?.focus();

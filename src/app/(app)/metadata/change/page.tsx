@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { WorkflowPage } from "@/components/operations/workflows";
+import { MetadataChangePage } from "@/components/operations/metadata-change";
 
 export const metadata: Metadata = { title: "Propose metadata change" };
 
 export default function Page() {
-	return <WorkflowPage kind="metadata" />;
+	return <MetadataChangePage />;
 }

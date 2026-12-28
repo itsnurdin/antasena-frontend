@@ -9,7 +9,7 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 .bun-install.log
-coverage/
+/coverage/
 
 .bun-dev.*
 

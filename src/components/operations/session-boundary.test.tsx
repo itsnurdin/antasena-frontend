@@ -2,11 +2,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { MenuFooter } from "@/components/portal/menu-footer";
 import { ApiError, catalogApi, setUnauthorizedHandler } from "@/lib/api";
 import { operationsApi, type Session } from "@/lib/operations-api";
-import { AccountBar } from "./account-bar";
 import { SessionBoundary } from "./session-boundary";
 
+vi.mock("next/navigation", () => ({
+	usePathname: () => "/jobs",
+	useRouter: () => ({ push: vi.fn() }),
+}));
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }));
 vi.mock("@/lib/operations-api", () => ({
 	operationsApi: { session: vi.fn(), logout: vi.fn() },
 }));
@@ -42,12 +47,17 @@ function view(children: ReactNode) {
 	const ui = render(
 		<QueryClientProvider client={client}>
 			<SessionBoundary>
-				<AccountBar />
+				<MenuFooter narrow={false} />
 				{children}
 			</SessionBoundary>
 		</QueryClientProvider>,
 	);
 	return { client, ...ui };
+}
+/** Sign out is in the pop-out of the account button. */
+async function openAccount() {
+	fireEvent.click(await screen.findByRole("button", { name: /^Account/ }));
+	return screen.getByRole("group", { name: "Account" });
 }
 async function refetchSession(client: QueryClient) {
 	await act(async () => {
@@ -137,19 +147,22 @@ it("signs out through the logout route and returns to the catalog", async () => 
 	const assign = vi.fn();
 	vi.stubGlobal("location", { ...window.location, assign, pathname: "/jobs", search: "" });
 	view(<Draft />);
-	fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+	await openAccount();
+	fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 	await waitFor(() => expect(assign).toHaveBeenCalledWith("/catalog"));
 });
 it("does not claim a revoked session when logout fails", async () => {
 	vi.mocked(operationsApi.logout).mockRejectedValue(new ApiError(503, "down"));
 	view(<Draft />);
-	fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+	await openAccount();
+	fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 	expect(await screen.findByText(/do not assume the session was revoked/)).toBeTruthy();
 });
 it("shows who is signed in from the /me shape, and offers sign-out for an oidc session", async () => {
 	view(<Draft />);
-	expect(await screen.findByText("Fixture Person")).toBeTruthy();
-	expect(screen.getByTitle("fixture@example.test")).toBeTruthy();
+	const account = await openAccount();
+	expect(account.textContent).toContain("Fixture Person");
+	expect(account.textContent).toContain("fixture@example.test");
 	expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
 });
 it("shows the person id when there is no display name, and no sign-out in disabled auth mode", async () => {
@@ -159,14 +172,16 @@ it("shows the person id when there is no display name, and no sign-out in disabl
 		auth_mode: "disabled",
 	});
 	view(<Draft />);
-	expect(await screen.findByText("fixture-person")).toBeTruthy();
-	expect(screen.getByText("Preview · no sign-in")).toBeTruthy();
+	const account = await openAccount();
+	expect(account.textContent).toContain("fixture-person");
+	expect(account.textContent).toContain("Preview, no sign-in");
 	expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
 });
 it("does not crash on a session with absent fields", async () => {
 	vi.mocked(operationsApi.session).mockResolvedValue({} as Session);
 	view(<Draft />);
 	expect(await screen.findByLabelText("Draft text")).toBeTruthy();
+	await openAccount();
 	expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
 });
 it("signs out even when the refresh and the access token are both gone (direct logout call)", async () => {
@@ -174,7 +189,8 @@ it("signs out even when the refresh and the access token are both gone (direct l
 	const assign = vi.fn();
 	vi.stubGlobal("location", { ...window.location, assign, pathname: "/jobs", search: "" });
 	view(<Draft />);
-	fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+	await openAccount();
+	fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 	await waitFor(() => expect(operationsApi.logout).toHaveBeenCalledTimes(1));
 	await waitFor(() => expect(assign).toHaveBeenCalledWith("/catalog"));
 });
@@ -209,11 +225,11 @@ it("refuses to render anything when auth is disabled on a non-local host", async
 		expect.stringContaining("Sign-in is switched off on this server"),
 	);
 	expect(screen.queryByLabelText("Draft text")).toBeNull();
-	expect(screen.queryByText("Preview · no sign-in")).toBeNull();
+	expect(screen.queryByText("Preview, no sign-in")).toBeNull();
 });
 it("renders an oidc session on a non-local host as usual", async () => {
 	host.name = "antasena.cluster.local";
 	view(<Draft />);
 	expect(await screen.findByLabelText("Draft text")).toBeTruthy();
-	expect(screen.getByText("Authenticated session")).toBeTruthy();
+	expect(screen.getByText("Signed in")).toBeTruthy();
 });

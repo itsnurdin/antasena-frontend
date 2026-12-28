@@ -3,9 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Tag } from "@/components/catalog/badges";
 import { MetadataNotice } from "@/components/metadata/metadata-notice";
 import { DatasetLink } from "@/components/metadata/relationships";
+import { Tag } from "@/components/portal/tag";
 import { cardinalityText } from "@/lib/entity-layout";
 import {
 	entityHref,
@@ -16,6 +16,7 @@ import {
 	type OntologyResponse,
 } from "@/lib/metadata-types";
 import { glossaryQuery } from "@/lib/queries";
+import { otherTables } from "./ontology-tables";
 
 /** True when both responses would put the same text in their metadata notice. */
 function sameNotice(a: MetadataStatus, b: MetadataStatus) {
@@ -32,12 +33,12 @@ function sameNotice(a: MetadataStatus, b: MetadataStatus) {
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
 	return (
-		<div className="grid gap-x-6 gap-y-1 border-t border-line px-4 py-3.5 min-[900px]:grid-cols-[220px_minmax(0,1fr)]">
-			<dt>
-				<span className="font-semibold">{label}</span>
-				{hint ? <span className="block text-xs text-muted">{hint}</span> : null}
+		<div className="items-start! px-[18px]!">
+			<dt className="w-[240px] flex-none">
+				{label}
+				{hint ? <span className="muted block text-xs">{hint}</span> : null}
 			</dt>
-			<dd className="min-w-0">{children}</dd>
+			<dd className="grow wrap-anywhere">{children}</dd>
 		</div>
 	);
 }
@@ -74,6 +75,7 @@ export function EntityDetail({
 	const connections = data.relationships.filter(
 		(r) => isThis(r.source_entity, r.source_table) || isThis(r.target_entity, r.target_table),
 	);
+	const others = otherTables(entity);
 	const complete = data.status === "available";
 	const missing = [
 		!entity.description && "a description",
@@ -84,22 +86,20 @@ export function EntityDetail({
 	].filter((word) => typeof word === "string");
 	// The server withholds these for an entity it could not validate, declared or not.
 	const absent = (
-		<span className="text-muted">{declared ? "Not declared" : "Could not be resolved"}</span>
+		<span className="muted">{declared ? "Not declared" : "Could not be resolved"}</span>
 	);
 
 	return (
-		<section className="metadata-panel" aria-labelledby="entity-name">
-			<div className="px-4 py-4">
-				<div className="flex flex-wrap items-center gap-2">
-					<h2 id="entity-name">{entity.name}</h2>
-					{entity.kind ? <Tag>{entity.kind}</Tag> : null}
-					{declared ? null : <Tag tone="warn">Unresolved</Tag>}
-				</div>
-				{entity.description ? (
-					<p className="mt-1 max-w-[75ch] text-muted">{entity.description}</p>
-				) : null}
-			</div>
-			<dl>
+		<section id="entity" className="panel scroll-mt-4" aria-labelledby="entity-name">
+			<header>
+				<h3 id="entity-name">{entity.name}</h3>
+				{entity.kind ? <Tag tone="acc">{entity.kind}</Tag> : null}
+				{declared ? null : <Tag tone="warn">Unresolved</Tag>}
+			</header>
+			{entity.description ? (
+				<p className="muted border-b border-line px-[18px] py-3">{entity.description}</p>
+			) : null}
+			<dl className="list">
 				<Row label="Table to use" hint="The canonical table for this entity">
 					{entity.canonical_table && declared ? (
 						<DatasetLink id={entity.canonical_table} />
@@ -121,13 +121,13 @@ export function EntityDetail({
 						absent
 					)}
 				</Row>
-				{entity.representations.length ? (
+				{others.length ? (
 					<Row label="Also found in" hint="Other tables about the same thing">
 						<ul className="space-y-2">
-							{entity.representations.map((r) => (
+							{others.map((r) => (
 								<li key={r.table_id}>
 									<DatasetLink id={r.table_id} />
-									<p className="text-xs text-muted">
+									<p className="muted text-xs">
 										{[r.kind, r.grain].filter(Boolean).join(" · ") ||
 											"Role not declared"}
 									</p>
@@ -168,7 +168,7 @@ export function EntityDetail({
 												{otherTable ?? "Unknown"}
 											</span>
 										)}{" "}
-										<span className="text-muted">
+										<span className="muted">
 											({r.name.replaceAll("_", " ")})
 										</span>
 										{r.state === "declared" ? null : (
@@ -178,18 +178,19 @@ export function EntityDetail({
 											</>
 										)}
 										{other ? null : (
-											<p className="text-xs text-muted">
+											<p className="muted text-xs">
 												{r.message ??
 													"The other side is not listed as an entity."}
 											</p>
 										)}
 										{special && r.source_table && r.target_table ? (
-											<p className="text-xs text-muted">
-												Between <code>{r.source_table}</code> and{" "}
-												<code>{r.target_table}</code>
+											<p className="muted text-xs">
+												Between{" "}
+												<span className="mono">{r.source_table}</span> and{" "}
+												<span className="mono">{r.target_table}</span>
 											</p>
 										) : null}
-										<p className="text-xs text-muted">
+										<p className="muted text-xs">
 											{how ?? "How many of each is not declared"}
 											{r.join.length
 												? ` · matched on ${r.join.map((j) => `${j.source ?? "?"} = ${j.target ?? "?"}`).join(", ")}`
@@ -231,12 +232,12 @@ export function EntityDetail({
 				) : null}
 			</dl>
 			{declared && missing.length ? (
-				<p className="border-t border-line bg-surface2 px-4 py-3 text-xs text-muted">
+				<p className="muted border-t border-line px-[18px] py-3">
 					{complete
 						? `Nobody has declared ${list(missing)} for this entity yet.`
 						: `This response is incomplete and has no ${list(missing.map((word) => word.replace(/^an? /, "")))} for this entity.`}{" "}
 					Definitions are kept in Morax, in{" "}
-					<code className="break-all">{domain.source_path}</code>.
+					<span className="mono">{domain.source_path}</span>.
 				</p>
 			) : null}
 		</section>

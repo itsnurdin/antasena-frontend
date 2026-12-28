@@ -7,6 +7,7 @@ import { LineageTab } from "./lineage-tab";
 
 vi.mock("@/lib/api", () => ({
 	catalogApi: { lineage: vi.fn() },
+	jobsApi: { list: async () => [] },
 	ApiError: class ApiError extends Error {
 		constructor(
 			readonly status: number,
@@ -93,11 +94,12 @@ it("expands the graph into a dialog and closes it again", async () => {
 	fireEvent.click(await screen.findByRole("button", { name: "Expand graph" }));
 	const dialog = screen.getByRole("dialog", { name: "Lineage of sample.root" });
 	expect(dialog.hasAttribute("open")).toBe(true);
-	expect(screen.getAllByText("Graph rendered")).toHaveLength(2);
+	expect(await screen.findByText("Graph rendered")).toBeTruthy();
 	expect(dialog.textContent).toContain("Preview of declared definitions");
 	expect(dialog.textContent).toContain(preview.note);
 	fireEvent.click(screen.getByRole("button", { name: "Close" }));
-	await waitFor(() => expect(screen.getAllByText("Graph rendered")).toHaveLength(1));
+	await waitFor(() => expect(screen.queryByText("Graph rendered")).toBeNull());
+	expect(screen.getByLabelText("Lineage graph")).toBeTruthy();
 });
 
 it("distinguishes unavailable service lineage from an empty preview", async () => {

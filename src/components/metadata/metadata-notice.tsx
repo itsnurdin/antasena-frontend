@@ -1,15 +1,50 @@
+import type { ReactNode } from "react";
+import { Tag } from "@/components/portal/tag";
 import { LoadError } from "@/components/ui/load-error";
 import type { MetadataStatus } from "@/lib/metadata-types";
 
-export function MetadataNotice({ data }: { data: MetadataStatus }) {
-	const draft = data.review_status === "draft";
-	const preview = Boolean(data.source?.toLowerCase().includes("preview"));
+const isPreview = (data: MetadataStatus) => Boolean(data.source?.toLowerCase().includes("preview"));
+
+/**
+ * The right end of a page box: the page's own tag, and whether the metadata was approved. One
+ * element, as `PageHead` expects.
+ */
+export function ReviewTags({ data, children }: { data?: MetadataStatus; children?: ReactNode }) {
+	const draft = data?.review_status === "draft";
+	const unverified = data?.review_status === "unverified";
+	const preview = data ? isPreview(data) : false;
+	return (
+		<div className="chips max-w-[300px] justify-end @max-[1080px]/page:max-w-none">
+			{children}
+			{preview ? <Tag tone="warn">Development preview · local Morax compilation</Tag> : null}
+			{unverified ? <Tag tone="warn">Approval status unverified</Tag> : null}
+			{draft ? (
+				<span className="tag warn" title="Draft metadata · awaiting domain-owner approval">
+					Draft, not approved yet
+				</span>
+			) : null}
+		</div>
+	);
+}
+
+export function MetadataNotice({
+	data,
+	tagged = false,
+}: {
+	data: MetadataStatus;
+	/** The page shows `ReviewTags`, so the approval status is not said again here. */
+	tagged?: boolean;
+}) {
+	const draft = !tagged && data.review_status === "draft";
+	const preview = !tagged && isPreview(data);
+	const unverified = !tagged && data.review_status === "unverified";
 	if (
 		data.status === "available" &&
 		!data.message &&
+		!(tagged && data.diagnostics.length) &&
 		!draft &&
 		!preview &&
-		data.review_status !== "unverified"
+		!unverified
 	)
 		return null;
 	return (
@@ -21,9 +56,7 @@ export function MetadataNotice({ data }: { data: MetadataStatus }) {
 					Development preview · local Morax compilation
 				</output>
 			)}
-			{data.review_status === "unverified" && (
-				<output className="block">Approval status unverified</output>
-			)}
+			{unverified && <output className="block">Approval status unverified</output>}
 			{draft && (
 				<output className="block font-semibold">
 					Draft metadata · awaiting domain-owner approval

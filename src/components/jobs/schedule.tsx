@@ -1,14 +1,11 @@
 import { describeCron } from "@/lib/cron";
 
-/** The schedule in words with the declared expression under it, or the expression alone. */
+/** The schedule in words, or the expression itself when it is not a plain one. */
+export function scheduleText(interval: string | null): string {
+	return interval ? (describeCron(interval) ?? interval) : "Manual";
+}
+
+/** The declared expression stays in the tooltip, and is always written out on the Spec tab. */
 export function Schedule({ interval }: { interval: string | null }) {
-	if (!interval) return "Manual";
-	const words = describeCron(interval);
-	if (!words) return <span className="font-mono">{interval}</span>;
-	return (
-		<>
-			<span className="block">{words}</span>
-			<span className="block font-mono text-xs text-muted">{interval}</span>
-		</>
-	);
+	return <span title={interval ?? undefined}>{scheduleText(interval)}</span>;
 }

@@ -4,6 +4,8 @@ import { devApiRewrites, localApiRewrites } from "./src/lib/dev-proxy";
 import { buildSecurityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
+	// The development badge would cover the namespace switch at the bottom of the menu.
+	devIndicators: false,
   reactStrictMode: true,
   // Bound build workers for development laptops and small CI runners.
   experimental: {

@@ -1,202 +1,399 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { BriefcaseBusiness } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
-import { TierTag } from "@/components/catalog/badges";
-import { DatasetLink } from "@/components/catalog/dataset-link";
-import { DataTable, SortableTh } from "@/components/ui/data-table";
-import { ExamplesToggle, FilterSelect, SearchBox } from "@/components/ui/filters";
+import { usePathname, useSearchParams } from "next/navigation";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Ico } from "@/components/portal/ico";
+import { PageHead } from "@/components/portal/page-head";
+import { Split } from "@/components/portal/split";
+import { Tag } from "@/components/portal/tag";
+import { Breakable } from "@/components/ui/breakable";
 import { LoadError } from "@/components/ui/load-error";
-import { PageTitle } from "@/components/ui/page-title";
-import { RecordName } from "@/components/ui/record-name";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
-import { describeCron } from "@/lib/cron";
-import { jobsQuery } from "@/lib/queries";
-import { useShowExamples } from "@/lib/show-examples";
-import { parseSort, type SortColumns, sortRows } from "@/lib/sort";
+import { useListPlace } from "@/lib/list-place";
+import { setShowExamples } from "@/lib/show-examples";
 import type { JobSummary } from "@/lib/types";
 import { useUrlFilters, useUrlSearch } from "@/lib/use-url-filters";
+import { EVERY_NAMESPACE, useJobList } from "./job-list";
+import { useLatestRuns } from "./latest-runs";
+import { RunStatus } from "./run-status";
 import { Schedule } from "./schedule";
 
-const SORT_COLUMNS: SortColumns<JobSummary> = {
-	id: (job) => job.id,
-	tier: (job) => job.tier,
-	namespace: (job) => job.namespace,
-	task: (job) => job.task,
-	output: (job) => job.output,
-};
-
-export function JobsHeader() {
+export function JobsHeader({ count }: { count?: Parameters<typeof PageHead>[0]["count"] }) {
 	return (
-		<PageTitle title="Jobs">
-			<p>
-				Job definitions from Morax. Open a job to inspect available Airflow execution
-				history.
-			</p>
-		</PageTitle>
+		<PageHead title="Jobs" count={count}>
+			Job specs live in morax. Here you see the status, task graph and run history. To change
+			one, open an MR.
+		</PageHead>
 	);
 }
 
-export function JobsView() {
+const SORT_LABELS = [
+	["id", "Name, A to Z"],
+	["-id", "Name, Z to A"],
+	["tier", "Tier, A to Z"],
+	["-tier", "Tier, Z to A"],
+	["namespace", "Namespace, A to Z"],
+	["-namespace", "Namespace, Z to A"],
+	["task", "Task, A to Z"],
+	["-task", "Task, Z to A"],
+	["output", "Output, A to Z"],
+	["-output", "Output, Z to A"],
+];
+
+const ICON_BUTTON =
+	"grid size-6 flex-none cursor-pointer place-items-center rounded-sm text-muted hover:text-accent [&_svg]:size-4 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:stroke-[1.6]";
+
+function FilterButton({ onOpen }: { onOpen: () => void }) {
+	return (
+		<button
+			type="button"
+			className={ICON_BUTTON}
+			aria-label="Search and filter jobs"
+			title="Search and filter jobs"
+			onClick={onOpen}
+		>
+			<Ico name="find" />
+		</button>
+	);
+}
+
+/** Everything the list can be narrowed by. The design has no such row, so it opens on request. */
+function JobFilters({
+	jobs,
+	examples,
+	onClose,
+}: {
+	jobs: JobSummary[];
+	examples: boolean;
+	onClose: () => void;
+}) {
 	const { get, set } = useUrlFilters();
 	const [search, setSearch] = useUrlSearch();
 	const namespace = get("namespace");
-	const [storedExample, setStoredExample] = useShowExamples();
-	// A link that states it wins; otherwise the reader's own choice applies.
-	const includeExample = get("examples") === "true" || storedExample;
-
-	const { data, isPending, isError, error, refetch } = useQuery(jobsQuery(includeExample));
 	const task = get("task");
-	const sort = parseSort(get("sort"), SORT_COLUMNS);
-	const setSort = (value: string) => set({ sort: value });
-
-	const namespaces = useMemo(
-		() =>
-			// The chosen one stays listed, even when no job has it.
-			[...new Set([...(data ?? []).map((job) => job.namespace), namespace])]
-				.filter(Boolean)
-				.sort(),
-		[data, namespace],
+	const options = (pick: (job: JobSummary) => string, chosen: string) =>
+		// The chosen one stays listed, even when no job has it.
+		[...new Set([...jobs.map(pick), chosen])]
+			.filter(Boolean)
+			.sort();
+	const namespaces = options(
+		(job) => job.namespace,
+		namespace === EVERY_NAMESPACE ? "" : namespace,
 	);
-
-	const tasks = useMemo(
-		() => [...new Set([...(data ?? []).map((job) => job.task), task])].filter(Boolean).sort(),
-		[data, task],
-	);
-
-	const filtered = useMemo(() => {
-		const query = search.trim().toLowerCase();
-		return (data ?? []).filter((job) => {
-			if (namespace && job.namespace !== namespace) return false;
-			if (task && job.task !== task) return false;
-			if (!query) return true;
-			return [
-				job.id,
-				job.namespace,
-				job.owner,
-				job.task,
-				job.output ?? "",
-				job.interval ?? "manual",
-				describeCron(job.interval) ?? "",
-			].some((value) => value.toLowerCase().includes(query));
-		});
-	}, [data, namespace, task, search]);
-	const rows = sortRows(filtered, sort, SORT_COLUMNS);
-
+	const tasks = options((job) => job.task, task);
 	return (
-		<div className="flex flex-col gap-4">
-			<JobsHeader />
-
-			<div className="flex flex-wrap items-center gap-3">
-				<SearchBox
-					label="Search jobs"
-					placeholder="Search jobs, tasks, schedules or owners…"
+		<div className="pb grid gap-2.5 border-b border-line">
+			<div className="flex items-center gap-1">
+				<input
+					type="search"
+					className="control min-w-0 flex-1"
+					aria-label="Search jobs"
+					placeholder="Search name, task, schedule or owner"
 					value={search}
-					onChange={setSearch}
+					onChange={(event) => setSearch(event.target.value)}
 				/>
-				<FilterSelect
-					label="Filter namespace"
-					all="All namespaces"
-					value={namespace}
-					options={namespaces}
-					onChange={(value) => set({ namespace: value })}
-				/>
-				<FilterSelect
-					label="Filter task"
-					all="All tasks"
-					value={task}
-					options={tasks}
-					onChange={(value) => set({ task: value })}
-				/>
-				<ExamplesToggle
-					checked={includeExample}
-					onChange={(checked) => {
-						setStoredExample(checked);
-						set({ examples: checked ? "true" : "", namespace: "", task: "" });
-					}}
-				/>
+				<button
+					type="button"
+					className={ICON_BUTTON}
+					aria-label="Clear and close the filters"
+					title="Clear and close the filters"
+					onClick={onClose}
+				>
+					<Ico name="close" />
+				</button>
 			</div>
-
-			{isPending ? (
-				<LoadingSkeleton label="Loading Morax jobs..." />
-			) : isError ? (
-				<LoadError
-					title="Unable to load jobs"
-					subject="Morax jobs"
-					error={error}
-					onRetry={() => void refetch()}
-				/>
-			) : filtered.length === 0 ? (
-				<div className="card p-8 text-center">
-					<BriefcaseBusiness className="mx-auto mb-3 text-muted" size={26} />
-					<p className="font-medium text-ink">No jobs found</p>
-					<p className="mt-1 text-sm text-muted">Try changing your search or filters.</p>
-				</div>
-			) : (
-				<DataTable label="Jobs">
-					<thead>
-						<tr>
-							<SortableTh column="id" sort={sort} onSort={setSort}>
-								Job
-							</SortableTh>
-							<SortableTh column="tier" sort={sort} onSort={setSort}>
-								Tier
-							</SortableTh>
-							<SortableTh column="namespace" sort={sort} onSort={setSort}>
-								Namespace
-							</SortableTh>
-							<SortableTh column="task" sort={sort} onSort={setSort}>
-								Task
-							</SortableTh>
-							<th scope="col">Schedule</th>
-							<SortableTh column="output" sort={sort} onSort={setSort}>
-								Output
-							</SortableTh>
-						</tr>
-					</thead>
-					<tbody>
-						{rows.map((job) => (
-							<tr key={job.id}>
-								<td>
-									<Link
-										href={`/jobs/${encodeURIComponent(job.id)}`}
-										aria-label={job.id}
-										className="record break-words"
-									>
-										<RecordName id={job.id} />
-									</Link>
-									<div className="mt-0.5 text-xs text-muted">
-										{job.owner || "No owner specified"}
-									</div>
-								</td>
-								<td>
-									{job.tier ? (
-										<TierTag tier={job.tier} />
-									) : (
-										<span className="text-muted">—</span>
-									)}
-								</td>
-								<td className="text-muted">{job.namespace}</td>
-								<td className="whitespace-nowrap text-muted">{job.task || "—"}</td>
-								<td className="whitespace-nowrap">
-									<Schedule interval={job.interval} />
-								</td>
-								<td className="text-muted">
-									{job.output ? <DatasetLink id={job.output} /> : "—"}
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</DataTable>
-			)}
-
-			{!isPending && !isError && (
-				<p className="text-xs text-muted">
-					Showing {filtered.length} of {data?.length ?? 0} Morax jobs
-				</p>
-			)}
+			<div className="grid grid-cols-2 gap-2.5">
+				<select
+					className="control min-w-0"
+					aria-label="Filter namespace"
+					value={namespace}
+					onChange={(event) => set({ namespace: event.target.value })}
+				>
+					<option value="">My namespace</option>
+					<option value={EVERY_NAMESPACE}>All namespaces</option>
+					{namespaces.map((name) => (
+						<option key={name}>{name}</option>
+					))}
+				</select>
+				<select
+					className="control min-w-0"
+					aria-label="Filter task"
+					value={task}
+					onChange={(event) => set({ task: event.target.value })}
+				>
+					<option value="">All tasks</option>
+					{tasks.map((name) => (
+						<option key={name}>{name}</option>
+					))}
+				</select>
+				<select
+					className="control min-w-0"
+					aria-label="Sort jobs"
+					value={get("sort")}
+					onChange={(event) => set({ sort: event.target.value })}
+				>
+					<option value="">Order of morax</option>
+					{SORT_LABELS.map(([value, label]) => (
+						<option key={value} value={value}>
+							{label}
+						</option>
+					))}
+				</select>
+				<label className="flex items-center gap-2">
+					<input
+						type="checkbox"
+						checked={examples}
+						onChange={(event) => {
+							const on = event.target.checked;
+							setShowExamples(on);
+							set({ examples: on ? "true" : "", namespace: "", task: "" });
+						}}
+					/>
+					Include examples
+				</label>
+			</div>
 		</div>
+	);
+}
+
+type Latest = ReturnType<typeof useLatestRuns>;
+
+function LastRun({ job, latest }: { job: JobSummary; latest: Latest }) {
+	const state = latest.stateOf(job.id);
+	if (state) return <RunStatus state={state} />;
+	return (
+		<Tag>
+			{latest.isPending
+				? "loading"
+				: latest.isError
+					? "not known"
+					: latest.whole
+						? "no run found"
+						: "no recent run"}
+		</Tag>
+	);
+}
+
+function JobRows({
+	rows,
+	selected,
+	namespace,
+	latest,
+	filterButton,
+}: {
+	rows: JobSummary[];
+	filterButton: ReactNode;
+	selected: string | null;
+	/** The namespace the reader works in; a job of another one says which. */
+	namespace: string | null;
+	latest: Latest;
+}) {
+	const query = useSearchParams().toString();
+	const box = useRef<HTMLDivElement>(null);
+	// Opened by link: bring its row into view. Before useListPlace, so a return wins.
+	useEffect(() => {
+		const row = box.current?.querySelector<HTMLElement>("tr.sel");
+		if (!box.current || !row) return;
+		const view = box.current.getBoundingClientRect();
+		const place = row.getBoundingClientRect();
+		if (place.top < view.top || place.bottom > view.bottom)
+			box.current.scrollTop += place.top - view.top - view.height / 3;
+	}, []);
+	useListPlace(box, "Jobs");
+	return (
+		<div ref={box} className="tw">
+			<table aria-label="Jobs">
+				<thead>
+					<tr>
+						<th scope="col">
+							<span className="-my-1 flex items-center gap-1">
+								Job
+								{filterButton}
+							</span>
+						</th>
+						<th scope="col">Schedule</th>
+						<th scope="col">Status</th>
+					</tr>
+				</thead>
+				<tbody>
+					{rows.map((job) => (
+						<tr
+							key={job.id}
+							data-act="job"
+							className={`relative ${job.id === selected ? "sel" : ""}`}
+							title={job.interval ?? undefined}
+						>
+							<td>
+								<div className="mono">
+									{/* The whole row opens the job. */}
+									<Link
+										href={`/jobs/${encodeURIComponent(job.id)}${query ? `?${query}` : ""}`}
+										aria-label={job.id}
+										aria-current={job.id === selected ? "true" : undefined}
+										className="after:absolute after:inset-0"
+									>
+										<Breakable text={job.id} />
+									</Link>
+								</div>
+								<div className="muted">
+									{job.task || "Task not declared"}
+									{namespace && job.namespace !== namespace ? (
+										<>
+											{" · "}
+											<Tag>{job.namespace}</Tag>
+										</>
+									) : null}
+								</div>
+							</td>
+							<td>
+								<Schedule interval={job.interval} />
+							</td>
+							<td>
+								<LastRun job={job} latest={latest} />
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		</div>
+	);
+}
+
+/** Says what a status that is missing from the list means. */
+function StatusNote({ rows, latest }: { rows: JobSummary[]; latest: Latest }) {
+	if (latest.problem)
+		return (
+			<p className="muted border-t border-line px-4 py-2 text-[13px]">
+				{latest.problem}{" "}
+				{latest.retry ? (
+					<button type="button" className="link" onClick={latest.retry}>
+						Read the status again
+					</button>
+				) : null}
+			</p>
+		);
+	if (latest.isPending || latest.whole || rows.every((job) => latest.stateOf(job.id)))
+		return null;
+	return (
+		<p className="muted border-t border-line px-4 py-2 text-[13px]">
+			No recent run: not among the newest 100 runs in Airflow. The run history of the job
+			shows older ones.
+		</p>
+	);
+}
+
+/** The job of the address, or null on the list itself. */
+function useOpenJob(): string | null {
+	const last = usePathname()?.match(/^\/jobs\/([^/]+)$/)?.[1];
+	if (!last) return null;
+	try {
+		return decodeURIComponent(last);
+	} catch {
+		return last;
+	}
+}
+
+/** The job list with the open job beside it. The list stays as it is while jobs change. */
+export function JobsView({ children }: { children?: ReactNode }) {
+	const { query, jobs, scoped, rows, namespace, current, examples } = useJobList();
+	const { get, set } = useUrlFilters();
+	const latest = useLatestRuns();
+	const open = useOpenJob();
+	const asked = get("namespace");
+	const everywhere = asked === EVERY_NAMESPACE;
+	const narrowed = Boolean(
+		get("q") || get("task") || get("sort") || (asked && !everywhere && asked !== current),
+	);
+	const [filters, setFilters] = useState(false);
+	const filterButton =
+		filters || narrowed ? null : <FilterButton onOpen={() => setFilters(true)} />;
+	const failures = latest.failures(scoped.map((job) => job.id));
+	const unit = scoped.length === 1 ? "job" : "jobs";
+	return (
+		<>
+			<JobsHeader
+				count={
+					query.isSuccess
+						? {
+								n: scoped.length,
+								label: failures?.count
+									? `${unit}, ${failures.complete ? "" : "at least "}${failures.count} failed`
+									: unit,
+								tone: failures?.count ? "bad" : "",
+							}
+						: undefined
+				}
+			/>
+			<Split
+				list={
+					<section className="panel lb">
+						<header>
+							<h3>{namespace ? `Jobs in ${namespace}` : "Jobs in all namespaces"}</h3>
+							{current ? (
+								<button
+									type="button"
+									className="btn sm"
+									onClick={() =>
+										set({ namespace: everywhere ? "" : EVERY_NAMESPACE })
+									}
+								>
+									{everywhere ? `Only ${current}` : "See all namespaces"}
+								</button>
+							) : null}
+						</header>
+						{filters || narrowed ? (
+							<JobFilters
+								jobs={jobs}
+								examples={examples}
+								onClose={() => {
+									setFilters(false);
+									set({
+										q: "",
+										task: "",
+										sort: "",
+										namespace: everywhere ? EVERY_NAMESPACE : "",
+									});
+								}}
+							/>
+						) : null}
+						{query.isPending ? (
+							<div className="pb">
+								<LoadingSkeleton label="Loading Morax jobs..." />
+							</div>
+						) : query.isError ? (
+							<div className="pb">
+								<LoadError
+									inPanel
+									title="Unable to load jobs"
+									subject="Morax jobs"
+									error={query.error}
+									onRetry={() => void query.refetch()}
+								/>
+							</div>
+						) : rows.length === 0 ? (
+							<div className="pb muted flex items-center justify-between gap-2">
+								{scoped.length
+									? "No jobs found. Try changing your search or filters."
+									: "No jobs in this namespace yet."}
+								{filterButton}
+							</div>
+						) : (
+							<>
+								<JobRows
+									rows={rows}
+									selected={open ?? rows[0]?.id ?? null}
+									namespace={current}
+									latest={latest}
+									filterButton={filterButton}
+								/>
+								<StatusNote rows={rows} latest={latest} />
+							</>
+						)}
+					</section>
+				}
+				detail={children}
+			/>
+		</>
 	);
 }

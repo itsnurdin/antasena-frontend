@@ -1,21 +1,28 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ApiError, metadataApi } from "@/lib/api";
+import { ApiError, catalogApi, metadataApi } from "@/lib/api";
 import { ontologyFixture } from "@/test/metadata-fixtures";
 import { GlossaryView } from "./glossary-view";
 import { ProductsView } from "./products-view";
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+const navigation = vi.hoisted(() => ({ params: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+	useSearchParams: () => navigation.params,
+	usePathname: () => "/glossary",
+}));
 vi.mock("@/lib/api", async (original) => ({
 	...(await original<typeof import("@/lib/api")>()),
 	metadataApi: { ontology: vi.fn(), glossary: vi.fn() },
+	catalogApi: { inventory: vi.fn() },
 }));
-function view(ui: React.ReactNode) {
+function view(ui: React.ReactNode, namespaces?: string[]) {
 	const c = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+	if (namespaces) c.setQueryData(["session"], { namespaces });
 	return render(<QueryClientProvider client={c}>{ui}</QueryClientProvider>);
 }
 beforeEach(() => {
+	navigation.params = new URLSearchParams();
 	vi.mocked(metadataApi.ontology).mockResolvedValue(ontologyFixture);
 	vi.mocked(metadataApi.glossary).mockResolvedValue({
 		status: "available",
@@ -34,7 +41,7 @@ beforeEach(() => {
 				unit: null,
 				formula: null,
 				synonyms: ["Outage"],
-				related: [],
+				related: ["business.outage_minutes"],
 				tables: ["proactive_silver.incident"],
 			},
 		],
@@ -47,14 +54,17 @@ afterEach(() => {
 it("shows real term definitions and links their referenced datasets", async () => {
 	view(<GlossaryView />);
 	expect(await screen.findByText("A declared operational event")).toBeTruthy();
-	expect(screen.getByRole("link", { name: /^Incident$/ }).getAttribute("href")).toBe(
+	const record = within(screen.getByRole("region", { name: "Incident" }));
+	expect(record.getByRole("link", { name: /^Incident$/ }).getAttribute("href")).toBe(
 		"/ontology?domain=proactive&entity=proactive.Incident",
 	);
 	expect(
 		screen.getByRole("link", { name: "proactive_silver.incident" }).getAttribute("href"),
 	).toContain("/catalog?table=");
+	fireEvent.click(screen.getByRole("button", { name: "Filter" }));
 	fireEvent.change(screen.getByLabelText("Search glossary"), { target: { value: "Outage" } });
 	expect(screen.getByText("Incident", { selector: "b" })).toBeTruthy();
+	expect(screen.getByText("1 of 1")).toBeTruthy();
 	fireEvent.change(screen.getByLabelText("Search glossary"), { target: { value: "unknown" } });
 	expect(screen.getByText(/No business terms match/)).toBeTruthy();
 });
@@ -136,4 +146,98 @@ it("keeps the page title while loading and after a failure", async () => {
 	expect(screen.getByRole("heading", { level: 1, name: "Glossary" })).toBeTruthy();
 	expect(await screen.findByRole("alert")).toBeTruthy();
 	expect(screen.getByRole("heading", { level: 1, name: "Glossary" })).toBeTruthy();
+});
+
+it("names a related term that is not declared, without a link", async () => {
+	view(<GlossaryView />);
+	const id = await screen.findByText("business.outage_minutes");
+	expect(id.closest("a")).toBeNull();
+	// Two values nobody declared: unit and formula.
+	expect(screen.getAllByText("Not declared")).toHaveLength(2);
+});
+
+it("does not call a draft glossary approved", async () => {
+	const available = await metadataApi.glossary();
+	vi.mocked(metadataApi.glossary).mockResolvedValue({ ...available, review_status: "draft" });
+	view(<GlossaryView />);
+	expect(await screen.findByRole("tab", { name: /^Declared \(git\)/ })).toBeTruthy();
+	expect(screen.getByText("Draft, not approved yet")).toBeTruthy();
+	expect(screen.queryByText(/approved terms/i)).toBeNull();
+});
+
+it("marks the proposed terms as examples and sends nothing", async () => {
+	const fetch = vi.spyOn(globalThis, "fetch");
+	const said: string[] = [];
+	const listen = (event: Event) => said.push(String((event as CustomEvent).detail));
+	window.addEventListener("antasena:toast", listen);
+	navigation.params = new URLSearchParams("tab=proposed&term=data_hall");
+	view(<GlossaryView />);
+	expect(await screen.findByRole("region", { name: "Data hall" })).toBeTruthy();
+	// One for the list, one for the term and one for the form.
+	expect(screen.getAllByText("Sample")).toHaveLength(3);
+	// The real glossary of this test has no such terms, so the example does not link to them.
+	expect(screen.queryByRole("link", { name: "site" })).toBeNull();
+	fireEvent.change(screen.getByLabelText("Term"), { target: { value: "Rack" } });
+	fireEvent.click(screen.getByRole("button", { name: "Send proposal" }));
+	window.removeEventListener("antasena:toast", listen);
+	expect(said).toEqual(["Send proposal: sample only, nothing was changed"]);
+	expect(fetch).not.toHaveBeenCalled();
+	fetch.mockRestore();
+});
+
+it("names the owner of a product only where it differs from its domain", async () => {
+	view(<ProductsView />);
+	const product = (await screen.findByRole("heading", { name: "Incident analytics" })).closest(
+		"article",
+	);
+	// The domain names a steward and the product does not.
+	expect(product?.textContent).toContain("owner operations-team · steward not declared");
+	expect(product?.id).toBe("product-incident_analytics");
+});
+
+const inventory = (places: Record<string, string>) =>
+	({
+		items: Object.entries(places).map(([id, namespace]) => ({ id, namespace })),
+	}) as unknown as Awaited<ReturnType<typeof catalogApi.inventory>>;
+
+it("opens a linked product of another namespace, and only its domain", async () => {
+	const places = inventory({
+		"proactive_silver.incident": "business",
+		"facility_silver.reference_site": "business",
+	});
+	vi.mocked(catalogApi.inventory).mockResolvedValue(places);
+	window.location.hash = "#product-incident_analytics";
+	try {
+		view(<ProductsView />, ["operations", "business"]);
+		await screen.findByRole("heading", { name: "Incident analytics" });
+		// Gone once the catalog has said where its tables are.
+		await waitFor(() =>
+			expect(screen.queryByRole("region", { name: "Domain facility" })).toBeNull(),
+		);
+		expect(screen.getByRole("heading", { name: "Incident analytics" })).toBeTruthy();
+	} finally {
+		window.location.hash = "";
+	}
+});
+
+it("does not say nothing is declared when the terms belong to another namespace", async () => {
+	vi.mocked(catalogApi.inventory).mockResolvedValue(
+		inventory({ "proactive_silver.incident": "business" }),
+	);
+	view(<GlossaryView />, ["operations", "business"]);
+	expect(await screen.findByText(/^No terms of this namespace/)).toBeTruthy();
+	expect(screen.queryByText(/No business terms are declared/)).toBeNull();
+});
+
+it("does not call a namespace empty when the response is incomplete", async () => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue({ ...ontologyFixture, status: "partial" });
+	vi.mocked(catalogApi.inventory).mockResolvedValue(
+		inventory({
+			"proactive_silver.incident": "business",
+			"facility_silver.reference_site": "business",
+		}),
+	);
+	view(<ProductsView />, ["operations", "business"]);
+	expect(await screen.findByText(/is in this response, which is incomplete/)).toBeTruthy();
+	expect(screen.queryByText(/is declared for the operations namespace/)).toBeNull();
 });

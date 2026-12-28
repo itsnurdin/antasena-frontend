@@ -2,7 +2,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Lineage, LineageNode } from "@/lib/types";
-import { LineageGraph, lineagePosition } from "./lineage-graph";
+import { LineageGraph } from "./lineage-graph";
+import { lineagePosition } from "./lineage-position";
 
 const flow = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
 vi.mock("@xyflow/react", () => ({

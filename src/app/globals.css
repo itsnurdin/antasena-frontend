@@ -1,4 +1,6 @@
+@layer theme, base, portal, components, utilities;
 @import "tailwindcss";
+@import "./portal.css" layer(portal);
 /* Tooling under .claude is not app source: keep its class-like words out of the CSS. */
 @source not "../../.claude";
 
@@ -8,73 +10,18 @@
 /* Tokens carried over from the UI mockup (docs/architecture/antasena-ui-mockup.html in the hub):
    Glynac palette, MARS/DOCU density (mono labels). */
 :root {
-  --bg: #faf7ec;
-  --surface: #ffffff;
-  --surface2: #f7f7f3;
-  --ink: #121b14;
-  --muted: #5a6056;
-  --line: #deddd2;
-  --accent: #203d28;
-  --accent-ink: #ffffff;
-  --accent-soft: #e7eddd;
   --hero: #203d28;
   --hero-ink: #faf7ec;
-  --hl: #caaa5b;
-  --focus: #203d28;
-  --ok: #17693e;
-  --ok-soft: #dcefe2;
-  --warn: #8a5a00;
-  --warn-soft: #f6e9c4;
-  --bad: #b42318;
-  --bad-soft: #f9ddd8;
-  --info: #2f5d7c;
-  --info-soft: #dce8f0;
-  --tier-bronze: #a4592b;
-  --tier-silver: #7b8794;
-  --tier-gold: #b58900;
-  --code-bg: #121b14;
-  --code-ink: #efe6cc;
-  --side-bg: #203d28;
-  --side-fg: #f3efdf;
-  --side-mute: #b4c2b1;
-  --side-line: rgba(255, 255, 255, 0.14);
-  --side-hover: rgba(255, 255, 255, 0.08);
-  --side-act: rgba(202, 170, 91, 0.2);
-  --side-act-fg: #ffffff;
+  --focus: var(--accent);
+  --tier-bronze: var(--b1);
+  --tier-silver: var(--b2);
+  --tier-gold: var(--b3);
+  font-optical-sizing: none;
 }
 
 .dark {
-  --bg: #0c130e;
-  --surface: #141d16;
-  --surface2: #1a241c;
-  --ink: #f1eddc;
-  --muted: #a9ae9f;
-  --line: #2a352c;
-  --accent: #caaa5b;
-  --accent-ink: #121b14;
-  --accent-soft: #2a3220;
   --hero: #1d3224;
   --hero-ink: #f1eddc;
-  --focus: #caaa5b;
-  --ok: #6fcb93;
-  --ok-soft: #173523;
-  --warn: #e5b85b;
-  --warn-soft: #3a2d0c;
-  --bad: #ff9a8d;
-  --bad-soft: #431c17;
-  --info: #8fbeda;
-  --info-soft: #17303f;
-  --tier-bronze: #d98e5f;
-  --tier-silver: #bcc5d1;
-  --tier-gold: #edc64b;
-  --code-bg: #0a100b;
-  --side-bg: #14261a;
-  --side-fg: #efe6cc;
-  --side-mute: #9aa396;
-  --side-line: rgba(255, 255, 255, 0.12);
-  --side-hover: rgba(255, 255, 255, 0.07);
-  --side-act: rgba(202, 170, 91, 0.16);
-  --side-act-fg: #efe6cc;
 }
 
 @theme inline {
@@ -117,7 +64,7 @@
   --color-side-act: var(--side-act);
   --color-side-act-fg: var(--side-act-fg);
   /* One typeface for everything that is read. Mono is for code only: SQL, YAML, JSON, cron. */
-  --font-sans: var(--font-dm-sans), "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-inter), "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, Consolas, monospace;
 }
 
@@ -126,41 +73,7 @@ body {
   height: 100%;
 }
 
-body {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
 
-/* Type scale: page title 24, section title 16, text 14, secondary text 12. In the base layer, so a
-   utility can still win. */
-@layer base {
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-size: 14px;
-    letter-spacing: -0.01em;
-    font-weight: 600;
-    text-wrap: balance;
-  }
-  h1 { font-size: 24px; line-height: 1.3; letter-spacing: -0.02em; font-weight: 700; }
-  h2 { font-size: 16px; }
-  /* Names and paths inside a sentence read as text; a block of code keeps its columns. */
-  code { font-family: inherit; }
-  pre, pre code { font-family: var(--font-mono); }
-}
-
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-/* The focus green would vanish on the green sidebar. */
-.sidebar { --focus: var(--hl); }
-.sidebar :focus-visible { outline-offset: -2px; }
 
 /* Long tables scroll inside the viewport, so the header and the sideways scrollbar stay in view. */
 /* A link inside a table or a list of facts. The accent is close to the ink in light mode, so the
@@ -175,15 +88,13 @@ body {
   /* The parts every page is built from: one look for each, sized and spaced by utilities. */
   .card { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
   .notice { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface2); padding: 12px; }
-  .btn { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: 0 12px; color: var(--ink); font-size: 14px; font-weight: 500; white-space: nowrap; }
-  .btn:hover:not(:disabled) { border-color: var(--accent); }
-  .btn:disabled { opacity: .5; cursor: not-allowed; }
-  .btn-primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-  .btn-primary:hover:not(:disabled) { opacity: .9; }
-  .field { min-height: 36px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: 6px 12px; color: var(--ink); font-size: 14px; }
-  .chip { display: inline-flex; height: 36px; white-space: nowrap; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); padding: 0 10px; font-size: 14px; }
-  .chip:hover { border-color: var(--accent); }
-  .chip[aria-pressed="true"] { position: relative; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .btn { justify-content: center; white-space: nowrap; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .control { min-height: 32px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 4px 11px; color: var(--ink); font-size: 14px; }
+  /* The strip that names the open record, at the top of its panel. */
+  .record-strip { display: flex; align-items: center; gap: 10px; margin: 8px 8px 0; border-radius: var(--radius-md); background: var(--bg); padding: 9px 14px; color: var(--accent); }
+  .record-strip :is(h1, h2) { min-width: 0; flex: 1; font-size: 15px; }
+  .record-strip :is(h1, h2) * { color: inherit !important; font-weight: 600 !important; }
 }
 
 .data-scroll { max-height: calc(100dvh - 8rem); overflow: auto; }
@@ -203,7 +114,7 @@ body {
 .metadata-panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
 .metadata-panel > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .metadata-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
-.metadata-table th { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--surface2); white-space: nowrap; }
+.metadata-table th { font-size: 13px; font-weight: 600; color: var(--ink); background: var(--surface2); white-space: nowrap; }
 .metadata-table th, .metadata-table td { padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .metadata-table th { vertical-align: middle; }
 .metadata-table tbody tr:last-child td { border-bottom: 0; }

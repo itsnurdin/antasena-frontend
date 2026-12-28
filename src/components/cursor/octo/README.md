@@ -1,6 +1,6 @@
 # Octo rig
 
-Copied unchanged from the "Octo cursor" source archive (`octo-cursor-studio` 1.0.0): the body, skeleton, poses,
+Octo was made by the author of this feature. Copied unchanged from the "Octo cursor" source archive (`octo-cursor-studio` 1.0.0): the body, skeleton, poses,
 face and effects. The studio around it (page, sprite sheet, baked software lighting, cursor IK) is not included.
 Biome skips the `.js` files so they stay comparable with the archive; the `.d.ts` files next to them are ours.
 

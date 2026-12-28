@@ -7,7 +7,7 @@ test.beforeEach(async ({ baseURL }) => {
 });
 
 test("pet uses directional looks and expression sprites while honoring motion controls", async ({ page }, info) => {
-	await page.goto("/home");
+	await page.goto("/overview");
 	const pet = page.getByRole("button", { name: /^Ask Lil Nurdin\./ });
 	await expect(pet).toBeVisible();
 	const box = await pet.boundingBox();
@@ -42,7 +42,7 @@ for (const width of [1280, 390]) {
 		page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/v1/assistant")) assistantRequests.push(request.url()); });
 		const table = "example_gold.summary_widget__daily";
 		await page.goto(`/catalog?table=${table}`);
-		// Narrow windows start with the pet hidden; the top bar brings it back.
+		// Narrow windows start with the pet hidden; a button in its corner brings it back.
 		if (width < 640) await page.getByRole("button", { name: "Show Lil Nurdin" }).click();
 		await page.getByRole("button", { name: /^Ask Lil Nurdin\./ }).click();
 		const dialog = page.getByRole("dialog", { name: "Lil Nurdin" });
@@ -81,16 +81,14 @@ test("workspace Runs reads real Airflow history without execution controls", asy
 test("workspace pages use real inventory and explain local boundaries", async ({ page }) => {
 	test.setTimeout(120_000);
 	await page.goto("/home");
-	await expect(page.getByRole("heading", { name: "Welcome to Antasena" })).toBeVisible();
-	await expect(page.getByText("Datasets", { exact: true })).toBeVisible({ timeout: 60_000 });
-	await expect(page.getByText("Job definitions", { exact: true })).toBeVisible({ timeout: 60_000 });
-	await page.getByRole("checkbox", { name: "Include example definitions" }).check();
-	const catalog = await page.request.get("/api/v1/catalog/tables?include_example=true");
-	const jobs = await page.request.get("/api/v1/jobs?include_example=true");
-	expect(catalog.ok()).toBeTruthy();
-	expect(jobs.ok()).toBeTruthy();
-	await expect(page.getByRole("region", { name: "Catalog summary" }).locator("dd").first()).toHaveText(String((await catalog.json()).length), { timeout: 60_000 });
-	await expect(page.getByRole("region", { name: "Job summary" }).locator("dd").first()).toHaveText(String((await jobs.json()).length), { timeout: 60_000 });
+	await expect(page.getByRole("heading", { name: /^Hello/ })).toBeVisible();
+	await page.goto("/overview");
+	await page.getByText("Customise", { exact: true }).click();
+	const examples = page.getByRole("button", { name: "Example definitions" });
+	if ((await examples.getAttribute("aria-pressed")) !== "true") await examples.click();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("region", { name: "Job health" })).toContainText(/\d+ jobs?/, { timeout: 60_000 });
+	await expect(page.getByRole("region", { name: "Data assets" })).toContainText(/\d+ tables? in \d+ databases?/, { timeout: 60_000 });
 	await page.goto("/guidelines");
 	await expect(page.getByRole("heading", { name: "Requests are records" })).toBeVisible();
 });
@@ -107,8 +105,7 @@ for (const width of [1280, 390]) {
 		await expect(table).toBeVisible({ timeout: 60_000 });
 		const dataset = "example_gold.summary_widget__daily";
 		await page.getByRole("searchbox", { name: "Search the catalog" }).fill(dataset);
-		await expect(table.getByRole("button", { name: dataset, exact: true })).toBeVisible();
-		await table.getByRole("button", { name: dataset, exact: true }).click();
+		await table.locator(`[data-dataset="${dataset}"]`).click();
 		await expect(page.getByRole("heading", { name: dataset, exact: true })).toBeVisible({ timeout: 60_000 });
 		await expect(page.getByText(/^Development preview · local Morax compilation/)).toBeVisible();
 		await page.getByRole("tab", { name: "Columns", exact: true }).click();
@@ -122,9 +119,9 @@ for (const width of [1280, 390]) {
 
 test("real job definitions and existing Airflow execution history", async ({ page }) => {
 	test.setTimeout(120_000);
-	await page.goto("/jobs/example_gold.summary_widget__daily");
+	await page.goto("/jobs/example_gold.summary_widget__daily?tab=runs");
 	await expect(page.getByRole("heading", { name: "example_gold.summary_widget__daily" })).toBeVisible({ timeout: 60_000 });
-	await expect(page.getByRole("heading", { name: "Execution history" })).toBeVisible();
+	await expect(page.getByRole("tab", { name: "Run history" })).toHaveAttribute("aria-selected", "true");
 	await expect(page.getByRole("cell", { name: /^success$/i }).first()).toBeVisible({ timeout: 60_000 });
 });
 
@@ -136,7 +133,7 @@ test("local preview serves metadata and explains unavailable workflows and AI", 
 		await expect(page.getByRole("main")).not.toContainText("Could not reach");
 	}
 	await page.goto("/jobs/new");
-	await expect(page.getByText("Workflow records are disabled by the operator.")).toBeVisible();
+	await expect(page.getByText(/Workflow records are disabled by the operator\./).first()).toBeVisible();
 	await expect(page.getByRole("button", { name: "Save record", exact: true })).toHaveCount(0);
 	await page.getByRole("button", { name: /^Ask Lil Nurdin\./ }).click();
 	await page.getByRole("button", { name: "AI chat", exact: true }).click();

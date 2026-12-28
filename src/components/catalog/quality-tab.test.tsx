@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError, catalogApi, metadataApi, specsApi } from "@/lib/api";
 import type { ContractDetail, DeclaredCheck } from "@/lib/spec-types";
@@ -82,11 +82,14 @@ afterEach(() => {
 it("lists the declared rules from the Morax contract and says results are not connected", async () => {
 	vi.mocked(specsApi.contract).mockResolvedValue(contract);
 	open();
-	expect(await screen.findByRole("table", { name: "Declared checks" })).toBeTruthy();
-	expect(screen.getByText("incident_id_not_null")).toBeTruthy();
+	expect(await screen.findByText("incident_id_not_null")).toBeTruthy();
+	expect(
+		screen.getByText("not_null on incident_id · contract column rule · severity error"),
+	).toBeTruthy();
+	expect(screen.getByRole("link", { name: "proactive_silver.incident_check" })).toBeTruthy();
 	expect(screen.getByText("Every incident has an id")).toBeTruthy();
 	expect(
-		screen.getByText("Declared rules only. A declared rule is not a passing test."),
+		screen.getByText(/Declared rules only. A declared rule is not a passing test./),
 	).toBeTruthy();
 	expect(screen.getByText(/No check results are shown/)).toBeTruthy();
 	expect(screen.queryByText("Quality not configured")).toBeNull();
@@ -99,8 +102,8 @@ it("lists the declared rules from the Morax contract and says results are not co
 it("says plainly that no contract is declared when the BFF answers 404", async () => {
 	vi.mocked(specsApi.contract).mockRejectedValue(new ApiError(404, "not found"));
 	open();
-	expect(await screen.findByText("No data contract is declared for this dataset")).toBeTruthy();
-	expect(screen.queryByRole("table", { name: "Declared checks" })).toBeNull();
+	expect(await screen.findByText("No data contract is declared for this table")).toBeTruthy();
+	expect(screen.queryByText(/declared rules in contract/)).toBeNull();
 	expect(screen.getByText(/No check results are shown/)).toBeTruthy();
 });
 
@@ -108,7 +111,7 @@ it("shows a retryable error, not an empty or passing state, when the rules canno
 	vi.mocked(specsApi.contract).mockRejectedValue(new ApiError(503, "down"));
 	open();
 	expect(await screen.findByText("Declared quality rules unavailable")).toBeTruthy();
-	expect(screen.queryByText("No data contract is declared for this dataset")).toBeNull();
+	expect(screen.queryByText("No data contract is declared for this table")).toBeNull();
 	vi.mocked(specsApi.contract).mockResolvedValue(contract);
 	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 	expect(await screen.findByText("incident_id_not_null")).toBeTruthy();
@@ -117,8 +120,8 @@ it("shows a retryable error, not an empty or passing state, when the rules canno
 it("shows an empty contract as 'no rules declared', never as all-passing", async () => {
 	vi.mocked(specsApi.contract).mockResolvedValue({ ...contract, checks: [], check_count: 0 });
 	open();
-	expect(await screen.findByText("The contract declares no quality rules")).toBeTruthy();
-	expect(screen.queryByRole("table", { name: "Declared checks" })).toBeNull();
+	expect(await screen.findByText(/The contract declares no quality rules/)).toBeTruthy();
+	expect(screen.getByText(/^0 declared rules in contract/)).toBeTruthy();
 	expect(screen.queryByText(/\bpassed\b|all checks/i)).toBeNull();
 });
 
@@ -180,13 +183,12 @@ it("shows declared freshness during enrichment failure and keeps observations un
 	vi.mocked(specsApi.contract).mockResolvedValue(contract);
 	vi.mocked(metadataApi.dataset).mockRejectedValue(new ApiError(504, "fixture timeout"));
 	open();
-	const declared = within(
-		await screen.findByRole("region", { name: "Declared freshness target" }),
+	expect(
+		await screen.findByText("Not measured. Declared target: at most 24 h old, by ingested_at."),
+	).toBeTruthy();
+	expect(screen.getByText("Replicas in sync").nextElementSibling?.textContent).toBe(
+		"Not measured.",
 	);
-	expect(declared.getByText("24 h")).toBeTruthy();
-	expect(declared.getByText("ingested_at")).toBeTruthy();
-	const observed = within(screen.getByRole("region", { name: "Observed quality and freshness" }));
-	expect(observed.getAllByText("Unavailable")).toHaveLength(2);
 	expect(await screen.findByText("Supplemental metadata unavailable")).toBeTruthy();
 });
 
@@ -196,8 +198,8 @@ it("does not turn a partial SLA or quality declaration into observed data", asyn
 		sla: { freshness_max_hours: 24 },
 	});
 	open();
-	expect(await screen.findByText("No complete freshness target is declared.")).toBeTruthy();
-	expect(screen.queryByText("24 h")).toBeNull();
+	expect(await screen.findByText(/No complete freshness target is declared/)).toBeTruthy();
+	expect(screen.queryByText(/24 h/)).toBeNull();
 	expect(screen.queryByText(/^PASS$/i)).toBeNull();
 });
 
@@ -205,9 +207,9 @@ it("shows access as unverified and links to the existing record workflow without
 	open("access");
 	expect(await screen.findByText(/cannot verify your effective access/)).toBeTruthy();
 	expect(screen.getByText(/Request records track what was submitted/)).toBeTruthy();
-	expect(
-		screen.getByRole("link", { name: "Open dataset access requests" }).getAttribute("href"),
-	).toBe("/access/request");
+	expect(screen.getByRole("link", { name: "Request access" }).getAttribute("href")).toBe(
+		"/access/request",
+	);
 	expect(metadataApi.dataset).not.toHaveBeenCalled();
 	expect(screen.queryByText(/^Access granted$/i)).toBeNull();
 });

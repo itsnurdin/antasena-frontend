@@ -21,6 +21,7 @@ vi.mock("next-themes", () => ({
 vi.mock("@/lib/api", async (original) => ({
 	...(await original<typeof import("@/lib/api")>()),
 	jobsApi: { list: vi.fn(), detail: vi.fn() },
+	runsApi: { list: vi.fn(() => new Promise(() => {})) },
 }));
 vi.mock("./jobs/job-runs", () => ({
 	JobRuns: ({ jobId }: { jobId: string }) => <output>Runs for {jobId}</output>,
@@ -96,23 +97,25 @@ afterEach(() => {
 it("filters jobs by namespace and search, with examples hidden until asked for", async () => {
 	vi.mocked(jobsApi.list).mockImplementation(async (filters) =>
 		filters?.includeExample
-			? [job, { ...job, id: "example", namespace: "_example", owner: "" }]
+			? [job, { ...job, id: "example", namespace: "_example", task: "example-task" }]
 			: [job],
 	);
 	localStorage.clear();
+	window.history.replaceState(null, "", "/");
 	view(<JobsView />);
 	expect((await screen.findByRole("link", { name: job.id })).getAttribute("href")).toBe(
 		"/jobs/facility%2Fweekly",
 	);
 	expect(jobsApi.list).toHaveBeenLastCalledWith({ includeExample: false });
-	expect(screen.queryByText("No owner specified")).toBeNull();
+	expect(screen.queryByRole("link", { name: "example" })).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Search and filter jobs" }));
 	fireEvent.click(screen.getByLabelText("Include examples"));
-	expect(await screen.findByText("No owner specified")).toBeTruthy();
+	expect(await screen.findByRole("link", { name: "example" })).toBeTruthy();
 	fireEvent.change(screen.getByLabelText("Filter namespace"), { target: { value: "_example" } });
 	expect(screen.queryByRole("link", { name: job.id })).toBeNull();
 	fireEvent.click(screen.getByLabelText("Include examples"));
 	await screen.findByRole("link", { name: job.id });
-	expect(screen.queryByText("No owner specified")).toBeNull();
+	expect(screen.queryByRole("link", { name: "example" })).toBeNull();
 	// Switching back shows the list read a moment ago instead of asking again.
 	expect(jobsApi.list).toHaveBeenCalledTimes(2);
 	fireEvent.change(screen.getByLabelText("Search jobs"), {
@@ -120,11 +123,12 @@ it("filters jobs by namespace and search, with examples hidden until asked for",
 	});
 	expect(screen.getByRole("link", { name: job.id })).toBeTruthy();
 	fireEvent.change(screen.getByLabelText("Search jobs"), { target: { value: "absent" } });
-	expect(screen.getByText("No jobs found")).toBeTruthy();
+	expect(screen.getByText(/^No jobs found/)).toBeTruthy();
 });
 
 it("keeps the job list empty on failure and retries the same request", async () => {
 	vi.mocked(jobsApi.list).mockRejectedValueOnce(new Error("unavailable")).mockResolvedValue([]);
+	window.history.replaceState(null, "", "/");
 	view(<JobsView />);
 	expect(screen.getByText("Loading Morax jobs...")).toBeTruthy();
 	expect(await screen.findByRole("alert")).toHaveProperty(
@@ -132,7 +136,7 @@ it("keeps the job list empty on failure and retries the same request", async () 
 		expect.stringContaining("unavailable"),
 	);
 	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-	expect(await screen.findByText("No jobs found")).toBeTruthy();
+	expect(await screen.findByText(/^No jobs in this namespace yet/)).toBeTruthy();
 	expect(jobsApi.list).toHaveBeenCalledTimes(2);
 });
 
@@ -144,18 +148,13 @@ it("loads the requested job after retry and renders declared details and history
 		"textContent",
 		expect.stringContaining("denied"),
 	);
-	fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-	expect(await screen.findByRole("heading", { name: job.id })).toBeTruthy();
-	for (const value of [
-		"Manual",
-		"1d",
-		"facility.raw",
-		"check",
-		job.source_path,
-		"Runs for facility/weekly",
-	]) {
-		expect(screen.getByText(value)).toBeTruthy();
-	}
+	fireEvent.click(screen.getByRole("button", { name: "Retry job details" }));
+	expect(await screen.findByText(/no schedule/)).toBeTruthy();
+	const spec = document.querySelector("pre")?.textContent;
+	for (const value of [`# ${job.source_path}`, 'size: "1d"', "- job: facility.raw", "- check"])
+		expect(spec).toContain(value);
+	fireEvent.click(screen.getByRole("tab", { name: "Run history" }));
+	expect(screen.getByText("Runs for facility/weekly")).toBeTruthy();
 	expect(jobsApi.detail).toHaveBeenLastCalledWith(job.id);
 });
 
@@ -168,36 +167,36 @@ it("labels missing job settings without manufacturing dependencies or hooks", as
 		hooks: [],
 		example: true,
 	});
+	window.history.replaceState(null, "", "/");
 	view(<JobDetailView jobId={job.id} />);
-	expect(await screen.findByText("operations / Unclassified")).toBeTruthy();
-	expect(screen.getByText("Yes")).toBeTruthy();
+	expect(await screen.findByText("example job")).toBeTruthy();
+	const spec = document.querySelector("pre")?.textContent;
+	expect(spec).toContain("tier:   # not declared");
+	expect(spec).toContain("window:   # no execution window settings defined");
+	fireEvent.click(screen.getByRole("tab", { name: "Dependencies" }));
 	expect(screen.getByText("No upstream job dependencies defined.")).toBeTruthy();
-	expect(screen.getByText("No execution window settings defined.")).toBeTruthy();
+	fireEvent.click(screen.getByRole("tab", { name: "Hooks & sensors" }));
 	expect(screen.getByText("No hooks defined.")).toBeTruthy();
 });
 
-it("marks navigation active, disables unavailable pages and toggles the current theme", () => {
+it("marks the open page in the menu and toggles the current theme", () => {
 	const { rerender } = view(<AppShell>Workspace content</AppShell>);
-	const desktop = within(screen.getByLabelText("Main navigation"));
-	const mobile = within(screen.getByLabelText("Mobile navigation"));
-	expect(desktop.getByRole("link", { name: "Jobs" }).getAttribute("aria-current")).toBe("page");
-	expect(mobile.getByRole("link", { name: "Jobs" }).getAttribute("aria-current")).toBe("page");
-	expect(
-		desktop.getByText("Streams").closest("[aria-disabled]")?.getAttribute("aria-disabled"),
-	).toBe("true");
-	expect(mobile.queryByText("Streams")).toBeNull();
-	expect(desktop.getByRole("link", { name: "Runs" }).getAttribute("href")).toBe("/runs");
-	expect(mobile.getByRole("link", { name: "Runs" }).getAttribute("href")).toBe("/runs");
+	const pages = (area: string) =>
+		within(screen.getByRole("navigation", { name: `Pages in ${area}` }));
+	const jobs = pages("Batch").getByRole("link", { name: /^Jobs/ });
+	expect(jobs.getAttribute("aria-current")).toBe("page");
+	expect(pages("Batch").getByRole("link", { name: /^Runs/ }).getAttribute("href")).toBe("/runs");
 	expect(screen.getByRole("main").textContent).toBe("Workspace content");
-	fireEvent.click(screen.getByRole("button", { name: "Switch theme" }));
+	fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+	fireEvent.click(screen.getByRole("button", { name: /^Switch theme/ }));
 	expect(mocks.setTheme).toHaveBeenLastCalledWith("light");
 	mocks.theme = "light";
 	mocks.pathname = "/catalog";
 	rerender(<AppShell>Workspace content</AppShell>);
-	expect(desktop.getByRole("link", { name: "Data catalog" }).getAttribute("aria-current")).toBe(
-		"page",
-	);
-	fireEvent.click(screen.getByRole("button", { name: "Switch theme" }));
+	const catalog = pages("Catalog").getByRole("link", { name: /^Data catalog/ });
+	expect(catalog.getAttribute("aria-current")).toBe("page");
+	fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+	fireEvent.click(screen.getByRole("button", { name: /^Switch theme/ }));
 	expect(mocks.setTheme).toHaveBeenLastCalledWith("dark");
 });
 

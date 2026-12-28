@@ -1,6 +1,8 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { WorkspaceOverview } from "@/components/workspace/workspace-overview";
 
-/** Overview was merged into Home. The route stays so old links keep working. */
+export const metadata: Metadata = { title: "Overview" };
+
 export default function OverviewPage() {
-	redirect("/home");
+	return <WorkspaceOverview />;
 }

@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { ApiError, catalogApi, jobsApi, metadataApi } from "@/lib/api";
+import { ApiError, catalogApi, jobsApi, metadataApi, specsApi } from "@/lib/api";
 import type { DatasetMetadata } from "@/lib/metadata-types";
+import type { DefinitionDetail } from "@/lib/spec-types";
 import type { CatalogEntry } from "@/lib/types";
 import metadataFixture from "../../../e2e/fixtures/metadata.json";
 import ontologyFixture from "../../../e2e/fixtures/ontology.json";
@@ -29,7 +30,10 @@ vi.mock("@/lib/api", () => ({
 		lineage: vi.fn(),
 	},
 	// The Quality tab reads the Morax contract; here none exists (404), so only Durin's shows.
-	specsApi: { contract: vi.fn().mockRejectedValue({ status: 404 }) },
+	specsApi: {
+		contract: vi.fn().mockRejectedValue({ status: 404 }),
+		definition: vi.fn(),
+	},
 	ApiError: class ApiError extends Error {
 		constructor(
 			readonly status: number,
@@ -173,7 +177,7 @@ it.each(["empty", "name_only"] as const)(
 		});
 		fireEvent.click(await screen.findByRole("tab", { name: "Drift" }));
 		expect(screen.getByText("Column comparison incomplete")).toBeTruthy();
-		expect(screen.queryByText("Declared columns match ClickHouse")).toBeNull();
+		expect(screen.queryByText("Spec and ClickHouse match for these columns")).toBeNull();
 	},
 );
 
@@ -192,7 +196,7 @@ it("limits a successful drift verdict to compared columns", async () => {
 		],
 	});
 	fireEvent.click(await screen.findByRole("tab", { name: "Drift" }));
-	expect(screen.getByText("Declared columns match ClickHouse")).toBeTruthy();
+	expect(screen.getByText("Spec and ClickHouse match for these columns")).toBeTruthy();
 });
 
 it("does not infer provenance or physical absence from incomplete service metadata", async () => {
@@ -204,7 +208,7 @@ it("does not infer provenance or physical absence from incomplete service metada
 		source_path: "metadata-service:clickhouse.default.facility_silver.water_usage",
 	});
 	fireEvent.click(await screen.findByRole("tab", { name: "Governance" }));
-	expect(screen.queryByText("Recorded system")).toBeNull();
+	expect(screen.queryByText("System of record")).toBeNull();
 	fireEvent.click(screen.getByRole("tab", { name: "Drift" }));
 	expect(screen.getByText(/physical table existence has not been verified/)).toBeTruthy();
 });
@@ -226,10 +230,11 @@ it("links a dataset product and displays its declared contract terms", async () 
 	renderTable(baseEntry);
 	const link = await screen.findByRole("link", { name: product.name });
 	expect(link.getAttribute("href")).toBe("/products#product-facility_energy");
-	expect(screen.getByText("One row per site")).toBeTruthy();
-	expect(screen.getByText("metabase:fixture")).toBeTruthy();
+	expect(screen.getByText(/target 192 h/)).toBeTruthy();
+	expect(screen.getByText("Not measured")).toBeTruthy();
 	fireEvent.click(screen.getByRole("tab", { name: "Quality" }));
-	expect(await screen.findByRole("heading", { name: "Declared SLA" })).toBeTruthy();
+	expect(await screen.findByText("Declared SLA")).toBeTruthy();
+	expect(screen.getByText("metabase:fixture")).toBeTruthy();
 	expect(screen.getByText("One row per site")).toBeTruthy();
 	expect(screen.getByText(/Execution results are unavailable/)).toBeTruthy();
 });
@@ -249,35 +254,74 @@ it.each([
 	expect(alert.textContent).toBe(`Unable to load facility_silver.water_usage${text}`);
 });
 
-it("clamps a long description behind a More/Less toggle", async () => {
-	const description = "A long description of this dataset. ".repeat(8).trim();
-	renderTable({ ...baseEntry, description });
-
-	const more = await screen.findByRole("button", { name: "More description" });
-	const paragraph = document.getElementById(more.getAttribute("aria-controls") ?? "");
-	expect(more.getAttribute("aria-expanded")).toBe("false");
-	expect(paragraph?.className).toContain("line-clamp-2");
-
-	fireEvent.click(more);
-	const less = screen.getByRole("button", { name: "Less description" });
-	expect(less.getAttribute("aria-expanded")).toBe("true");
-	expect(paragraph?.className).not.toContain("line-clamp-2");
-});
-
-it("offers no toggle for a short description", async () => {
-	renderTable({ ...baseEntry, description: "Short." });
-
-	await screen.findByRole("tab", { name: "Overview" });
-	expect(screen.queryByRole("button", { name: "More description" })).toBeNull();
-});
-
-it("groups what is not declared on the overview and shows the description once", async () => {
+it("says on the overview what is not declared, and only once the metadata has answered", async () => {
+	vi.mocked(metadataApi.dataset).mockResolvedValueOnce({
+		...(metadataFixture as unknown as DatasetMetadata),
+		status: "available",
+		domain: null,
+		steward: null,
+		contract: null,
+	});
 	renderTable(baseEntry);
+	const cell = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
+	expect(await screen.findByText("Description from Morax")).toBeTruthy();
+	expect(cell("Contract")).toBe("Loading…");
+	await waitFor(() => expect(cell("Contract")).toBe("Not declared"));
+	expect(cell("Classification")).toBe("Not declared");
+	expect(cell("Domain / namespace")).toBe("Not declared / facility");
+	expect(cell("Freshness")).toBe("Not measured");
+});
 
-	const missing = (await screen.findByText("Not declared:")).parentElement;
-	expect(missing?.textContent).toContain("Classification, Produced by");
-	expect(missing?.textContent).not.toContain("Owner");
-	expect(screen.getAllByText("Description from Morax")).toHaveLength(1);
+it.each([
+	["Usage", "Usage readings are not connected"],
+	["Access", "cannot verify your effective access"],
+])("marks the %s tab as an example that is not about this table", async (tab, reason) => {
+	renderTable(baseEntry);
+	fireEvent.click(await screen.findByRole("tab", { name: tab }));
+	expect(screen.getAllByText("Sample")).toHaveLength(1);
+	expect(screen.getByText(/Not about this table/).textContent).toContain(reason);
+});
+
+it("takes the PII columns from the definition, and says so when it cannot be read", async () => {
+	const columns = ["email", "code"].map((name) => ({
+		name,
+		declared_type: "String",
+		live_type: null,
+		comment: "",
+		drift: "no_live" as const,
+	}));
+	const pii = (name: string) =>
+		screen.getByText(name).closest("tr")?.querySelector("td:last-child")?.textContent;
+	vi.mocked(specsApi.definition).mockResolvedValue({
+		pii_columns: ["email"],
+	} as DefinitionDetail);
+	renderTable({ ...baseEntry, has_pii: true, columns });
+	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
+	await waitFor(() => expect(pii("email")).toBe("PII"));
+	expect(pii("code")).toBe("-");
+	cleanup();
+	// The table has PII, but no column is named: that is not the same as "no PII".
+	vi.mocked(specsApi.definition).mockResolvedValue({
+		pii_columns: [],
+	} as unknown as DefinitionDetail);
+	renderTable({ ...baseEntry, has_pii: true, columns });
+	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
+	await waitFor(() => expect(pii("code")).toBe("Not declared"));
+	cleanup();
+	vi.mocked(specsApi.definition).mockRejectedValue(new ApiError(503, "down"));
+	renderTable({ ...baseEntry, has_pii: true, columns });
+	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
+	await waitFor(() => expect(pii("code")).toBe("Could not load"));
+});
+
+it("offers a note as a sample that changes nothing", async () => {
+	const said = vi.fn();
+	window.addEventListener("antasena:toast", said);
+	renderTable(baseEntry);
+	fireEvent.click(await screen.findByRole("tab", { name: "Governance" }));
+	fireEvent.click(screen.getByRole("button", { name: "Add a note" }));
+	expect(said.mock.calls[0][0].detail).toMatch(/nothing was changed/);
+	window.removeEventListener("antasena:toast", said);
 });
 
 it("offers the job with the same name only when no producer is declared, and never calls it one", async () => {

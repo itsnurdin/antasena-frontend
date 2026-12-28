@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render as renderPlain, screen, within } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render as renderPlain,
+	screen,
+	within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AppShell } from "./app-shell";
@@ -11,10 +18,10 @@ vi.mock("next/navigation", () => ({
 	useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }) }));
+vi.mock("@/components/portal/home-history", () => ({ HomeHistory: () => null }));
 vi.mock("@/components/companion/lil-nurdin", () => ({ LilNurdinCompanion: () => null }));
 
 const items = NAV_GROUPS.flatMap((group) => group.items);
-const scrollIntoView = vi.fn();
 
 function render(ui: ReactNode) {
 	const client = new QueryClient();
@@ -27,51 +34,61 @@ function render(ui: ReactNode) {
 
 beforeEach(() => {
 	mocks.pathname = "/home";
-	HTMLElement.prototype.scrollIntoView = scrollIntoView;
+	localStorage.clear();
+	windowWidth(1600);
 });
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
 });
 
-function currentLinks(label: string) {
-	return within(screen.getByLabelText(label))
-		.queryAllByRole("link")
-		.filter((link) => link.getAttribute("aria-current") === "page")
-		.map((link) => link.textContent);
+const menu = () => screen.getByRole("navigation", { name: "Main navigation" });
+const app = () => document.getElementById("app") as HTMLElement;
+const button = (name: string) => screen.getByRole("button", { name });
+
+/** happy-dom has no layout, so the width queries are answered here. */
+function windowWidth(width: number) {
+	window.matchMedia = ((query: string) => ({
+		matches: width <= Number(/max-width: (\d+)px/.exec(query)?.[1] ?? 0),
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+	})) as unknown as typeof window.matchMedia;
+	Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
 }
 
 it("names one current page by the longest whole-segment match", () => {
 	expect(currentHref("/jobs/new", items)).toBe("/jobs/new");
 	expect(currentHref("/jobs/daily_load", items)).toBe("/jobs");
-	expect(currentHref("/jobs", items)).toBe("/jobs");
 	expect(currentHref("/access/roles", items)).toBe("/access/roles");
 	expect(currentHref("/tables/facility_silver.pue", items)).toBe("/tables");
+	expect(currentHref("/contracts/new", items)).toBe("/contracts/new");
 	expect(currentHref("/catalogue", items)).toBeUndefined();
-	expect(currentHref("/streams/new", items)).toBeUndefined();
 	expect(currentHref("/", items)).toBeUndefined();
 });
 
-it("marks only Request a job as current on /jobs/new in both navigations", () => {
+it("marks the area in the main menu and only its page beside it", () => {
 	mocks.pathname = "/jobs/new";
 	render(<AppShell>content</AppShell>);
-	expect(currentLinks("Main navigation")).toEqual(["Request a job"]);
-	expect(currentLinks("Mobile navigation")).toEqual(["Request a job"]);
+	const batch = within(menu()).getByRole("link", { name: "Batch" });
+	expect(batch.getAttribute("aria-current")).toBe("true");
+	const pages = screen.getByRole("navigation", { name: "Pages in Batch" });
+	const current = within(pages).getByRole("link", { current: "page" });
+	expect(current.textContent).toContain("Create job");
+	expect(within(pages).getByText("Quick actions")).toBeTruthy();
+	expect(within(pages).queryByText("Propose metadata change")).toBeNull();
 });
 
-it("marks nothing current on a page outside the navigation", () => {
+it("marks nothing current and shows no second panel outside the menu", () => {
 	mocks.pathname = "/catalogue";
 	render(<AppShell>content</AppShell>);
-	expect(currentLinks("Main navigation")).toEqual([]);
-	expect(currentLinks("Mobile navigation")).toEqual([]);
-	expect(scrollIntoView).not.toHaveBeenCalled();
+	expect(document.querySelector("[aria-current]")).toBeNull();
+	expect(document.getElementById("l2")).toBeNull();
 });
 
 it("offers a skip link to the main content before the navigation", () => {
 	render(<AppShell>content</AppShell>);
 	const skip = screen.getByRole("link", { name: "Skip to main content" });
-	const links = screen.getAllByRole("link");
-	expect(links[0]).toBe(skip);
+	expect(screen.getAllByRole("link")[0]).toBe(skip);
 	expect(skip.getAttribute("href")).toBe("#main-content");
 	const main = screen.getByRole("main");
 	expect(main.id).toBe("main-content");
@@ -79,37 +96,77 @@ it("offers a skip link to the main content before the navigation", () => {
 	expect(main.textContent).toBe("content");
 });
 
-it("styles the current mobile link and scrolls it into view on each route", () => {
-	mocks.pathname = "/access/audit";
-	const { rerender } = render(<AppShell>content</AppShell>);
-	const mobile = within(screen.getByLabelText("Mobile navigation"));
-	const audit = mobile.getByRole("link", { name: "Audit log" });
-	expect(audit.className).toContain("font-bold");
-	expect(mobile.getByRole("link", { name: "Jobs" }).className).not.toContain("font-bold");
-	expect(scrollIntoView).toHaveBeenCalledTimes(1);
-	expect(scrollIntoView.mock.contexts[0]).toBe(audit);
-	expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest", inline: "center" });
-	mocks.pathname = "/catalog";
-	rerender(<AppShell>content</AppShell>);
-	expect(scrollIntoView).toHaveBeenCalledTimes(2);
-	expect(scrollIntoView.mock.contexts[1]).toBe(
-		mobile.getByRole("link", { name: "Data catalog" }),
-	);
+it("keeps only one menu level wide and remembers the choice", () => {
+	mocks.pathname = "/jobs";
+	const { unmount } = render(<AppShell>content</AppShell>);
+	expect(app().className).toContain("x2");
+	fireEvent.click(button("Expand the main menu"));
+	expect(app().className).toContain("x1");
+	expect(app().className).not.toContain("x2");
+	unmount();
+	render(<AppShell>content</AppShell>);
+	expect(app().className).toContain("x1");
+	fireEvent.click(button("Collapse the main menu"));
+	expect(app().className).not.toMatch(/x1|x2/);
+	fireEvent.click(button("Expand the area panel"));
+	expect(app().className).toContain("x2");
+});
+
+it("slides the conversations of Home out while its entry is pointed at", () => {
+	vi.useFakeTimers();
+	localStorage.setItem("antasena:nav", "main");
+	render(<AppShell>content</AppShell>);
+	const over = (node: Element) =>
+		act(() => {
+			fireEvent.pointerOver(node, { pointerType: "mouse", clientX: 400 });
+			vi.advanceTimersByTime(400);
+		});
+	const home = within(menu()).getByRole("link", { name: "Home" });
+	expect(home.getAttribute("aria-expanded")).toBe("false");
+	over(home);
+	expect(app().className).toContain("peek");
+	expect(home.getAttribute("aria-expanded")).toBe("true");
+	over(screen.getByRole("main"));
+	expect(app().className).not.toContain("peek");
+	over(home);
+	act(() => void fireEvent.keyDown(document.body, { key: "Escape" }));
+	expect(app().className).not.toContain("peek");
+	expect(document.activeElement).toBe(home);
+	vi.useRealTimers();
+});
+
+it("names a folded menu entry beside it", () => {
+	mocks.pathname = "/jobs";
+	localStorage.setItem("antasena:nav", "min");
+	render(<AppShell>content</AppShell>);
+	const stream = within(menu()).getByRole("link", { name: "Stream" });
+	(stream.querySelector(".t") as HTMLElement).style.display = "none";
+	fireEvent.pointerOver(stream);
+	expect(document.querySelector(".tip")?.textContent).toBe("Stream");
 });
 
 it("opens the narrow-screen menu on request and closes it on Escape and on a new route", () => {
+	windowWidth(800);
 	const { rerender } = render(<AppShell>content</AppShell>);
-	const menu = screen.getByLabelText("Mobile navigation");
-	const open = screen.getByRole("button", { name: "Open menu" });
-	expect(menu.className).toContain("hidden max-h");
+	const open = button("Open menu");
 	fireEvent.click(open);
-	expect(open.getAttribute("aria-expanded")).toBe("true");
-	expect(menu.className).toContain("flex max-h");
+	expect(app().className).toContain("open");
 	fireEvent.keyDown(window, { key: "Escape" });
-	expect(open.getAttribute("aria-expanded")).toBe("false");
+	expect(app().className).not.toContain("open");
 	expect(document.activeElement).toBe(open);
 	fireEvent.click(open);
+	fireEvent.click(within(menu()).getByRole("button", { name: "Batch" }));
+	expect(within(menu()).getByRole("link", { name: /^Runs/ })).toBeTruthy();
 	mocks.pathname = "/jobs";
 	rerender(<AppShell>content</AppShell>);
-	expect(open.getAttribute("aria-expanded")).toBe("false");
+	expect(app().className).not.toContain("open");
+});
+
+it("says on every page whether its data is live or an example", () => {
+	mocks.pathname = "/streams";
+	const { rerender } = render(<AppShell>content</AppShell>);
+	expect(screen.getByRole("note").textContent).toContain("made-up example data");
+	mocks.pathname = "/ontology";
+	rerender(<AppShell>content</AppShell>);
+	expect(screen.getByRole("note").textContent).toContain("Live page");
 });
