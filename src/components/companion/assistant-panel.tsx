@@ -12,6 +12,7 @@ import {
 	conversationContext,
 	type DatasetBrief,
 	type DatasetContext,
+	lookupLabel,
 	providerDestination,
 	providerLabel,
 	retryable,
@@ -32,6 +33,7 @@ type Line = AssistantTurn & {
 	brief?: DatasetBrief | null;
 	sources?: AssistantSource[];
 	sha256?: string | null;
+	unverified?: string[];
 	provider?: string;
 	model?: string;
 };
@@ -100,6 +102,9 @@ export function AssistantPanel({
 	const datasetField = useId();
 	const [attachDataset, setAttachDataset] = useState(false);
 	const [datasetId, setDatasetId] = useState("");
+	// Off until the person turns it on: looked-up metadata goes to the model.
+	const [lookUp, setLookUp] = useState(false);
+	const [looking, setLooking] = useState<string | null>(null);
 	const [draft, setDraft] = useState("");
 	const [lines, setLines] = useState<Line[]>([]);
 	// The question being answered: shown in the transcript and restored to the box on failure.
@@ -154,11 +159,13 @@ export function AssistantPanel({
 		setDraft("");
 		setAttachDataset(false);
 		setDatasetId("");
+		setLookUp(false);
 	}, [sessionAllowed]);
 
 	const allowed = sessionAllowed && !sessionLost;
 	const ready = allowed && status.data?.state === "ready" && !status.isError;
 	const provider = status.data?.provider ?? "";
+	const useLookup = lookUp && status.data?.lookup === true;
 	const datasets = useQuery({
 		queryKey: ["assistant-datasets", heading],
 		queryFn: ({ signal }) => assistantApi.datasets(signal),
@@ -204,6 +211,7 @@ export function AssistantPanel({
 		setDraft("");
 		setFailure(null);
 		setStreamed("");
+		setLooking(null);
 		setOutcome(null);
 		setMood("thinking");
 		try {
@@ -221,10 +229,26 @@ export function AssistantPanel({
 								if (request.current === controller)
 									setStreamed((old) => old + piece);
 							},
+							...(useLookup
+								? [
+										{
+											onLookup: (tool: string) => {
+												if (request.current === controller)
+													setLooking(tool);
+											},
+										},
+									]
+								: []),
 						)
-					: attachDataset
-						? await assistantApi.ask(...args, datasetId)
-						: await assistantApi.ask(...args);
+					: useLookup
+						? await assistantApi.ask(
+								...args,
+								attachDataset ? datasetId : undefined,
+								true,
+							)
+						: attachDataset
+							? await assistantApi.ask(...args, datasetId)
+							: await assistantApi.ask(...args);
 			if (controller.signal.aborted || request.current !== controller) return;
 			if (!reply.answer || reply.execution !== "disabled")
 				throw new Error("Unsupported response");
@@ -239,6 +263,7 @@ export function AssistantPanel({
 				brief: reply.dataset_context ?? null,
 				sources: reply.sources ?? [],
 				sha256: reply.context_sha256 ?? null,
+				unverified: reply.unverified_names ?? [],
 				provider: reply.provider,
 				model: reply.model,
 			};
@@ -256,6 +281,7 @@ export function AssistantPanel({
 				setDraft("");
 				setAttachDataset(false);
 				setDatasetId("");
+				setLookUp(false);
 				setSessionLost(true);
 				setFailure({ message: errorMessage(error), canRetry: false });
 			} else {
@@ -278,6 +304,7 @@ export function AssistantPanel({
 				request.current = null;
 				setAsking(null);
 				setStreamed("");
+				setLooking(null);
 			}
 		}
 	};
@@ -350,9 +377,9 @@ export function AssistantPanel({
 				</div>
 				<p className="text-xs text-muted">
 					AI answers can be mistaken. Your questions and recent chat go to{" "}
-					{provider ? providerDestination(provider) : "the configured provider"}. Dataset
-					metadata is shared only if you choose a dataset below; no dataset rows are sent.
-					Avoid secrets and personal data.
+					{provider ? providerDestination(provider) : "the configured provider"}. Metadata
+					is shared only if you choose it below; no dataset rows are sent. Avoid secrets
+					and personal data.
 				</p>
 				{!allowed ? (
 					<output className="block">
@@ -448,6 +475,16 @@ export function AssistantPanel({
 									{line.context.columns_truncated && " · Column list truncated"}
 								</p>
 							)}
+							{!!line.unverified?.length && (
+								<p
+									role="note"
+									className="mt-2 rounded-md bg-warn-soft p-2 text-xs [overflow-wrap:anywhere]"
+								>
+									Not found in anything Lil Nurdin read:{" "}
+									{line.unverified.join(", ")}. The name may be made up, so check
+									it in the catalog.
+								</p>
+							)}
 							{line.truncated && (
 								<p className="mt-1 text-xs text-muted">
 									The answer reached its length limit.
@@ -503,7 +540,8 @@ export function AssistantPanel({
 							))}
 						</span>
 						<span>
-							Lil Nurdin is {streamed ? "answering" : "thinking"}…
+							Lil Nurdin is{" "}
+							{streamed ? "answering" : looking ? lookupLabel(looking) : "thinking"}…
 							{elapsed >= 3 ? ` ${elapsed} s` : ""}
 							{elapsed >= SLOW_AFTER &&
 								" Still working: self-hosted models can take a minute, especially for the first question."}
@@ -539,6 +577,28 @@ export function AssistantPanel({
 					void submit();
 				}}
 			>
+				{status.data?.lookup === true && (
+					<div className="rounded-md border border-line p-2 text-xs">
+						<label className="flex items-start gap-2">
+							<input
+								type="checkbox"
+								className="mt-0.5"
+								checked={lookUp}
+								disabled={!ready || pending}
+								onChange={(event) => setLookUp(event.target.checked)}
+							/>
+							<span>Let Lil Nurdin look things up for this chat</span>
+						</label>
+						{lookUp && (
+							<p className="mt-1 text-muted">
+								It can read the table details, jobs, run states and glossary you
+								have access to, and sends what it finds to{" "}
+								{providerDestination(provider)}. It never reads row values or
+								changes anything. Answers take longer.
+							</p>
+						)}
+					</div>
+				)}
 				{status.data?.clickhouse_context && (
 					<fieldset className="space-y-2 rounded-md border border-line p-2 text-xs">
 						<legend className="px-1 font-medium">Dataset context (optional)</legend>

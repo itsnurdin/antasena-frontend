@@ -1,5 +1,10 @@
 # Progress log: antasena-frontend
 
+## 2026-12-28: let Lil Nurdin look things up (branch feat/assistant-lookups)
+
+An opt-in in the AI chat panel, the name of the running lookup, lookups as sources, and a warning for table names that
+are in nothing it read. Needs backend branch `feat/assistant-lookups`. Details: `LIL-NURDIN.md`, "Lookups". No push.
+
 ## 2026-12-23: Home for finding data and for checking jobs (branch feat/home-followups)
 
 Operator: people open Antasena for both. Home shows the catalog flow and, beside it, a Jobs panel with the latest

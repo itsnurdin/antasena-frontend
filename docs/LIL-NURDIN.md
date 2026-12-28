@@ -67,6 +67,14 @@ Local UI development without any model: start the backend launcher with the fake
 1280 px and 390 px (`ANTASENA_LOCAL_CHAT_E2E=fake`) or checks one real Ollama reply
 (`ANTASENA_LOCAL_CHAT_E2E=ollama`), with `ANTASENA_E2E_BASE_URL=http://localhost:<ui port>`.
 
+## Lookups (2026-12-28)
+
+When `/capabilities` reports `lookup: true`, the panel offers **Let Lil Nurdin look things up for this chat**. It is off
+until chosen, and says what is read and where it goes. The question then carries `lookup: true`. While it works, the
+waiting line names the lookup ("searching the catalog"); an unknown tool name is never shown. Every lookup that found
+something is a source under the answer. A table name that is in nothing Lil Nurdin read is listed in a warning. What
+may be read, and the limits, are decided by the backend: its `docs/LIL-NURDIN.md`, "Lookups".
+
 ## Selected ClickHouse context
 
 Enable **Share one dataset’s metadata with the AI** (under *Dataset context (optional)*) to load the datasets declared in Morax, present in
