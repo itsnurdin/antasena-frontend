@@ -186,6 +186,7 @@ export function CatalogView() {
 	// Only a complete inventory can say how many there are.
 	const total = (test: (item: CatalogRow) => boolean | null) =>
 		facets.data?.coverage === "complete" ? facetItems.filter(test).length : undefined;
+	const datasets = total(() => true);
 	const undeclared = total((item) => item.declared === false);
 	/** The narrow list has no room for counts in its filters. */
 	const chipCount = (test: (item: CatalogRow) => boolean | null) =>
@@ -279,15 +280,18 @@ export function CatalogView() {
 	return (
 		<>
 			<div className={`flex flex-col gap-4 ${behindDetail}`}>
-				<PageTitle title="Data catalog">
+				<PageTitle
+					title="Data catalog"
+					count={datasets === undefined ? null : `${datasets} in the whole catalog`}
+				>
 					<p>Tables and views in the configured catalog. Open one to see its details.</p>
 				</PageTitle>
 			</div>
 			<div
-				className={`grid min-w-0 items-start gap-5 max-[1100px]:grid-cols-1 ${wide ? "grid-cols-1" : "grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"}`}
+				className={`grid min-w-0 items-start gap-4 max-[1100px]:grid-cols-1 ${wide ? "grid-cols-1" : "grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"}`}
 			>
 				<section
-					className={`flex min-w-0 flex-col overflow-hidden card split:sticky split:top-20 split:max-h-[calc(100dvh-6rem)] ${behindDetail}`}
+					className={`flex min-w-0 flex-col overflow-hidden card split:sticky split:top-3 split:max-h-[calc(100dvh-1.5rem)] ${behindDetail}`}
 				>
 					<header
 						className={`flex gap-2.5 border-b border-line p-3 ${wide ? "flex-wrap items-center gap-x-4" : "flex-col"}`}
@@ -489,7 +493,11 @@ export function CatalogView() {
 									{items.map((item) => (
 										<tr
 											key={item.id}
-											className={item.id === selected ? "bg-accent-soft" : ""}
+											className={
+												item.id === selected
+													? "bg-accent-soft shadow-[inset_3px_0_0_var(--hl)]"
+													: ""
+											}
 										>
 											{/* Wide enough for most names on one line. */}
 											<td className={wide ? "min-w-80" : undefined}>
@@ -578,7 +586,7 @@ export function CatalogView() {
 				{selected ? (
 					<div
 						key={selected}
-						className="min-w-0 min-[1100px]:sticky min-[1100px]:top-20 min-[1100px]:max-h-[calc(100dvh-6rem)] min-[1100px]:overflow-y-auto min-[1100px]:pb-44"
+						className="min-w-0 min-[1100px]:sticky min-[1100px]:top-3 min-[1100px]:max-h-[calc(100dvh-1.5rem)] min-[1100px]:overflow-y-auto min-[1100px]:pb-44"
 					>
 						<button
 							type="button"

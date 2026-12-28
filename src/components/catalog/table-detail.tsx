@@ -1,7 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import {
+	ArrowLeftRight,
+	ChartNoAxesColumn,
+	Columns3,
+	FileText,
+	LayoutGrid,
+	ListChecks,
+	Network,
+	ShieldCheck,
+	Workflow,
+	X,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { LoadError } from "@/components/ui/load-error";
@@ -20,15 +31,15 @@ import { LineageTab } from "./lineage-tab";
 import { CatalogMetadataTab, OverviewTab } from "./metadata-tabs";
 
 const TABS = [
-	["overview", "Overview"],
-	["columns", "Columns"],
-	["lineage", "Lineage"],
-	["erd", "ERD"],
-	["quality", "Quality"],
-	["drift", "Drift"],
-	["governance", "Governance"],
-	["usage", "Usage"],
-	["access", "Access"],
+	["overview", "Overview", LayoutGrid],
+	["columns", "Columns", Columns3],
+	["lineage", "Lineage", Workflow],
+	["erd", "ERD", Network],
+	["quality", "Quality", ListChecks],
+	["drift", "Drift", ArrowLeftRight],
+	["governance", "Governance", FileText],
+	["usage", "Usage", ChartNoAxesColumn],
+	["access", "Access", ShieldCheck],
 ] as const;
 type TabId = (typeof TABS)[number][0];
 
@@ -387,64 +398,89 @@ export function TableDetail({
 	return (
 		<section
 			aria-labelledby={`${tabsId}-title`}
-			className="flex min-w-0 flex-col card motion-safe:animate-[fade-in_150ms_ease-out]"
+			className="flex min-w-0 items-start gap-3 max-[900px]:flex-col motion-safe:animate-[fade-in_150ms_ease-out]"
 		>
-			<header className="flex flex-col gap-1.5 border-b border-line px-4 py-3">
-				<div className="flex items-start justify-between gap-3">
-					<h2
-						ref={(node) => {
-							target.current = node;
-						}}
-						id={`${tabsId}-title`}
-						aria-label={entry.id}
-						tabIndex={-1}
-						className="min-w-0 wrap-anywhere text-xl outline-none focus-visible:ring-2 focus-visible:ring-accent"
-					>
-						<RecordName id={entry.id} />
-					</h2>
-					{close}
-				</div>
-				<Description text={entry.description || "No description in the spec."} />
-				<div className="flex flex-wrap gap-1.5 pt-1">
-					<TierTag tier={entry.tier} />
-					<Tag>{entry.kind.replaceAll("_", " ")}</Tag>
-					{entry.federated ? <Tag tone="info">federated</Tag> : null}
-					{entry.declared === false ? <UndeclaredTag /> : null}
-					{entry.has_pii ? <Tag tone="warn">PII</Tag> : null}
-					{entry.example ? <Tag>example</Tag> : null}
-					{entry.openmetadata?.tags.map((tag) => (
-						<Tag key={tag} tone="info">
-							{tag}
-						</Tag>
-					))}
-					{entry.live.rows !== null ? (
-						<Tag>{formatCount(entry.live.rows)} rows</Tag>
-					) : null}
-					{entry.live.bytes !== null ? <Tag>{formatBytes(entry.live.bytes)}</Tag> : null}
-					{entry.engine ? <Tag>{entry.engine}</Tag> : null}
-				</div>
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-					<AskLilNurdin id={entry.id} />
-					{entry.producer ? (
-						<Link href={`/jobs/${encodeURIComponent(entry.producer)}`} className="link">
-							Producer job
-						</Link>
-					) : (
-						<NamesakeJob id={entry.id} />
+			<div className="card flex min-w-0 flex-1 flex-col max-[900px]:w-full">
+				<header className="flex flex-col gap-1.5 border-b border-line px-4 py-3">
+					<div className="flex items-start justify-between gap-3">
+						<h2
+							ref={(node) => {
+								target.current = node;
+							}}
+							id={`${tabsId}-title`}
+							aria-label={entry.id}
+							tabIndex={-1}
+							className="min-w-0 wrap-anywhere text-xl outline-none focus-visible:ring-2 focus-visible:ring-accent"
+						>
+							<RecordName id={entry.id} />
+						</h2>
+						{close}
+					</div>
+					<Description text={entry.description || "No description in the spec."} />
+					<div className="flex flex-wrap gap-1.5 pt-1">
+						<TierTag tier={entry.tier} />
+						<Tag>{entry.kind.replaceAll("_", " ")}</Tag>
+						{entry.federated ? <Tag tone="info">federated</Tag> : null}
+						{entry.declared === false ? <UndeclaredTag /> : null}
+						{entry.has_pii ? <Tag tone="warn">PII</Tag> : null}
+						{entry.example ? <Tag>example</Tag> : null}
+						{entry.openmetadata?.tags.map((tag) => (
+							<Tag key={tag} tone="info">
+								{tag}
+							</Tag>
+						))}
+						{entry.live.rows !== null ? (
+							<Tag>{formatCount(entry.live.rows)} rows</Tag>
+						) : null}
+						{entry.live.bytes !== null ? (
+							<Tag>{formatBytes(entry.live.bytes)}</Tag>
+						) : null}
+						{entry.engine ? <Tag>{entry.engine}</Tag> : null}
+					</div>
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+						<AskLilNurdin id={entry.id} />
+						{entry.producer ? (
+							<Link
+								href={`/jobs/${encodeURIComponent(entry.producer)}`}
+								className="link"
+							>
+								Producer job
+							</Link>
+						) : (
+							<NamesakeJob id={entry.id} />
+						)}
+						{entry.source_path.startsWith("resources/") ? (
+							<Link href={`/tables/${encodeURIComponent(entry.id)}`} className="link">
+								Table definition
+							</Link>
+						) : null}
+					</div>
+				</header>
+				<div
+					className="p-4"
+					role="tabpanel"
+					id={`${tabsId}-panel`}
+					aria-labelledby={`${tabsId}-${tab}`}
+				>
+					{tab === "overview" ? <OverviewTab entry={entry} /> : null}
+					{(["erd", "quality", "usage", "access"] as const).map((key) =>
+						tab === key ? (
+							<CatalogMetadataTab key={key} id={entry.id} tab={key} />
+						) : null,
 					)}
-					{entry.source_path.startsWith("resources/") ? (
-						<Link href={`/tables/${encodeURIComponent(entry.id)}`} className="link">
-							Table definition
-						</Link>
-					) : null}
+					{tab === "columns" ? <ColumnsTab entry={entry} /> : null}
+					{tab === "lineage" ? <LineageTab id={entry.id} onOpen={onOpen} /> : null}
+					{tab === "drift" ? <DriftTab entry={entry} /> : null}
+					{tab === "governance" ? <GovernanceTab entry={entry} /> : null}
 				</div>
-			</header>
+			</div>
 			<div
 				role="tablist"
 				aria-label="Dataset details"
-				className="flex flex-wrap border-b border-line px-1 text-sm"
+				aria-orientation="vertical"
+				className="card flex p-1 text-xs max-[900px]:flex-wrap min-[901px]:sticky min-[901px]:top-0 min-[901px]:w-[84px] min-[901px]:shrink-0 min-[901px]:flex-col"
 			>
-				{TABS.map(([tabId, label]) => (
+				{TABS.map(([tabId, label, Icon]) => (
 					<button
 						key={tabId}
 						type="button"
@@ -456,9 +492,9 @@ export function TableDetail({
 						onKeyDown={(event) => {
 							const index = TABS.findIndex(([key]) => key === tabId);
 							const next =
-								event.key === "ArrowRight"
+								event.key === "ArrowDown" || event.key === "ArrowRight"
 									? (index + 1) % TABS.length
-									: event.key === "ArrowLeft"
+									: event.key === "ArrowUp" || event.key === "ArrowLeft"
 										? (index + TABS.length - 1) % TABS.length
 										: event.key === "Home"
 											? 0
@@ -473,31 +509,21 @@ export function TableDetail({
 								[next]?.focus();
 						}}
 						onClick={() => setTab(tabId)}
-						className={`whitespace-nowrap border-b-2 px-[5px] py-2.5 min-[1400px]:px-2.5 ${
+						className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 ${
 							tab === tabId
-								? "border-hl font-bold text-ink"
-								: "border-transparent text-muted hover:text-ink"
+								? "bg-accent-soft font-semibold text-accent before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-hl"
+								: "text-muted hover:bg-surface2 hover:text-ink"
 						}`}
 					>
-						{label}
-						{tabId === "drift" && entry.drift_count ? ` (${entry.drift_count})` : ""}
+						<Icon size={16} aria-hidden="true" />
+						<span>
+							{label}
+							{tabId === "drift" && entry.drift_count
+								? ` (${entry.drift_count})`
+								: ""}
+						</span>
 					</button>
 				))}
-			</div>
-			<div
-				className="p-4"
-				role="tabpanel"
-				id={`${tabsId}-panel`}
-				aria-labelledby={`${tabsId}-${tab}`}
-			>
-				{tab === "overview" ? <OverviewTab entry={entry} /> : null}
-				{(["erd", "quality", "usage", "access"] as const).map((key) =>
-					tab === key ? <CatalogMetadataTab key={key} id={entry.id} tab={key} /> : null,
-				)}
-				{tab === "columns" ? <ColumnsTab entry={entry} /> : null}
-				{tab === "lineage" ? <LineageTab id={entry.id} onOpen={onOpen} /> : null}
-				{tab === "drift" ? <DriftTab entry={entry} /> : null}
-				{tab === "governance" ? <GovernanceTab entry={entry} /> : null}
 			</div>
 		</section>
 	);

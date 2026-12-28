@@ -28,9 +28,9 @@ const SORT_COLUMNS: SortColumns<JobSummary> = {
 	output: (job) => job.output,
 };
 
-export function JobsHeader() {
+export function JobsHeader({ count }: { count?: string }) {
 	return (
-		<PageTitle title="Jobs">
+		<PageTitle title="Jobs" count={count}>
 			<p>
 				Job definitions from Morax. Open a job to inspect available Airflow execution
 				history.
@@ -87,7 +87,7 @@ export function JobsView() {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<JobsHeader />
+			<JobsHeader count={data && !isError ? `${data.length} jobs` : undefined} />
 
 			<div className="flex flex-wrap items-center gap-3">
 				<SearchBox
