@@ -106,7 +106,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 
 					<section className="card p-5">
 						<h2 className="mb-4">Job information</h2>
-						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+						<dl className="grid grid-cols-1 gap-5 @lg:grid-cols-2 @3xl:grid-cols-3">
 							<DetailField label="Owner" value={job.owner} />
 							<DetailField label="Namespace" value={job.namespace} />
 							<DetailField label="Task type" value={job.task} />
@@ -130,7 +130,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 
 					<JobRuns jobId={job.id} />
 
-					<div className="grid gap-4 lg:grid-cols-3">
+					<div className="grid gap-4 @3xl:grid-cols-3">
 						<section className="card p-5">
 							<h2 className="mb-4">Dependencies</h2>
 							<h3 className="mb-1.5">Runs after</h3>
@@ -155,7 +155,7 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
 						<section className="card p-5">
 							<h2 className="mb-4">Execution window</h2>
 							{Object.keys(job.window).length ? (
-								<dl className="grid gap-3 sm:grid-cols-2">
+								<dl className="grid gap-3 @lg:grid-cols-2">
 									{Object.entries(job.window).map(([key, value]) => (
 										<div key={key}>
 											<dt className="text-xs text-muted">{key}</dt>

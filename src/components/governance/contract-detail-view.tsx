@@ -72,7 +72,7 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 					</PageTitle>
 
 					<Section title="Contract">
-						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+						<dl className="grid grid-cols-1 gap-5 @lg:grid-cols-2 @3xl:grid-cols-3">
 							<Field label="Version" value={data.version} />
 							<Field label="Status" value={data.status} />
 							<Field label="Effective from" value={data.effective_from} />
@@ -99,7 +99,7 @@ export function ContractDetailView({ dataset }: { dataset: string }) {
 					</Section>
 
 					<Section title="Guarantees and consumers">
-						<div className="grid gap-5 sm:grid-cols-2">
+						<div className="grid gap-5 @lg:grid-cols-2">
 							<div>
 								<h3 className="mb-2">Guarantees</h3>
 								<JsonList items={data.guarantees} empty="No guarantees declared." />

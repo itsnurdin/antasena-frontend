@@ -64,7 +64,7 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 					</PageTitle>
 
 					<Section title="Physical definition">
-						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+						<dl className="grid grid-cols-1 gap-5 @lg:grid-cols-2 @3xl:grid-cols-3">
 							<Field label="Engine (declared)" value={data.engine} />
 							<Field label="Order by" value={data.order_by.join(", ")} />
 							<Field label="Partition by" value={data.partition_by} />
@@ -81,7 +81,7 @@ export function DefinitionDetailView({ tableId }: { tableId: string }) {
 					</Section>
 
 					<Section title="Retention and privacy">
-						<dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+						<dl className="grid grid-cols-1 gap-5 @lg:grid-cols-2">
 							<Field label="TTL rule" value={data.ttl_rule} />
 							<Field label="TTL rationale" value={data.ttl_rationale} />
 							<Field label="PII classification" value={data.pii_classification} />
