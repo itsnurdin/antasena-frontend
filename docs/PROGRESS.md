@@ -10,6 +10,15 @@ Home is a question box on a moving background that opens Lil Nurdin with the tex
 streams, pause or backfill). The font stays DM Sans (the mock uses Inter). Checked with fixtures in both themes (axe
 clean on seven pages, 25 mocked browser tests); the backend was not running, so not with real data. No push.
 
+## 2026-12-28: name the Bifrost gateway (branch feat/assistant-bifrost)
+
+The AI chat names "DCI AI gateway (Bifrost)" as provider and as the place a question goes to. No push.
+
+## 2026-12-28: let Lil Nurdin look things up (branch feat/assistant-lookups)
+
+An opt-in in the AI chat panel, the name of the running lookup, lookups as sources, and a warning for table names that
+are in nothing it read. Needs backend branch `feat/assistant-lookups`. Details: `LIL-NURDIN.md`, "Lookups". No push.
+
 ## 2026-12-23: Home for finding data and for checking jobs (branch feat/home-followups)
 
 Operator: people open Antasena for both. Home shows the catalog flow and, beside it, a Jobs panel with the latest

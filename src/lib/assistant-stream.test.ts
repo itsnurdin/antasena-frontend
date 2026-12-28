@@ -94,3 +94,36 @@ it("refuses more than 24,000 streamed characters", async () => {
 		assistantApi.askStream("q", [], new AbortController().signal, undefined, () => {}),
 	).rejects.toBeInstanceOf(AssistantStreamError);
 });
+
+it("sends the lookup opt-in, reports each lookup and accepts the job source kind", async () => {
+	const final = {
+		...reply,
+		sources: [{ n: 1, kind: "job", key: "lookup#1", title: "Job search", link: "/jobs" }],
+		lookups: ["search_jobs"],
+		unverified_names: [],
+	};
+	vi.mocked(apiRequest).mockResolvedValue(
+		sseBody([`event: lookup\ndata: {"tool":"search_jobs"}\n\n`, done(final)]),
+	);
+	const tools: string[] = [];
+	const result = await assistantApi.askStream(
+		"q",
+		[],
+		new AbortController().signal,
+		undefined,
+		() => {},
+		{ onLookup: (tool) => tools.push(tool) },
+	);
+	expect(tools).toEqual(["search_jobs"]);
+	expect(result.sources?.[0].kind).toBe("job");
+	expect(JSON.parse(String(vi.mocked(apiRequest).mock.calls[0][1]?.body)).lookup).toBe(true);
+});
+
+it("does not mention lookups in the request unless the person opted in", async () => {
+	vi.mocked(apiRequest).mockResolvedValue(sseBody([done()]));
+	await assistantApi.askStream("q", [], new AbortController().signal, undefined, () => {});
+	expect(JSON.parse(String(vi.mocked(apiRequest).mock.calls[0][1]?.body))).toEqual({
+		message: "q",
+		history: [],
+	});
+});

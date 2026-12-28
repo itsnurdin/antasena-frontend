@@ -12,6 +12,8 @@ export interface AssistantCapabilities {
 	citations?: boolean;
 	/** The BFF can stream answers (server-sent events). Off unless the operator enables it. */
 	stream?: boolean;
+	/** Lil Nurdin can look things up in this person's catalog and jobs when a question opts in. */
+	lookup?: boolean;
 }
 
 export interface AssistantTurn {
@@ -31,13 +33,17 @@ export interface AssistantReply {
 	dataset_context?: DatasetBrief | null;
 	/** Numbered citations: exactly what was sent with the question. */
 	sources?: AssistantSource[];
-	/** SHA-256 of the exact reference text the model received; also in the audit log. */
+	/** SHA-256 of the exact reference text and lookup results the model received; also audited. */
 	context_sha256?: string | null;
+	/** Lookups that ran for this answer, by tool name. */
+	lookups?: string[];
+	/** Table names in the answer that nothing the model received contains: probably invented. */
+	unverified_names?: string[];
 }
 
 export interface AssistantSource {
 	n: number;
-	kind: "knowledge" | "glossary" | "dataset";
+	kind: "knowledge" | "glossary" | "dataset" | "job";
 	key: string;
 	title: string;
 	link: string | null;
@@ -65,7 +71,7 @@ export interface DatasetBrief {
 	sections: BriefSection[];
 }
 
-const SOURCE_KINDS = new Set(["knowledge", "glossary", "dataset"]);
+const SOURCE_KINDS = new Set(["knowledge", "glossary", "dataset", "job"]);
 const SECTION_STATUS = new Set(["available", "unavailable", "not_declared"]);
 
 /** Only same-origin app paths are rendered as links: never `//host`, a scheme, or backslashes. */
@@ -154,6 +160,14 @@ function validContext(value: unknown): value is DatasetContext {
 	);
 }
 
+function validNames(value: unknown): value is string[] {
+	return (
+		Array.isArray(value) &&
+		value.length <= 20 &&
+		value.every((name) => typeof name === "string" && name.length <= 300)
+	);
+}
+
 function checkedReply(body: AssistantReply | null, datasetId?: string): AssistantReply {
 	if (
 		!body ||
@@ -170,6 +184,8 @@ function checkedReply(body: AssistantReply | null, datasetId?: string): Assistan
 		(body.sources !== undefined && !validSources(body.sources)) ||
 		(body.dataset_context != null && !validBrief(body.dataset_context)) ||
 		(body.dataset_context != null && body.dataset_context.table_id !== datasetId) ||
+		(body.lookups !== undefined && !validNames(body.lookups)) ||
+		(body.unverified_names !== undefined && !validNames(body.unverified_names)) ||
 		(body.context_sha256 != null &&
 			(typeof body.context_sha256 !== "string" ||
 				!/^[0-9a-f]{64}$/.test(body.context_sha256)))
@@ -208,7 +224,8 @@ function parseEvent(block: string): { event: string; data: unknown } | null {
 /**
  * Same request as `ask`, answered as server-sent events. `onDelta` receives provisional text; only
  * the final `done` reply (validated exactly like a normal one) counts. Anything else ends in an
- * AssistantStreamError and the caller must discard what it showed.
+ * AssistantStreamError and the caller must discard what it showed. With `lookup` the question allows
+ * lookups, and `onLookup` gets the name of each one as it starts.
  */
 async function askStream(
 	message: string,
@@ -216,6 +233,7 @@ async function askStream(
 	signal: AbortSignal,
 	datasetId: string | undefined,
 	onDelta: (text: string) => void,
+	lookup?: { onLookup: (tool: string) => void },
 ): Promise<AssistantReply> {
 	const response = await apiRequest("/api/v1/assistant/messages/stream", {
 		method: "POST",
@@ -224,6 +242,7 @@ async function askStream(
 			message,
 			history,
 			...(datasetId ? { dataset_id: datasetId } : {}),
+			...(lookup ? { lookup: true } : {}),
 		}),
 		signal,
 	});
@@ -242,7 +261,7 @@ async function askStream(
 				const parsed = parseEvent(buffer.slice(0, end));
 				buffer = buffer.slice(end + 2);
 				if (!parsed) continue;
-				const data = parsed.data as { text?: unknown; code?: unknown };
+				const data = parsed.data as { text?: unknown; code?: unknown; tool?: unknown };
 				if (parsed.event === "delta") {
 					if (typeof data?.text !== "string")
 						throw new AssistantStreamError("stream_invalid");
@@ -250,6 +269,8 @@ async function askStream(
 					if (characters > MAX_STREAMED_CHARS)
 						throw new AssistantStreamError("stream_invalid");
 					onDelta(data.text);
+				} else if (parsed.event === "lookup") {
+					if (typeof data?.tool === "string") lookup?.onLookup(data.tool);
 				} else if (parsed.event === "done") {
 					return checkedReply(parsed.data as AssistantReply | null, datasetId);
 				} else if (parsed.event === "error") {
@@ -350,6 +371,7 @@ export const assistantApi = {
 		history: AssistantTurn[],
 		signal: AbortSignal,
 		datasetId?: string,
+		lookup?: boolean,
 	): Promise<AssistantReply> => {
 		const response = await apiRequest("/api/v1/assistant/messages", {
 			method: "POST",
@@ -358,6 +380,7 @@ export const assistantApi = {
 				message,
 				history,
 				...(datasetId ? { dataset_id: datasetId } : {}),
+				...(lookup ? { lookup: true } : {}),
 			}),
 			signal,
 		});
@@ -375,6 +398,7 @@ export function conversationContext(turns: AssistantTurn[]): AssistantTurn[] {
 }
 
 const PROVIDER_NAMES: Record<string, string> = {
+	bifrost: "DCI AI gateway (Bifrost)",
 	openai: "OpenAI (hosted)",
 	ollama: "Ollama (self-hosted)",
 	fake: "Canned development replies",
@@ -388,11 +412,26 @@ export function providerLabel(provider: string, model?: string | null): string {
 
 /** Where a question and any shared dataset metadata go, in plain words for the consent text. */
 export function providerDestination(provider: string): string {
+	if (provider === "bifrost") return "DCI's AI gateway (Bifrost)";
 	if (provider === "openai") return "OpenAI, a hosted service outside Antasena";
 	if (provider === "ollama") return "the Ollama model server run by the operator";
 	if (provider === "fake")
 		return "a local canned-reply stub (no model, nothing leaves the server)";
 	return `the configured provider (${provider})`;
+}
+
+const LOOKUP_LABELS: Record<string, string> = {
+	search_catalog: "searching the catalog",
+	describe_table: "reading a table's details",
+	search_jobs: "searching jobs",
+	recent_runs: "checking recent runs",
+	search_glossary: "checking the glossary",
+	search_help: "checking the help text",
+};
+
+/** What a running lookup does, in words. An unknown name is never shown as is. */
+export function lookupLabel(tool: string): string {
+	return LOOKUP_LABELS[tool] ?? "looking something up";
 }
 
 /** Failures that a second, explicit attempt may fix. Never retried automatically. */
