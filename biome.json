@@ -13,7 +13,10 @@
 			"**/*.js",
 			"**/*.jsx",
 			"**/*.json",
-			"!src/test/contract", "!.claude", "!skills-lock.json"
+			"!src/test/contract",
+			"!src/components/cursor/octo",
+			"!.claude",
+			"!skills-lock.json"
 		]
 	},
 	"formatter": {
