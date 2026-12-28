@@ -113,3 +113,18 @@ it("opens the narrow-screen menu on request and closes it on Escape and on a new
 	rerender(<AppShell>content</AppShell>);
 	expect(open.getAttribute("aria-expanded")).toBe("false");
 });
+
+it("opens another area in place, and keeps the area of the current page open", () => {
+	mocks.pathname = "/jobs";
+	render(<AppShell>content</AppShell>);
+	const menu = within(screen.getByLabelText("Main navigation"));
+	expect(menu.getByRole("link", { name: "Runs" })).toBeTruthy();
+	expect(menu.queryByRole("button", { name: "Pages in Batch" })).toBeNull();
+	expect(menu.queryByRole("link", { name: "Glossary" })).toBeNull();
+	const toggle = menu.getByRole("button", { name: "Pages in Catalog" });
+	fireEvent.click(toggle);
+	expect(toggle.getAttribute("aria-expanded")).toBe("true");
+	expect(menu.getByRole("link", { name: "Glossary" })).toBeTruthy();
+	fireEvent.click(toggle);
+	expect(menu.queryByRole("link", { name: "Glossary" })).toBeNull();
+});

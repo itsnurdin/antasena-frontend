@@ -41,7 +41,7 @@ test("expired cookie refreshes once and resumes an empty catalog", async ({ page
 		return route.fulfill({ status: 204 });
 	});
 	await page.goto("/catalog");
-	await expect(page.getByText("Authenticated session")).toBeVisible();
+	await expect(page.getByText("Signed in", { exact: true })).toBeVisible();
 	await expect(page.getByText("No table matches these filters.")).toBeVisible();
 	expect(attempts).toBe(1);
 });

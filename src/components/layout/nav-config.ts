@@ -4,6 +4,7 @@ import {
 	BookOpenCheck,
 	Boxes,
 	Database,
+	Ellipsis,
 	FileText,
 	GitPullRequest,
 	History,
@@ -18,6 +19,7 @@ import {
 	Plus,
 	Settings,
 	Shield,
+	ShieldCheck,
 	Waves,
 } from "lucide-react";
 
@@ -31,16 +33,20 @@ export interface NavItem {
 
 export interface NavGroup {
 	label: string;
+	/** Stands for the whole area in the main menu. */
+	icon: LucideIcon;
 	items: NavItem[];
 }
 
 export const NAV_GROUPS: NavGroup[] = [
 	{
 		label: "Workspace",
+		icon: Home,
 		items: [{ label: "Home", href: "/home", icon: Home, ready: true }],
 	},
 	{
 		label: "Catalog",
+		icon: Database,
 		items: [
 			{ label: "Data catalog", href: "/catalog", icon: Database, ready: true },
 			{ label: "Ontology", href: "/ontology", icon: Network, ready: true },
@@ -50,6 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
 	},
 	{
 		label: "Batch",
+		icon: Boxes,
 		items: [
 			{ label: "Jobs", href: "/jobs", icon: Boxes, ready: true },
 			{ label: "Runs", href: "/runs", icon: PlayCircle, ready: true },
@@ -60,6 +67,7 @@ export const NAV_GROUPS: NavGroup[] = [
 	},
 	{
 		label: "Stream",
+		icon: Waves,
 		items: [
 			{ label: "Streams", href: "/streams", icon: Waves, ready: false },
 			{ label: "Create stream", href: "/streams/new", icon: Plus, ready: false },
@@ -67,6 +75,7 @@ export const NAV_GROUPS: NavGroup[] = [
 	},
 	{
 		label: "Governance",
+		icon: ShieldCheck,
 		items: [
 			{ label: "Data contracts", href: "/contracts", icon: BookOpenCheck, ready: true },
 			{ label: "Data quality", href: "/quality", icon: Activity, ready: true },
@@ -81,6 +90,7 @@ export const NAV_GROUPS: NavGroup[] = [
 	},
 	{
 		label: "Access",
+		icon: KeyRound,
 		items: [
 			{ label: "Request access", href: "/access/request", icon: KeyRound, ready: true },
 			{ label: "Roles & permissions", href: "/access/roles", icon: Shield, ready: true },
@@ -89,6 +99,7 @@ export const NAV_GROUPS: NavGroup[] = [
 	},
 	{
 		label: "More",
+		icon: Ellipsis,
 		items: [
 			{ label: "Guidelines", href: "/guidelines", icon: ListChecks, ready: true },
 			{ label: "Settings", href: "/settings", icon: Settings, ready: true },

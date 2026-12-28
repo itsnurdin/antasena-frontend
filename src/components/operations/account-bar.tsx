@@ -1,12 +1,29 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { operationsApi } from "@/lib/operations-api";
 import { forgetUnsaved, mayLeave } from "@/lib/unsaved";
 
+/** Up to two letters that stand for a person. */
+function initials(name: string): string {
+	const words = name.split(/[\s._@-]+/).filter(Boolean);
+	return words
+		.slice(0, 2)
+		.map((word) => word[0].toUpperCase())
+		.join("");
+}
+
 /** Who is signed in, and Sign out. It reads the session that SessionBoundary keeps fresh. */
-export function AccountBar() {
+export function AccountBar({
+	place = "header",
+	compact = false,
+}: {
+	place?: "header" | "sidebar";
+	/** Initials and icons only, for the folded sidebar. */
+	compact?: boolean;
+}) {
 	const client = useQueryClient();
 	const [message, setMessage] = useState("");
 	const { data } = useQuery({
@@ -14,45 +31,86 @@ export function AccountBar() {
 		queryFn: operationsApi.session,
 		enabled: false,
 	});
-	if (!data) return null;
+	const aside = place === "sidebar";
+	if (!data) return aside ? <span className="flex-1" /> : null;
 	const preview = data.auth_mode === "disabled";
+	const name = data.display_name || data.person_id || "";
+	const signOut = async () => {
+		// Asked first: once the session is gone the draft could not be saved.
+		if (!mayLeave()) return;
+		try {
+			await operationsApi.logout();
+			forgetUnsaved();
+			client.clear();
+			window.location.assign("/catalog");
+		} catch {
+			setMessage("Logout failed. Retry; do not assume the session was revoked.");
+		}
+	};
 	return (
-		<div className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs">
-			<div className="flex min-w-0 flex-col items-end leading-tight">
+		<div
+			className={`flex min-w-0 items-center text-xs ${
+				aside
+					? `flex-1 gap-2 ${compact ? "flex-col" : "flex-wrap"}`
+					: "flex-wrap justify-end gap-x-3 gap-y-1"
+			}`}
+		>
+			{aside ? (
 				<span
-					className="max-w-56 truncate font-semibold"
+					aria-hidden="true"
+					title={compact ? name : undefined}
+					className="grid size-9 shrink-0 place-items-center rounded-full bg-side-act font-semibold text-side-act-fg"
+				>
+					{initials(name)}
+				</span>
+			) : null}
+			<div
+				className={
+					compact
+						? "sr-only"
+						: `flex min-w-0 flex-col leading-tight ${aside ? "flex-1" : "items-end"}`
+				}
+			>
+				<span
+					className="max-w-full truncate font-semibold"
 					title={data.email || data.person_id}
 				>
-					{data.display_name || data.person_id || ""}
+					{name}
 				</span>
-				<span className="text-xs text-muted">
-					{preview ? "Preview · no sign-in" : "Authenticated session"}
+				<span className={`truncate ${aside ? "text-side-mute" : "text-muted"}`}>
+					{preview
+						? aside
+							? "Preview"
+							: "Preview · no sign-in"
+						: aside
+							? "Signed in"
+							: "Authenticated session"}
 				</span>
 			</div>
-			{!preview && (
+			{preview ? null : aside ? (
 				<button
 					type="button"
-					className="btn"
-					onClick={async () => {
-						// Asked first: once the session is gone the draft could not be saved.
-						if (!mayLeave()) return;
-						try {
-							await operationsApi.logout();
-							forgetUnsaved();
-							client.clear();
-							window.location.assign("/catalog");
-						} catch {
-							setMessage(
-								"Logout failed. Retry; do not assume the session was revoked.",
-							);
-						}
-					}}
+					aria-label="Sign out"
+					title="Sign out"
+					onClick={signOut}
+					className="grid size-9 shrink-0 place-items-center rounded-md text-side-mute hover:bg-side-hover hover:text-side-fg"
 				>
+					<LogOut size={16} aria-hidden="true" />
+				</button>
+			) : (
+				<button type="button" className="btn" onClick={signOut}>
 					Sign out
 				</button>
 			)}
 			{message && (
-				<p role="alert" className="w-full text-right text-bad">
+				<p
+					role="alert"
+					className={
+						aside
+							? "w-full rounded-md bg-bad-soft px-2 py-1 text-bad"
+							: "w-full text-right text-bad"
+					}
+				>
 					{message}
 				</p>
 			)}
