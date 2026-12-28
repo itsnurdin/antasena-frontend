@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import { CursorSetting } from "@/components/cursor/cursor-setting";
 import { PageTabs } from "@/components/governance/record-list";
 import { PageHead } from "@/components/portal/page-head";
 import { SampleTag } from "@/components/portal/tag";
@@ -136,6 +137,7 @@ function ProfileSettings() {
 						</div>
 					</div>
 				</section>
+				<CursorSetting />
 			</div>
 			{data ? (
 				<>

@@ -1,0 +1,50 @@
+/* Kept apart from globals.css: only the optional Octo pointer uses this. */
+.octo-cursor {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  pointer-events: none;
+}
+/* Octo stands below and to the right of the point, so he does not cover what is being clicked. */
+.octo-cursor canvas {
+  position: absolute;
+  left: -14px;
+  top: -30px;
+  width: 120px;
+  height: 120px;
+}
+/* The Zs of his sleep are dark ink. */
+.dark .octo-cursor canvas { filter: drop-shadow(0 0 1px rgb(255 255 255 / .8)); }
+/* The exact point. */
+.octo-cursor::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #d94b34;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .55);
+  transition: transform 120ms ease;
+}
+.octo-cursor[data-target]::before { transform: scale(1.5); }
+.octo-cursor[data-native]::before { display: none; }
+
+/* Only what would show an arrow or a hand. Text fields, resize, grab and "not allowed" stay native, and so
+   does a <select>: its open list is drawn above the page, where Octo cannot follow. */
+html.octo-cursor-on,
+html.octo-cursor-on :is(a, button:not(:disabled, [role="separator"]), label, summary, [role="option"], input:is([type="checkbox"], [type="radio"], [type="button"], [type="submit"]):not(:disabled)) {
+  cursor: none !important;
+}
+@media print {
+  .octo-cursor { display: none; }
+}
