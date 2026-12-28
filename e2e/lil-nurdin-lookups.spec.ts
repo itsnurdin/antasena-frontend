@@ -1,15 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-// Needs the loopback launcher with lookups and a real local model (antasena-backend):
+// Needs the loopback launcher with lookups and a real model (antasena-backend), one of:
 //   tools/start_local_chat.ps1 -Provider ollama -Model qwen2.5:3b -Lookups
-//   ANTASENA_LOCAL_CHAT_E2E=ollama-lookups
-test("a real local model answers from a lookup and shows its source", async ({
-	page,
-	baseURL,
-}, info) => {
+//   tools/start_local_chat.ps1 -Provider bifrost -Lookups
+//   ANTASENA_LOCAL_CHAT_E2E=ollama-lookups or bifrost-lookups
+const answeredBy = {
+	"ollama-lookups": /Answered by Ollama/,
+	"bifrost-lookups": /Answered by DCI AI gateway/,
+}[process.env.ANTASENA_LOCAL_CHAT_E2E ?? ""];
+
+test("a real model answers from a lookup and shows its source", async ({ page, baseURL }, info) => {
 	test.skip(
-		process.env.ANTASENA_LOCAL_CHAT_E2E !== "ollama-lookups" ||
-			!baseURL?.startsWith("http://localhost:"),
+		!answeredBy || !baseURL?.startsWith("http://localhost:"),
 		"needs the local launcher with -Lookups",
 	);
 	test.setTimeout(170_000);
@@ -27,7 +29,7 @@ test("a real local model answers from a lookup and shows its source", async ({
 	});
 	await page.screenshot({ path: info.outputPath("looking.png") });
 	const log = page.getByRole("log", { name: "Conversation" });
-	await expect(log.getByText(/Answered by Ollama/)).toBeVisible({ timeout: 90_000 });
+	await expect(log.getByText(answeredBy as RegExp)).toBeVisible({ timeout: 90_000 });
 	await log.getByText(/What was shared/).click();
 	await expect(
 		log.getByRole("link", { name: /Catalog search \(all tables, gold\)/ }),
