@@ -30,8 +30,9 @@ export function Toaster() {
 		};
 	}, []);
 	return (
-		<output className="toast" hidden={!text}>
-			{text}
+		// Always in the page: a live region that appears together with its text is often not read out.
+		<output className="fixed z-[99]">
+			{text ? <span className="toast">{text}</span> : null}
 		</output>
 	);
 }

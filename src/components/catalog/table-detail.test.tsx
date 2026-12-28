@@ -308,6 +308,31 @@ it("takes the PII columns from the definition, and says so when it cannot be rea
 	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
 	await waitFor(() => expect(pii("code")).toBe("Not declared"));
 	cleanup();
+	// Nor is it when the catalog does not know, unless the definition says there is none.
+	renderTable({ ...baseEntry, has_pii: null, columns });
+	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
+	await waitFor(() => expect(pii("code")).toBe("Not declared"));
+	cleanup();
+	vi.mocked(specsApi.definition).mockResolvedValue({
+		pii_columns: [],
+		pii_classification: "none",
+	} as unknown as DefinitionDetail);
+	renderTable({ ...baseEntry, has_pii: null, columns });
+	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
+	await waitFor(() => expect(pii("code")).toBe("-"));
+	cleanup();
+	// The catalog answers false for a table without a PII block, too.
+	vi.mocked(specsApi.definition).mockResolvedValue({
+		pii_columns: [],
+		pii_classification: null,
+	} as unknown as DefinitionDetail);
+	renderTable({ ...baseEntry, has_pii: false, columns });
+	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
+	await waitFor(() => expect(pii("code")).toBe("Not declared"));
+	fireEvent.click(screen.getByRole("tab", { name: /^Governance/ }));
+	expect(await screen.findByText("PII policy")).toBeTruthy();
+	expect(screen.queryByText("No PII columns")).toBeNull();
+	cleanup();
 	vi.mocked(specsApi.definition).mockRejectedValue(new ApiError(503, "down"));
 	renderTable({ ...baseEntry, has_pii: true, columns });
 	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
@@ -335,4 +360,42 @@ it("offers the job with the same name only when no producer is declared, and nev
 	renderTable({ ...baseEntry, producer: "ops.load" });
 	expect(await screen.findByRole("link", { name: "Producer job" })).toBeTruthy();
 	expect(screen.queryByRole("link", { name: "Job with the same name" })).toBeNull();
+});
+
+it("does not call a type declared that only ClickHouse reports", async () => {
+	const column = { name: "code", live_type: "String", comment: "" };
+	renderTable({
+		...baseEntry,
+		columns: [{ ...column, declared_type: "", drift: "extra_live" as const }],
+	});
+	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
+	expect(
+		await screen.findByText(/Types not declared in Morax are read from ClickHouse/),
+	).toBeTruthy();
+	cleanup();
+	renderTable({
+		...baseEntry,
+		columns: [{ ...column, declared_type: "String", drift: "ok" as const }],
+	});
+	fireEvent.click(await screen.findByRole("tab", { name: /^Columns/ }));
+	expect(await screen.findByText(/as declared in Morax/)).toBeTruthy();
+	expect(screen.queryByText(/read from ClickHouse/)).toBeNull();
+});
+
+it("does not call a value undeclared that Durin's own records never carry", async () => {
+	const cell = (label: string) =>
+		screen.getByText(label, { selector: "dt, th" }).nextElementSibling?.textContent;
+	renderTable({ ...baseEntry, source_path: "metadata-service:clickhouse.default.x.y" });
+	expect(await screen.findByText("Update schedule")).toBeTruthy();
+	expect(screen.queryByText("No producer job declared")).toBeNull();
+	fireEvent.click(screen.getByRole("tab", { name: /^Governance/ }));
+	await screen.findByText("Retention (TTL)");
+	for (const label of ["Retention (TTL)", "Engine", "Order by", "Partition by", "Produced by"])
+		expect(cell(label)).toBe("Not in the catalog data");
+	cleanup();
+	renderTable(baseEntry);
+	fireEvent.click(await screen.findByRole("tab", { name: /^Governance/ }));
+	await screen.findByText("Retention (TTL)");
+	expect(cell("Retention (TTL)")).toBe("Not declared");
+	expect(cell("Produced by")).toBe("No producer job declared");
 });

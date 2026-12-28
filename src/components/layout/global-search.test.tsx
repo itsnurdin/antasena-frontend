@@ -74,7 +74,15 @@ beforeEach(() => {
 		contract("_example.incident_contract", true),
 	]);
 	vi.mocked(metadataApi.glossary).mockResolvedValue({
-		terms: [{ id: "t1", name: "Incident", definition: "An event", synonyms: [] }],
+		terms: [
+			{
+				id: "t1",
+				name: "Incident",
+				definition: "An event",
+				domain: "proactive",
+				synonyms: [],
+			},
+		],
 	} as unknown as GlossaryResponse);
 });
 afterEach(() => {
@@ -106,7 +114,8 @@ it("finds datasets, jobs, contracts and terms, and opens the chosen one from the
 	expect(await screen.findByRole("group", { name: "Jobs" })).toBeTruthy();
 	expect(screen.getByText("Job ch-sql · Daily at 07:00 · fixture")).toBeTruthy();
 	expect(await screen.findByRole("group", { name: "Contracts" })).toBeTruthy();
-	expect(await screen.findByRole("group", { name: "Terms" })).toBeTruthy();
+	const terms = await screen.findByRole("group", { name: "Terms" });
+	expect(within(terms).getByText("proactive")).toBeTruthy();
 	expect(screen.queryByText("_example.incident_contract")).toBeNull();
 
 	type("incident_load");
@@ -116,6 +125,17 @@ it("finds datasets, jobs, contracts and terms, and opens the chosen one from the
 	fireEvent.keyDown(box, { key: "Enter" });
 	expect(router.push).toHaveBeenCalledExactlyOnceWith("/jobs/ops.incident_load");
 	await waitFor(() => expect(screen.queryByRole("combobox")).toBeNull());
+});
+
+it("keeps the count of example results apart from the real ones", async () => {
+	view();
+	press("k", { ctrlKey: true });
+	await waitFor(() => expect(catalogApi.inventory).toHaveBeenCalled());
+	type("alarm");
+	expect(await screen.findByRole("button", { name: /^All \d+ · \d+ sample$/ })).toBeTruthy();
+	expect(screen.getByRole("button", { name: /^Streams \d+ sample$/ })).toBeTruthy();
+	type("incident_load");
+	expect(await screen.findByRole("button", { name: /^All \d+$/ })).toBeTruthy();
 });
 
 it("moves through the options and wraps, ending with a catalog search for the same words", async () => {
@@ -135,7 +155,9 @@ it("names the sources it could not search and still finds the rest", async () =>
 	view();
 	press("k", { ctrlKey: true });
 	type("incident");
-	expect(await screen.findByText(/could not search jobs/)).toBeTruthy();
+	// Shown in the list, and read out with the number of matches.
+	expect(await screen.findAllByText(/could not search jobs/)).toHaveLength(2);
+	expect(screen.getByRole("status").textContent).toContain("could not search jobs");
 	expect(screen.queryByText(/private sentinel/)).toBeNull();
 	expect(await screen.findByRole("group", { name: "Tables" })).toBeTruthy();
 });

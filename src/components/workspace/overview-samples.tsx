@@ -148,7 +148,7 @@ const STEPS: [href: string, icon: IconName, text: string][] = [
 	["/catalog", "catalog", "Find an existing table"],
 	["/jobs/new", "build", "Create a job with a form"],
 	["/home", "assistant", "Ask how to draft a job"],
-	["/runs", "runs", "Rerun or backfill"],
+	["/runs", "runs", "Preview a rerun or backfill"],
 ];
 
 export const QUICK_CARD: CardContent = {

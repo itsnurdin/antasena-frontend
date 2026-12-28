@@ -140,3 +140,26 @@ it.each([
 	expect(alert.textContent).toBe(`Lineage unavailable${text}`);
 	expect(screen.queryByRole("button", { name: "Retry lineage" })).toBeNull();
 });
+
+it("keeps the depth in reach while a depth loads and after it failed", async () => {
+	vi.mocked(catalogApi.lineage)
+		.mockResolvedValueOnce(preview)
+		.mockImplementationOnce(() => new Promise((_, fail) => setTimeout(fail, 20)))
+		.mockResolvedValue({ ...preview, status: "unavailable" });
+	show();
+	await screen.findByRole("table", { name: "Lineage relationships", hidden: true });
+	const depth = screen.getByLabelText("Depth");
+	depth.focus();
+	fireEvent.change(depth, { target: { value: "6" } });
+	expect(await screen.findByText("Loading lineage…")).toBeTruthy();
+	expect(document.activeElement).toBe(depth);
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	expect(document.activeElement).toBe(depth);
+	fireEvent.change(depth, { target: { value: "1" } });
+	expect(await screen.findByText("Service lineage unavailable")).toBeTruthy();
+	expect(screen.getByLabelText("Depth")).toBe(depth);
+	// The reason the service gave, and nothing to browse or expand.
+	expect(screen.getByText("Fixture only")).toBeTruthy();
+	expect(screen.queryByRole("button", { name: "Expand graph" })).toBeNull();
+	expect(screen.queryByText("Browse upstream and downstream relationships")).toBeNull();
+});

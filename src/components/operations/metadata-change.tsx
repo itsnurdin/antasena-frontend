@@ -39,7 +39,7 @@ export function MetadataChangePage() {
 				>
 					<section className="panel">
 						<header>
-							<h3>New proposal</h3>
+							<h3 aria-level={2}>New proposal</h3>
 						</header>
 						<div className="pb">
 							{disabled ? (
@@ -58,7 +58,7 @@ export function MetadataChangePage() {
 					</section>
 					<section className="panel">
 						<header>
-							<h3>What happens next</h3>
+							<h3 aria-level={2}>What happens next</h3>
 						</header>
 						<div className="pb">
 							<div className="chk">

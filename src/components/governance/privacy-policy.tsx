@@ -309,9 +309,9 @@ function Declaration({ entry }: { entry: PrivacyEntry }) {
 		["Specification path", entry.source_path || "Not reported"],
 	];
 	return (
-		<dl className="mt-2 grid gap-2">
+		<dl className="mt-2 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1">
 			{facts.map(([label, value]) => (
-				<div key={label}>
+				<div key={label} className="contents">
 					<dt className="muted">{label}</dt>
 					<dd className="wrap-anywhere">
 						<Breakable text={value} />

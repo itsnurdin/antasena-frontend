@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PageHead } from "@/components/portal/page-head";
 import { SampleTag, Tag } from "@/components/portal/tag";
 import { sampleOnly, toast } from "@/components/portal/toast";
@@ -130,6 +130,18 @@ export function AccessRequestPage() {
 	const session = useSessionQuery();
 	const client = useQueryClient();
 	const [system, setSystem] = useState<System>("ClickHouse");
+	// The two forms each have the System field, so the keyboard follows to the one that is shown.
+	const forms = useRef<HTMLDivElement>(null);
+	const swapped = useRef(false);
+	useEffect(() => {
+		if (!swapped.current) return;
+		swapped.current = false;
+		forms.current?.querySelector<HTMLElement>(":scope > :not([hidden]) select")?.focus();
+	});
+	const chooseSystem = (value: System) => {
+		swapped.current = true;
+		setSystem(value);
+	};
 	const enabled = session.data?.workflows_enabled === true;
 	const { list, failed, items, total } = useRecords(enabled);
 	const mine = items?.filter((r) => r.kind === "access");
@@ -138,7 +150,8 @@ export function AccessRequestPage() {
 	return (
 		<>
 			<PageHead title="Request access" aside={<Tag tone="warn">rbac-api not connected</Tag>}>
-				Ask for access to ClickHouse, Airflow, SeaweedFS and Metabase in one place.{" "}
+				One place for access to ClickHouse, Airflow, SeaweedFS and Metabase. Only requests
+				for ClickHouse datasets can be recorded so far.{" "}
 				{session.data && !enabled
 					? `${DISABLED_MESSAGE} ${NEXT_STEP.access}`
 					: "Access is decided in the RBAC repository, not here."}
@@ -155,12 +168,12 @@ export function AccessRequestPage() {
 				>
 					<section className="panel">
 						<header>
-							<h3>New request</h3>
+							<h3 aria-level={2}>New request</h3>
 							{live ? null : (
 								<SampleTag what="An example form. It sends and saves nothing." />
 							)}
 						</header>
-						<div className="pb">
+						<div ref={forms} className="pb">
 							{enabled ? (
 								// Kept while another system is looked at, so what is typed stays.
 								<div hidden={!live}>
@@ -173,14 +186,14 @@ export function AccessRequestPage() {
 											})
 										}
 									>
-										<SystemField value={system} onChange={setSystem} />
+										<SystemField value={system} onChange={chooseSystem} />
 									</DraftEditor>
 								</div>
 							) : null}
 							{live ? null : (
 								<ExampleForm
 									system={system}
-									onSystem={setSystem}
+									onSystem={chooseSystem}
 									footer={`Nothing is sent from this form. ${enabled ? "Only ClickHouse datasets can be recorded today. " : ""}Membership is stored in the rbac database, not in git, and rbac-worker applies it to the target system.`}
 								/>
 							)}
@@ -190,7 +203,7 @@ export function AccessRequestPage() {
 						{enabled ? (
 							<section className="panel" aria-label="Recorded access requests">
 								<header>
-									<h3>Recorded requests</h3>
+									<h3 aria-level={2}>Recorded requests</h3>
 									<Link href="/changes" className="lk -my-1">
 										{older
 											? "See all, older ones included"
@@ -235,7 +248,7 @@ export function AccessRequestPage() {
 						) : null}
 						<section className="panel">
 							<header>
-								<h3>Queue</h3>
+								<h3 aria-level={2}>Queue</h3>
 								<span className="flex items-center gap-2">
 									<SampleTag what="Example requests from other people." />
 									<span className="muted">{SAMPLE_ACCESS_REQUESTS.length}</span>

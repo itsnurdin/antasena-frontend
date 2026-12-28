@@ -38,7 +38,7 @@ export function RoadmapView() {
 			</section>
 			<section className="panel">
 				<header>
-					<h3>Principles that apply to every page</h3>
+					<h3 aria-level={2}>Principles that apply to every page</h3>
 				</header>
 				<div className="pb chk">
 					<Points items={PRINCIPLES} mark="✓" tone="ok" />

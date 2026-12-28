@@ -45,7 +45,11 @@ function useSystemReducedMotion() {
 export function LilNurdinCompanion() {
 	const client = useQueryClient();
 	const session = useSyncExternalStore(
-		(notify) => client.getQueryCache().subscribe(notify),
+		// Only new state: the cache also reports a query that is added while a component renders.
+		(notify) =>
+			client.getQueryCache().subscribe(({ type }) => {
+				if (type === "updated") notify();
+			}),
 		() => client.getQueryState<Session>(["session"]),
 		() => undefined,
 	);

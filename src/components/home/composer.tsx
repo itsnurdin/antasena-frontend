@@ -167,6 +167,17 @@ export function Composer({
 		caret.current = null;
 	}, [draft]);
 
+	// The pop-outs above the box take the room that is left, so their first lines stay in view.
+	useEffect(() => {
+		const form = area.current?.closest("form");
+		if (!form || typeof ResizeObserver === "undefined") return;
+		const watch = new ResizeObserver(() =>
+			form.style.setProperty("--cw", `${form.offsetHeight}px`),
+		);
+		watch.observe(form);
+		return () => watch.disconnect();
+	}, []);
+
 	const { look } = mention;
 	const listOpen = mention.word !== null;
 	const closeList = useCallback(() => look(null), [look]);
@@ -200,6 +211,8 @@ export function Composer({
 			box.current?.focus();
 			return toast("Write your question first");
 		}
+		if (draft.trim().length > 4000)
+			return toast("The question is too long: at most 4,000 characters");
 		if (!ready) return toast("The assistant is not available. Nothing was sent.");
 		if (table && !mention.canShare(table)) return;
 		look(null);
@@ -220,6 +233,7 @@ export function Composer({
 			mention.setAt(next);
 			return document.getElementById(`ct${next}`)?.scrollIntoView?.({ block: "nearest" });
 		}
+		if (event.key === "Tab" && event.shiftKey) return look(null);
 		if (listOpen && count && (event.key === "Enter" || event.key === "Tab")) {
 			event.preventDefault();
 			return pick(mention.options[mention.at]);
@@ -241,11 +255,14 @@ export function Composer({
 			}}
 		>
 			<div ref={area}>
+				{/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: the role is always set, to one of two that take a name. */}
 				<div
 					className="pvw"
 					id="ctm"
-					role="listbox"
+					// Without a match there is only a sentence in it, and a list may not hold that.
+					role={mention.options.length ? "listbox" : "group"}
 					aria-label="Tables, jobs and terms"
+					tabIndex={mention.options.length ? 0 : undefined}
 					hidden={!listOpen}
 				>
 					{mention.options.map((option, index) => (
@@ -323,7 +340,7 @@ export function Composer({
 						<button
 							type="button"
 							className="cbt"
-							aria-label="Name or attach a table, job or term"
+							aria-label="Context: name or attach a table, job or term"
 							onClick={() => {
 								const place = box.current?.selectionStart ?? draft.length;
 								const before = draft.slice(0, place);
@@ -346,7 +363,7 @@ export function Composer({
 								type="button"
 								className="cbt"
 								aria-pressed={lookUp}
-								aria-label="Allow look-ups in this conversation"
+								aria-label={`Look-ups ${lookUp ? "on" : "off"}: allow look-ups in this conversation`}
 								disabled={busy}
 								onClick={() => choose({ lookUp: !lookUp })}
 							>

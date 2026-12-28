@@ -188,17 +188,21 @@ svg.g .lab{fill:var(--muted);font:500 10.5px var(--f-mono);text-transform:upperc
   h1{font-size:28px}
 }
 :root{--f-title:var(--font-inter),"Segoe UI",system-ui,sans-serif;--f-body:var(--f-title);--f-mono:var(--f-title);--f-code:var(--font-jetbrains),ui-monospace,Consolas,monospace;--r:8px;--ctl:color-mix(in srgb,var(--muted) 72%,var(--surface));--shell:color-mix(in srgb,var(--bg) 96%,var(--ink));--dotk:#fff}
-.dark{--shell:#0A100B;--dotk:#0C130E}
+:root.dark{--shell:#0A100B;--dotk:#0C130E}
 [hidden]{display:none!important}
 body{background:var(--shell);font:400 14px/1.5 var(--f-body)}
-body:has(#app){overflow:hidden}
+/* The session banner sits above the app and takes its height from it. */
+body:has(#app){display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+/* The browser's own grey, as in the design: Tailwind sets half of the text colour. Lighter on dark, to stay readable. */
+::placeholder{color:#757575}
+.dark ::placeholder{color:#868686}
 b,strong{font-weight:500}
 h1,h2,h3{font-weight:500;letter-spacing:-.01em;line-height:1.3}
 h1{font-size:20px}h2{font-size:18px}h3{font-size:15px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mono{font-size:inherit}
 .code,textarea.code{font:12.5px/1.65 var(--f-code);border-radius:var(--r)}
-#app{display:grid;grid-template:52px minmax(0,1fr)/auto minmax(0,1fr);height:100vh;height:100dvh;min-height:0;transition:none;padding:0 8px 8px 0;padding-right:max(8px,env(safe-area-inset-right,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+#app{display:grid;grid-template:52px minmax(0,1fr)/auto minmax(0,1fr);flex:1 1 0;min-height:0;transition:none;padding:0 8px 8px 0;padding-right:max(8px,env(safe-area-inset-right,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
 #app .main{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-height:0;overflow:hidden}
 #app .mockbar{padding:5px 20px;border-bottom:1px solid var(--line);flex:none;max-height:58px;overflow:auto}
 .scr{flex:1;min-height:0;overflow:auto}

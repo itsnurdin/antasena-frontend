@@ -186,9 +186,11 @@ it("records only catalog datasets, and keeps the draft while another system is s
 	expect(screen.getByRole("button", { name: "Send request" })).toBeTruthy();
 	expect(screen.getByText(/Nothing is sent from this form/)).toBeTruthy();
 	const systems = screen.getAllByLabelText("System");
+	expect(document.activeElement).toBe(systems[systems.length - 1]);
 	fireEvent.change(systems[systems.length - 1], { target: { value: "ClickHouse" } });
 	expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Read the fixture");
 	expect(screen.queryByRole("button", { name: "Send request" })).toBeNull();
+	expect(document.activeElement).toBe(screen.getByLabelText("System"));
 });
 
 it("says that recorded requests could not be read, which is not the same as none", async () => {

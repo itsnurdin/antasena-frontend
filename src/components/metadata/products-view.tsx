@@ -63,14 +63,24 @@ export function Ownership({ of }: { of: Pick<OntologyDomain, "owner" | "steward"
 	);
 }
 
-function Product({ product, domain }: { product: DataProduct; domain: OntologyDomain }) {
+function Product({
+	product,
+	domain,
+	complete,
+}: {
+	product: DataProduct;
+	domain: OntologyDomain;
+	complete: boolean;
+}) {
 	const own = product.owner !== domain.owner || product.steward !== domain.steward;
 	return (
 		<article
 			id={productAnchor(product.id)}
 			className="grid gap-1.5 rounded-[4px] border border-line px-3 py-2.5 target:border-accent"
 		>
-			<h4 className="font-semibold">{product.name}</h4>
+			<h4 aria-level={3} className="font-semibold">
+				{product.name}
+			</h4>
 			<span className="muted">{product.description ?? "No description declared."}</span>
 			{own ? <Ownership of={product} /> : null}
 			{product.tables.length ? (
@@ -91,20 +101,31 @@ function Product({ product, domain }: { product: DataProduct; domain: OntologyDo
 					))}
 				</div>
 			) : (
-				<span className="muted">External consumers: none declared</span>
+				<span className="muted">
+					External consumers: {complete ? "none declared" : "none in this response"}
+				</span>
 			)}
 		</article>
 	);
 }
 
-function Domain({ domain, products }: { domain: OntologyDomain; products: DataProduct[] }) {
+function Domain({
+	domain,
+	products,
+	complete,
+}: {
+	domain: OntologyDomain;
+	products: DataProduct[];
+	/** Only a complete response can show that something is not declared. */
+	complete: boolean;
+}) {
 	return (
 		<section className="panel" aria-label={`Domain ${domain.id}`}>
 			<header>
 				<span className="tile">
 					<Ico name="products" />
 				</span>
-				<h3>{domain.id}</h3>
+				<h3 aria-level={2}>{domain.id}</h3>
 				<Ownership of={domain} />
 				<Link
 					className="btn sm"
@@ -117,10 +138,19 @@ function Domain({ domain, products }: { domain: OntologyDomain; products: DataPr
 			<div className="pb grid gap-2.5">
 				<p className="muted">{domain.description ?? "No description declared."}</p>
 				{products.map((product) => (
-					<Product key={product.id} product={product} domain={domain} />
+					<Product
+						key={product.id}
+						product={product}
+						domain={domain}
+						complete={complete}
+					/>
 				))}
 				{products.length ? null : (
-					<p className="muted">No data products declared for this domain.</p>
+					<p className="muted">
+						{complete
+							? "No data products declared for this domain."
+							: "No data products in this response, which is incomplete."}
+					</p>
 				)}
 			</div>
 		</section>
@@ -198,20 +228,32 @@ export function ProductsView() {
 			<MetadataNotice data={data} tagged />
 			{data.domains.length ? null : (
 				<Unavailable
-					title="No domains declared"
+					title={
+						data.status === "available"
+							? "No domains declared"
+							: "No domains in this response"
+					}
 					message="Domain ownership and data products will appear when reviewed metadata is available."
 				/>
 			)}
 			{domains.length ? (
-				<div className="grid2">
-					{domains.map((domain) => (
-						<Domain
-							key={domain.id}
-							domain={domain}
-							products={data.products.filter((p) => p.domain === domain.id)}
-						/>
-					))}
-				</div>
+				<>
+					<div className="grid2">
+						{domains.map((domain) => (
+							<Domain
+								key={domain.id}
+								domain={domain}
+								products={data.products.filter((p) => p.domain === domain.id)}
+								complete={data.status === "available"}
+							/>
+						))}
+					</div>
+					<p className="muted">
+						External consumers (Metabase, Alertmanager) are written by hand; internal
+						consumers are derived from jobs and SQL. No freshness, popularity or access
+						is inferred here.
+					</p>
+				</>
 			) : data.domains.length ? (
 				<OtherNamespace
 					what="domain"
@@ -220,10 +262,6 @@ export function ProductsView() {
 					elsewhere={data.domains.map((domain) => domainTables(data, domain.id))}
 				/>
 			) : null}
-			<p className="muted">
-				External consumers (Metabase, Alertmanager) are written by hand; internal consumers
-				are derived from jobs and SQL. No freshness, popularity or access is inferred here.
-			</p>
 		</>
 	);
 }

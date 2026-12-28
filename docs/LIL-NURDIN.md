@@ -175,7 +175,7 @@ Bronze/Silver/Gold tiers and unconfigured features. Native disclosure controls m
 topics keyboard-accessible. This mode performs no assistant request or capability check.
 
 Page guidance follows client navigation. A selected catalog URL offers Columns and Lineage
-links; a valid job URL offers an execution-history anchor. Dataset/job identifiers are
+links; a valid job URL offers its Run history tab. Dataset/job identifiers are
 bounded, validated and encoded into internal links. No dataset-to-job mapping is guessed.
 Semantic pages and general workspace pages explain their available navigation and evidence.
 
@@ -194,7 +194,7 @@ Desktop/mobile browser checks also verify local-help navigation makes no assista
 The full frontend gate passed 224 tests with one existing opt-in skip, plus lint, types,
 coverage and production compilation. All 20 browser checks passed against the rebuilt
 local stack. No live AI provider was called. Catalog tab deep links now also update an
-already-open dataset detail, and job details provide an execution-history anchor.
+already-open dataset detail, and job details provide a Run history tab.
 
 ## Additional sprites and hosted-chat test
 

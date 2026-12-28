@@ -380,7 +380,11 @@ export function useActivityCard(exampleRows: boolean): CardContent {
 		<Empty
 			icon="audit"
 			title="No activity yet"
-			text="Changes in this namespace are recorded here."
+			text={
+				recorded
+					? "Changes in this namespace are recorded here."
+					: "Changes are not recorded while workflow records are off."
+			}
 		/>
 	);
 	if (!recorded) {

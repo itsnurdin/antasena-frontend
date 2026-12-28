@@ -82,11 +82,12 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 			</AuthCard>
 		);
 	return (
-		<>
+		// The app takes the height a banner leaves; always here, so a banner remounts nothing.
+		<div className="flex h-dvh flex-col">
 			{session.isError && unauthorized && (
 				<div
 					role="alert"
-					className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm"
+					className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm"
 				>
 					<span>
 						Your session has expired. What is on screen is kept; sign in again, then
@@ -103,13 +104,13 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 				</div>
 			)}
 			{session.isError && forbidden && (
-				<p role="alert" className="border-b border-line px-5 py-2 text-sm">
+				<p role="alert" className="shrink-0 border-b border-line px-5 py-2 text-sm">
 					Your account does not have access. What is on screen is kept; saving remains
 					subject to server authorization. Contact the platform administrator.
 				</p>
 			)}
 			{session.isError && !unauthorized && !forbidden && (
-				<output className="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm">
+				<output className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line bg-surface px-5 py-2 text-sm">
 					<span>
 						Identity service temporarily unreachable. Showing the last known session;
 						saving may fail until it returns.
@@ -120,6 +121,6 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
 				</output>
 			)}
 			{children}
-		</>
+		</div>
 	);
 }

@@ -74,7 +74,7 @@ export function EntitiesPanel({
 	return (
 		<nav className="panel" aria-label="Entities">
 			<header>
-				<h3>Entities</h3>
+				<h3 aria-level={2}>Entities</h3>
 			</header>
 			<Table
 				label="Declared entities"
@@ -147,7 +147,7 @@ export function RepresentationsPanel({
 	return (
 		<section className="panel" aria-label="Other representing tables">
 			<header>
-				<h3>Other representing tables</h3>
+				<h3 aria-level={2}>Other representing tables</h3>
 			</header>
 			<Table label="Other representing tables" head={["Table", "Entity", "Type", "Grain"]}>
 				{rows.map(({ entity, table }) => (
@@ -183,7 +183,7 @@ export function RelationsPanel({
 	return (
 		<section className="panel" aria-label="Relations">
 			<header>
-				<h3>Relations</h3>
+				<h3 aria-level={2}>Relations</h3>
 			</header>
 			<Table
 				label="Declared ontology relationships"

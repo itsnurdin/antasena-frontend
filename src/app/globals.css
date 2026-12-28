@@ -81,7 +81,7 @@ body {
 @layer components {
   .link { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: 3px; }
   .link:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-  /* The record a row or a card is about (RecordName). It leads its row, so it needs no underline at rest. */
+  /* The record a row or a card is about. It leads its row, so it needs no underline at rest. */
   .record { color: var(--ink); text-align: left; text-underline-offset: 3px; }
   .record:hover { color: var(--accent); text-decoration: underline; }
 
@@ -92,9 +92,28 @@ body {
   .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .control { min-height: 32px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 4px 11px; color: var(--ink); font-size: 14px; }
   /* The strip that names the open record, at the top of its panel. */
-  .record-strip { display: flex; align-items: center; gap: 10px; margin: 8px 8px 0; border-radius: var(--radius-md); background: var(--bg); padding: 9px 14px; color: var(--accent); }
-  .record-strip :is(h1, h2) { min-width: 0; flex: 1; font-size: 15px; }
-  .record-strip :is(h1, h2) * { color: inherit !important; font-weight: 600 !important; }
+}
+
+/* Text for screen readers is placed absolutely: without this it makes the window itself scroll. */
+.scr { position: relative; }
+@layer portal {
+  /* The design's #757575 is 3.7:1 on the dark fields; this is the nearest grey above 4.5:1. */
+  .dark ::placeholder { color: #8b8b8b; }
+  /* 24px from one job name to the next, so each is large enough to hit. */
+  .heat { row-gap: 8px; }
+  @media (max-width: 900px) {
+    /* Visible from the first moment, so the opening menu can take the focus. */
+    .app.open .sn { transition: transform .2s; }
+    /* A narrow window, or one at 200% zoom, wraps what a wide one shows in one line. */
+    .sl .tx small { white-space: normal; }
+  }
+}
+/* The pop-outs above the message box stay below the top bar, also in a low window (200% zoom). */
+.cw .pvw { max-height: min(340px, 46vh, max(96px, calc(100dvh - var(--cw, 150px) - 100px))); }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+  /* A colour that marks where a jump went, not a movement. */
+  .jumped { animation-duration: 1.2s !important; }
 }
 
 .data-scroll { max-height: calc(100dvh - 8rem); overflow: auto; }

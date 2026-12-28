@@ -300,7 +300,7 @@ export function ReviewsPage() {
 				list={
 					<section className="panel lb">
 						<header>
-							<h3>Change requests</h3>
+							<h3 aria-level={2}>Change requests</h3>
 							<Link href="/metadata/change" className="lk -my-1">
 								Propose metadata change
 							</Link>

@@ -251,8 +251,10 @@ it("previews the wizard while records are off, says so, and calls no workflow ro
 	expect(await screen.findByText(/Workflow records are disabled by the operator/)).toBeTruthy();
 	fireEvent.click(screen.getByRole("button", { name: /^python/ }));
 	fireEvent.click(button("Next"));
+	expect(screen.getByText("Sample")).toBeTruthy();
 	type("Job name", "review_job");
 	fireEvent.click(button("Generate spec"));
+	expect(screen.getByText("Sample")).toBeTruthy();
 	expect(screen.getByLabelText("Editor file job.yaml")).toBeTruthy();
 	expect(screen.queryByRole("button", { name: "Save record" })).toBeNull();
 	expect(operationsApi.schemas).not.toHaveBeenCalled();
@@ -281,4 +283,19 @@ it("asks before the page is closed only while something is unsaved", async () =>
 	fireEvent.click(button("Save record"));
 	await screen.findByText(/Record saved/);
 	expect(leaving()).toBe(false);
+});
+
+it("gives the keyboard back to the button of a request that failed", async () => {
+	vi.mocked(operationsApi.validateJob).mockRejectedValue(new ApiError(503, "Morax is down"));
+	view(<JobRequestPage />);
+	await toInput();
+	type("Owner", "someone");
+	toRecord();
+	const validate = button("Validate and preview YAML");
+	validate.focus();
+	fireEvent.click(validate);
+	// A browser drops the focus of a button that is switched off; happy-dom does not.
+	validate.blur();
+	await screen.findByText("Morax is down");
+	await waitFor(() => expect(document.activeElement).toBe(validate));
 });

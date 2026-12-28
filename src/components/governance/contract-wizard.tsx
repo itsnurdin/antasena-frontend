@@ -21,6 +21,7 @@ import {
 	schemaOf,
 	snake,
 } from "@/lib/sample/governance-contract";
+import { useStepFocus } from "@/lib/step-focus";
 import { CheckLines, Dot } from "./check-list";
 
 /** The stage where the simulated release waits for a person. */
@@ -52,6 +53,7 @@ export function ContractWizard() {
 function Wizard({ start }: { start: DraftContract }) {
 	const [draft, setDraft] = useState(start);
 	const [step, setStep] = useState(1);
+	const bar = useStepFocus<HTMLElement>(step);
 	/** The release stage that runs, or null before the merge request is "opened". */
 	const [stage, setStage] = useState<number | null>(null);
 	const change = (part: Partial<DraftContract>) => setDraft((old) => ({ ...old, ...part }));
@@ -78,7 +80,7 @@ function Wizard({ start }: { start: DraftContract }) {
 	return (
 		<>
 			<WizardHeader version={draft.mode === "version"} />
-			<nav className="steps" aria-label="Steps">
+			<nav ref={bar} className="steps" aria-label="Steps">
 				{STEPS.map((name, index) => {
 					const at = index + 1;
 					return (
@@ -153,7 +155,9 @@ function DomainStep({
 	return (
 		<section className="panel">
 			<header>
-				<h3>{version ? `New version of ${draft.domain}` : "Domain and owner"}</h3>
+				<h3 aria-level={2}>
+					{version ? `New version of ${draft.domain}` : "Domain and owner"}
+				</h3>
 				{version ? <Tag tone="info">existing contract</Tag> : null}
 			</header>
 			<div className="pb">
@@ -250,7 +254,7 @@ function FieldsStep({ draft, change, back, next }: StepProps & { change: Change 
 	return (
 		<section className="panel">
 			<header>
-				<h3>Fields of {draft.message}</h3>
+				<h3 aria-level={2}>Fields of {draft.message}</h3>
 				<button type="button" className="btn sm" onClick={add}>
 					+ Field
 				</button>
@@ -263,7 +267,9 @@ function FieldsStep({ draft, change, back, next }: StepProps & { change: Change 
 							<th scope="col">Name</th>
 							<th scope="col">Type</th>
 							<th scope="col">PII</th>
-							<th scope="col" aria-label="Actions" />
+							<th scope="col">
+								<span className="vh">Actions</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -361,7 +367,7 @@ function PreviewStep({ draft, back, next }: StepProps) {
 		<div className="split" style={{ gridTemplateColumns: "minmax(0,6fr) minmax(0,6fr)" }}>
 			<section className="panel">
 				<header>
-					<h3>{protoPath(draft.domain)}</h3>
+					<h3 aria-level={2}>{protoPath(draft.domain)}</h3>
 					<Tag tone={version ? "info" : "ok"}>{version ? "modified" : "new file"}</Tag>
 				</header>
 				<div className="pb">
@@ -372,7 +378,7 @@ function PreviewStep({ draft, back, next }: StepProps) {
 			</section>
 			<section className="panel">
 				<header>
-					<h3>Checks</h3>
+					<h3 aria-level={2}>Checks</h3>
 					{problems ? (
 						<Tag tone="bad">{problems} problems</Tag>
 					) : (
@@ -399,7 +405,7 @@ function ChangesStep({ draft, back, next }: StepProps) {
 	return (
 		<section className="panel">
 			<header>
-				<h3>What the MR changes in the euis repo</h3>
+				<h3 aria-level={2}>What the MR changes in the euis repo</h3>
 			</header>
 			<div className="pb grid gap-3">
 				<div className="list rounded-[3px] border border-line">
@@ -440,16 +446,16 @@ function ReleaseStep({
 	return (
 		<section className="panel">
 			<header>
-				<h3>Release path</h3>
+				<h3 aria-level={2}>Release path</h3>
 				{stage === null ? null : <Tag tone="ok">MR opened (simulated)</Tag>}
 			</header>
 			<div className="pb">
 				<div className="grid2 gap-3.5">
 					<div>
 						<p>
-							Opening the MR is the only step Antasena performs. CI and review follow
-							automatically. Tagging and publishing to the registry are operator steps
-							and are not done by Antasena.
+							In the planned flow, opening the MR is the only step Antasena performs.
+							CI and review follow automatically. Tagging and publishing to the
+							registry are operator steps and are not done by Antasena.
 						</p>
 						<div className="mt-3 flex gap-2">
 							{back}
@@ -459,7 +465,7 @@ function ReleaseStep({
 								disabled={stage !== null}
 								onClick={open}
 							>
-								{stage === null ? "Open MR" : "MR opened"}
+								{stage === null ? "Open MR" : "MR opened (simulated)"}
 							</button>
 						</div>
 						{stage !== null && stage >= WAITS_AT ? (

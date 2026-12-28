@@ -238,6 +238,18 @@ function Contract({ data }: { data: ContractDetail }) {
 				<div id="contract-rules">
 					<h3>Quality rules</h3>
 					<DeclaredRules checks={data.checks} />
+					<KeyValues
+						rows={[
+							[
+								"Contract read by",
+								data.enforced_by.length
+									? data.enforced_by.map((job) => (
+											<JobLink key={job} id={job} className="block" />
+										))
+									: "No hook of a job that you can see",
+							],
+						]}
+					/>
 					<p role="note" className="muted mt-2 text-[13px]">
 						{data.results_note}
 					</p>

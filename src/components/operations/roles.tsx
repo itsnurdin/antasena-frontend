@@ -71,7 +71,7 @@ export function PolicyPage() {
 			) : (
 				<section className="panel">
 					<header>
-						<h3>Your permissions</h3>
+						<h3 aria-level={2}>Your permissions</h3>
 					</header>
 					<div className="pb">
 						{session.isError ? (

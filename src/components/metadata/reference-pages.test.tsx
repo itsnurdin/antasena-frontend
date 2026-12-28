@@ -73,6 +73,7 @@ it("shows domain ownership and product assets without manufactured metrics", asy
 	expect(await screen.findByText("Incident analytics")).toBeTruthy();
 	expect(screen.getByRole("link", { name: "proactive_gold.detail_incident" })).toBeTruthy();
 	expect(screen.getByText("External consumers: none declared")).toBeTruthy();
+	expect(screen.getByText(/^External consumers \(Metabase, Alertmanager\)/)).toBeTruthy();
 });
 it("handles unconfigured reference metadata", async () => {
 	vi.mocked(metadataApi.ontology).mockResolvedValue({
@@ -85,7 +86,10 @@ it("handles unconfigured reference metadata", async () => {
 		products: [],
 	});
 	view(<ProductsView />);
-	expect(await screen.findByText("No domains declared")).toBeTruthy();
+	expect(await screen.findByText("No domains in this response")).toBeTruthy();
+	expect(screen.queryByText("No domains declared")).toBeNull();
+	// The note is about the cards, so it goes with them.
+	expect(screen.queryByText(/^External consumers \(Metabase, Alertmanager\)/)).toBeNull();
 });
 it("handles a glossary API failure", async () => {
 	vi.mocked(metadataApi.glossary).mockRejectedValue(new Error("offline"));
@@ -240,4 +244,27 @@ it("does not call a namespace empty when the response is incomplete", async () =
 	view(<ProductsView />, ["operations", "business"]);
 	expect(await screen.findByText(/is in this response, which is incomplete/)).toBeTruthy();
 	expect(screen.queryByText(/is declared for the operations namespace/)).toBeNull();
+});
+
+it("does not say that nothing is declared when declarations could not be resolved", async () => {
+	const empty = { domains: [], entities: [], relationships: [], products: [] };
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		...empty,
+		status: "invalid",
+		message: "Some declarations are unresolved.",
+	});
+	view(<ProductsView />);
+	expect(await screen.findByText("No domains in this response")).toBeTruthy();
+	expect(screen.queryByText("No domains declared")).toBeNull();
+	cleanup();
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		products: [],
+		status: "partial",
+		message: "Some metadata is incomplete.",
+	});
+	view(<ProductsView />);
+	expect((await screen.findAllByText(/No data products in this response/)).length).toBeTruthy();
+	expect(screen.queryByText(/No data products declared/)).toBeNull();
 });

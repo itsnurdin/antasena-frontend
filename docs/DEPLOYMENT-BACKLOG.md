@@ -80,6 +80,7 @@ Decisions implemented with this merge: IP-4 (auth under `/api/auth/*`, names of 
 - **Why.** `src/app/layout.tsx:2-13` imports Figtree, DM Sans and JetBrains Mono from `next/font/google`. `next build` downloads them from Google at build time, so a build runner without internet fails (the in-cluster GitLab runner's egress is owned by PARENT and is not assumed). Runtime is unaffected because Next self-hosts the downloaded files, but the build is not reproducible offline.
 - **Change.** Commit the woff2 files (all three families are SIL OFL) under `src/fonts/` and use `next/font/local` with the same CSS variables (`--font-figtree`, `--font-dm-sans`, `--font-jetbrains`) so no stylesheet changes. Add a `src/fonts/LICENSE.md`.
 - **Acceptance test.** `docker build --network none --build-arg NEXT_PUBLIC_API_URL= .` after dependencies are installed in a prior stage (or on a runner with Google blocked) → exit 0; `grep -R "fonts.gstatic.com\|fonts.googleapis.com" .next | wc -l` → `0`; the catalog page renders with the same fonts (visual check or a Playwright screenshot diff).
+- **Status.** Fonts are committed under `src/fonts/` (now Inter and JetBrains Mono, see `SOURCES.json`).
 - **Blocks.** P-02 (R-FE-8).
 
 ## BL-FE-5 `readOnlyRootFilesystem` compatibility

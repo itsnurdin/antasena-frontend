@@ -120,6 +120,8 @@ it("shows an expired-session banner on a real 401 refetch but keeps the draft on
 	expect(link.getAttribute("href")).toMatch(/^\/api\/auth\/google\/login\?next=%2F/);
 	expect(link.getAttribute("target")).toBe("_blank");
 	expect(link.getAttribute("rel")).toContain("noopener");
+	// The app is as high as the window; beside a banner it takes the height that is left.
+	expect(alert.parentElement?.className).toContain("h-dvh flex-col");
 	expect((screen.getByLabelText("Draft text") as HTMLInputElement).value).toBe("keep me");
 });
 it("clears the banner when the next refetch succeeds again", async () => {

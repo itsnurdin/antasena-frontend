@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type ReactNode, useEffect, useState } from "react";
 import { AnswerFeedback } from "@/components/companion/answer-feedback";
 import { AnswerText, SharedContext } from "@/components/companion/context-panel";
@@ -169,9 +170,9 @@ function ReadFrom({ context }: { context: NonNullable<AssistantReply["context"]>
 	return (
 		<p className="muted text-xs [overflow-wrap:anywhere]">
 			ClickHouse metadata:{" "}
-			<a className="link" href={`/catalog?table=${encodeURIComponent(context.table_id)}`}>
+			<Link className="link" href={`/catalog?table=${encodeURIComponent(context.table_id)}`}>
 				{context.table_id}
-			</a>
+			</Link>
 			{" · "}
 			{context.rows === null
 				? "Row count unavailable"
@@ -224,7 +225,7 @@ function Reply({ turn, reply, again }: { turn: Turn; reply: AssistantReply; agai
 	);
 }
 
-function Failed({ turn, again }: { turn: Turn; again?: () => void }) {
+function Failed({ turn, again, edit }: { turn: Turn; again?: () => void; edit: () => void }) {
 	return (
 		<Answer at={turn.at}>
 			<div role="alert" className="tx">
@@ -237,7 +238,7 @@ function Failed({ turn, again }: { turn: Turn; again?: () => void }) {
 							Try again
 						</button>
 					) : null}
-					<button type="button" className="btn sm" onClick={editLast}>
+					<button type="button" className="btn sm" onClick={edit}>
 						Edit question
 					</button>
 				</div>
@@ -246,17 +247,32 @@ function Failed({ turn, again }: { turn: Turn; again?: () => void }) {
 	);
 }
 
-/** One question with its answer. `stream` is null while nothing can be asked. */
+/**
+ * One question with its answer. `stream` is null while nothing can be asked. `toBox` moves the
+ * keyboard to the message box, because the pressed button goes away with the answer.
+ */
 export function TurnView({
 	turn,
 	last,
 	stream,
+	toBox,
 }: {
 	turn: Turn;
 	last: boolean;
 	stream: boolean | null;
+	toBox: () => void;
 }) {
-	const again = last && stream !== null ? () => askAgain({ stream }) : undefined;
+	const again =
+		last && stream !== null
+			? () => {
+					askAgain({ stream });
+					toBox();
+				}
+			: undefined;
+	const edit = () => {
+		editLast();
+		toBox();
+	};
 	return (
 		<>
 			<Question at={turn.at} table={turn.table} arriving={turn.state === "busy"}>
@@ -267,7 +283,7 @@ export function TurnView({
 			) : turn.reply ? (
 				<Reply turn={turn} reply={turn.reply} again={again} />
 			) : (
-				<Failed turn={turn} again={again} />
+				<Failed turn={turn} again={again} edit={edit} />
 			)}
 		</>
 	);

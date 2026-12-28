@@ -45,14 +45,21 @@ export function ContextWindow({
 				<i className="ring" style={{ "--v": `${used}%` } as React.CSSProperties} />
 				{Math.round(used)}% used
 			</summary>
-			<div className="pvw">
+			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form. */}
+			<div
+				className="pvw"
+				role="group"
+				aria-label="What is sent"
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: in a low window it is scrolled with the arrow keys.
+				tabIndex={0}
+			>
 				<div>
-					<h3>Context window</h3>
+					<h3 aria-level={2}>Context window</h3>
 					{characters.toLocaleString("en-US")} of {LIMIT.toLocaleString("en-US")}{" "}
 					characters
 				</div>
 				<div>
-					<h3>Sent to the model</h3>
+					<h3 aria-level={2}>Sent to the model</h3>
 					<div className="chk">
 						{sent.map((text) => (
 							<div key={text}>
@@ -65,7 +72,7 @@ export function ContextWindow({
 					</div>
 				</div>
 				<div>
-					<h3>Look-ups it may use</h3>
+					<h3 aria-level={2}>Look-ups it may use</h3>
 					{capabilities?.lookup ? (
 						<div className="chips">
 							{LOOKUPS.map((tool) => (

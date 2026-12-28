@@ -11,7 +11,7 @@ export function PermissionsPanel({ session }: { session: Session }) {
 	return (
 		<section className="panel">
 			<header>
-				<h3>Your permissions</h3>
+				<h3 aria-level={2}>Your permissions</h3>
 				<span className="muted">{permissions.length}</span>
 			</header>
 			{permissions.length ? (

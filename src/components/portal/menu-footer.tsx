@@ -71,7 +71,18 @@ export function MenuFooter({ narrow }: { narrow: boolean }) {
 			close();
 		};
 		const key = (event: KeyboardEvent) => {
-			if (event.key === "Escape") close(true);
+			if (event.key === "Escape") {
+				// Only the pop-out closes, not the drawer it was opened from.
+				event.stopPropagation();
+				return close(true);
+			}
+			if (event.key !== "Tab" || !box) return;
+			// The pop-out is at the end of the page: leaving it goes on from the button that opened it.
+			const stops = [...box.querySelectorAll<HTMLElement>("button")];
+			const edge = event.shiftKey ? stops[0] : stops.at(-1);
+			if (edge && document.activeElement !== edge) return;
+			close(true);
+			if (event.shiftKey) event.preventDefault();
 		};
 		document.addEventListener("pointerdown", outside);
 		document.addEventListener("focusin", outside);
@@ -107,18 +118,20 @@ export function MenuFooter({ narrow }: { narrow: boolean }) {
 	const popup = (id: PopId, className: string, label: string, body: ReactNode) =>
 		open === id
 			? createPortal(
-					// biome-ignore lint/a11y/useSemanticElements: a pop-out with links and buttons, not form fields.
-					<div
-						ref={pop}
-						id={id}
-						className={className}
-						role="group"
-						aria-label={label}
-						tabIndex={-1}
-						style={place}
-					>
-						{body}
-					</div>,
+					<aside className="contents" aria-label={`Menu, ${label}`}>
+						{/* biome-ignore lint/a11y/useSemanticElements: a pop-out with links and buttons, not form fields. */}
+						<div
+							ref={pop}
+							id={id}
+							className={className}
+							role="group"
+							aria-label={label}
+							tabIndex={-1}
+							style={place}
+						>
+							{body}
+						</div>
+					</aside>,
 					document.getElementById("app") ?? document.body,
 				)
 			: null;
@@ -130,15 +143,17 @@ export function MenuFooter({ narrow }: { narrow: boolean }) {
 					type="button"
 					className="pf"
 					data-tip={`Account ${name}`}
-					aria-label={`Account ${name}`}
 					aria-expanded={open === "umenu"}
 					aria-controls="umenu"
 					onClick={toggle("umenu")}
 				>
-					<span className="avt">{initials(name)}</span>
-					<span className="who t">
+					<span className="vh">{`Account ${name}, ${role}`}</span>
+					<span className="avt" aria-hidden="true">
+						{initials(name)}
+					</span>
+					<span className="who t" aria-hidden="true">
 						<b>{name}</b>
-						<small>{role}</small>
+						<small>{preview ? "No sign-in" : role}</small>
 					</span>
 					<svg viewBox="0 0 24 24" aria-hidden="true">
 						<path d="M8 9l4-4 4 4M8 15l4 4 4-4" />
@@ -148,28 +163,32 @@ export function MenuFooter({ narrow }: { narrow: boolean }) {
 					type="button"
 					className="ib"
 					id="bell"
-					data-tip="Notifications"
+					data-tip="Notifications (sample)"
 					aria-label={`Notifications, ${SAMPLE_NOTICES.length} sample entries`}
 					aria-expanded={open === "bellp"}
 					aria-controls="bellp"
 					onClick={toggle("bellp")}
 				>
 					<Ico name="bellic" />
-					<span className="cnt">{SAMPLE_NOTICES.length}</span>
+					<span className="cnt" aria-hidden="true">
+						{SAMPLE_NOTICES.length}
+					</span>
 				</button>
 				{current ? (
 					<button
 						type="button"
 						className="nsb"
 						data-tip="Switch namespace"
-						aria-label={`Namespace ${current}, switch`}
 						aria-expanded={open === "nsm"}
 						aria-controls="nsm"
 						onClick={toggle("nsm")}
 					>
 						<Ico name="cube" />
-						<span className="t">{current}</span>
-						<span className="s">
+						<span className="vh">{`Namespace ${current}, switch`}</span>
+						<span className="t" aria-hidden="true">
+							{current}
+						</span>
+						<span className="s" aria-hidden="true">
 							{SHORT[current] ?? current.slice(0, 3).toUpperCase()}
 						</span>
 						<Ico name="chev" className="chv" />
@@ -204,12 +223,16 @@ export function MenuFooter({ narrow }: { narrow: boolean }) {
 					<button
 						type="button"
 						className="ni"
-						aria-label={`Switch theme, now ${dark ? "dark" : "light"}`}
 						onClick={() => setTheme(dark ? "light" : "dark")}
 					>
 						<Ico name="sun" />
-						<span className="t">Appearance</span>
-						<span className="v">{dark ? "Dark" : "Light"}</span>
+						<span className="vh">{`Switch theme: Appearance, now ${dark ? "dark" : "light"}`}</span>
+						<span className="t" aria-hidden="true">
+							Appearance
+						</span>
+						<span className="v" aria-hidden="true">
+							{dark ? "Dark" : "Light"}
+						</span>
 					</button>
 					{preview ? null : (
 						<>
@@ -257,7 +280,7 @@ export function MenuFooter({ narrow }: { narrow: boolean }) {
 				<>
 					<p>
 						{all.length > 1
-							? "The namespace applies to every page"
+							? "Some pages still list every namespace you can read"
 							: "Your session has one namespace"}
 					</p>
 					{all.map((item) => (

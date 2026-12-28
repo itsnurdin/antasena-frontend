@@ -49,13 +49,19 @@ function EntityBox({
 					type="button"
 					onClick={() => onSelect(entity.id)}
 					aria-pressed={selected}
-					aria-label={`Select entity ${entity.name}`}
 					className="flex h-full w-full flex-col justify-center rounded-[5px] px-2.5 pb-[3px] text-left hover:underline"
 				>
-					<span className="block w-full truncate text-[13px] leading-[18px] font-medium">
+					<span className="sr-only">Select entity {entity.name}</span>
+					<span
+						aria-hidden="true"
+						className="block w-full truncate text-[13px] leading-[18px] font-medium"
+					>
 						{entity.name}
 					</span>
-					<span className="block w-full truncate text-[12px] leading-[18px] font-medium text-muted">
+					<span
+						aria-hidden="true"
+						className="block w-full truncate text-[12px] leading-[18px] font-medium text-muted"
+					>
 						{about}
 					</span>
 				</button>
@@ -67,12 +73,15 @@ function EntityBox({
 /** The entities of one domain, and the entities of other domains they are declared to point at. */
 export function EntityGraph({
 	domain,
+	complete = true,
 	entities,
 	relationships,
 	selected,
 	onSelect,
 }: {
 	domain: string;
+	/** Only a complete response can show that something is not declared. */
+	complete?: boolean;
 	/** Of every domain: a relationship can point outside its own. */
 	entities: OntologyEntity[];
 	relationships: OntologyRelationship[];
@@ -100,7 +109,14 @@ export function EntityGraph({
 		node.scrollLeft = x + box.width / 2 - node.clientWidth / 2;
 		node.scrollTop = y + box.height / 2 - node.clientHeight / 2;
 	}, [x, y, box]);
-	if (!boxes.length) return <p className="muted">No entity mappings have been declared.</p>;
+	if (!boxes.length)
+		return (
+			<p className="muted">
+				{complete
+					? "No entity mappings have been declared."
+					: "No entity mappings in this response, which is incomplete."}
+			</p>
+		);
 	const column = (id: string) => boxes.find((item) => item.entity.id === id)?.column ?? 0;
 	return (
 		<Flow links={lines} steps={Math.max(0, ...boxes.map((item) => item.column))}>

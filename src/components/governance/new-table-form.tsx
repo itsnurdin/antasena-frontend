@@ -56,7 +56,7 @@ export function NewTableForm({ namespace }: { namespace: string | null }) {
 	return (
 		<section className="panel">
 			<header>
-				<h3>New table</h3>
+				<h3 aria-level={2}>New table</h3>
 				<SampleTag />
 			</header>
 			<div className="pb">

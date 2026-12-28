@@ -150,8 +150,8 @@ it("does not draw undeclared relationships", () => {
 	);
 	expect(screen.queryByText("at_site")).toBeNull();
 	// Only its own entity: nothing declares a connection to the other domain.
-	expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
-		"Select entity Incident",
+	expect(screen.getAllByRole("button")).toEqual([
+		screen.getByRole("button", { name: "Select entity Incident" }),
 	]);
 });
 
@@ -432,4 +432,30 @@ it("names the namespace when nothing is declared for it", async () => {
 		await screen.findByText("No entity is declared for the operations namespace yet."),
 	).toBeTruthy();
 	expect(screen.getByRole("button", { name: "View business" })).toBeTruthy();
+});
+
+it("does not say that nothing is declared when declarations could not be resolved", async () => {
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		status: "invalid",
+		message: "Some declarations are unresolved.",
+		domains: [],
+		entities: [],
+		relationships: [],
+		products: [],
+	});
+	view();
+	expect(await screen.findByText(/No entities in this response/)).toBeTruthy();
+	expect(screen.queryByText(/No entities have been declared/)).toBeNull();
+	cleanup();
+	vi.mocked(metadataApi.ontology).mockResolvedValue({
+		...ontologyFixture,
+		status: "partial",
+		entities: [],
+		relationships: [],
+		products: [],
+	});
+	view();
+	expect(await screen.findByText(/No entity mappings in this response/)).toBeTruthy();
+	expect(screen.queryByText(/No entity mappings have been declared/)).toBeNull();
 });

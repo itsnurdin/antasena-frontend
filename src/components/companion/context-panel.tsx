@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
 	type AssistantSource,
 	type BriefSection,
@@ -44,14 +45,14 @@ export function AnswerText({ answer, sources }: { answer: string; sources?: Assi
 				const link = safeAppLink(part.source.link);
 				const label = `[${part.n}]`;
 				return link ? (
-					<a
+					<Link
 						key={key}
 						href={link}
 						className="align-super text-[10px] font-semibold link"
 						title={part.source.title}
 					>
 						{label}
-					</a>
+					</Link>
 				) : (
 					<span
 						key={key}
@@ -133,9 +134,9 @@ export function SharedContext({
 									[{source.n}]
 								</span>{" "}
 								{link ? (
-									<a className="link" href={link}>
+									<Link className="link" href={link}>
 										{source.title}
-									</a>
+									</Link>
 								) : (
 									source.title
 								)}{" "}

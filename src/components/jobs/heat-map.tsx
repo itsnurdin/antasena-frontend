@@ -53,7 +53,7 @@ export function HeatMap({ jobs }: { jobs: JobSummary[] }) {
 	return (
 		<section className="panel">
 			<header>
-				<h3>Health over {HEAT_DAYS} days</h3>
+				<h3 aria-level={2}>Health over {HEAT_DAYS} days</h3>
 				<span className="muted">
 					to {today} <Tag tone="ok">success</Tag> <Tag tone="bad">failed</Tag>{" "}
 					<Tag>no run found</Tag>

@@ -123,6 +123,12 @@ it("keeps to the namespace, and never drops a rule it cannot place", async () =>
 	expect(await screen.findByText("datasets in operations")).toBeTruthy();
 	expect(within(list()).queryByRole("link", { name: "p.order" })).toBeNull();
 	expect(within(list()).getByRole("link", { name: "(no dataset named)" })).toBeTruthy();
+	// Another namespace is one choice away, also one that the menu does not offer.
+	fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+	fireEvent.change(screen.getByLabelText("Filter namespace"), { target: { value: "business" } });
+	expect(await screen.findByText("datasets in business")).toBeTruthy();
+	expect(within(list()).getByRole("link", { name: "p.order" })).toBeTruthy();
+	expect(window.location.search).toBe("?namespace=business");
 });
 
 it("shows example results only for an example stream", async () => {

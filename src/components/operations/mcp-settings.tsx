@@ -14,7 +14,7 @@ export function McpSettings() {
 		<div className="grid2">
 			<section className="panel">
 				<header>
-					<h3>Tools</h3>
+					<h3 aria-level={2}>Tools</h3>
 					<SampleTag what={PLANNED} />
 					<span className="muted">{MCP_TOOLS.length} tools</span>
 				</header>
@@ -46,7 +46,7 @@ export function McpSettings() {
 			<div className="grid content-start gap-[18px]">
 				<section className="panel">
 					<header>
-						<h3>Connect Claude</h3>
+						<h3 aria-level={2}>Connect Claude</h3>
 						<SampleTag what={PLANNED} />
 					</header>
 					<div className="pb">
@@ -59,7 +59,7 @@ export function McpSettings() {
 				</section>
 				<section className="panel">
 					<header>
-						<h3>Safeguards</h3>
+						<h3 aria-level={2}>Safeguards</h3>
 						<SampleTag what={PLANNED} />
 					</header>
 					<div className="pb chk">

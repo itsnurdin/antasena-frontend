@@ -187,7 +187,7 @@ export function Detail({
 		<div className="panel det">
 			<div className="dt">
 				<Ico name={icon} />
-				<h3>{title}</h3>
+				<h3 aria-level={2}>{title}</h3>
 				{tags}
 			</div>
 			{actions ? <header className="da">{actions}</header> : null}

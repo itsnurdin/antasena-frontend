@@ -1,5 +1,15 @@
 # Progress log: antasena-frontend
 
+## 2026-12-28: every page rebuilt after the shared design (branch feat/portal-layout)
+
+Operator: make it a copy of the design, in English, with Inter, and show the parts without data as marked samples.
+The design's stylesheet and icons are used directly (`src/app/portal.css`, `src/components/portal/`). New pages:
+Streams, Create stream, New data contract, Roadmap, Coverage. Home is a chat on the page itself. Real data is used
+wherever the API has it; everything else is example content marked Sample (`src/lib/sample/`), and its buttons send
+nothing. Each page was measured against the design element by element. Known differences: English wording and number
+format, "Not measured" where a real record has no value, Sample tags, search and filters the design does not have.
+This entry replaces what the next one says about fonts and left-out parts. No push.
+
 ## 2026-12-28: area menu, title box, records beside their list (branch feat/portal-layout)
 
 Structure and look taken from a design mock the operator shared. An area menu with the pages of the area beside it;

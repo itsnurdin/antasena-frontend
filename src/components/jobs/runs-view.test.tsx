@@ -62,6 +62,18 @@ it("waits for real history and disables navigation during loading", () => {
 	expect(screen.getByRole("button", { name: "Next" })).toHaveProperty("disabled", true);
 });
 
+it("gives the focus back to the opened job after Back", async () => {
+	window.history.replaceState(null, "", "/runs");
+	view();
+	fireEvent.click(await screen.findByRole("link", { name: "ops.job" }));
+	cleanup();
+	window.history.replaceState(null, "", "/runs");
+	view();
+	const link = await screen.findByRole("link", { name: "ops.job" });
+	window.dispatchEvent(new PopStateEvent("popstate"));
+	await waitFor(() => expect(document.activeElement).toBe(link));
+});
+
 it("renders job links and follows server pagination including filtered empty pages", async () => {
 	vi.mocked(runsApi.list).mockImplementation(async (offset) => ({
 		runs: offset ? [row] : [],
@@ -180,4 +192,20 @@ it("marks the requests as an example and opens with the job it was asked for", a
 	view();
 	expect(await screen.findByText("Sample")).toBeTruthy();
 	expect(screen.getByLabelText("Job")).toHaveProperty("value", "ops.other");
+});
+
+it("does not call jobs monitored while their runs cannot be read", async () => {
+	vi.mocked(runsApi.list).mockRejectedValue(new ApiError(503, "down"));
+	view();
+	await screen.findByText("Run history unavailable");
+	await screen.findByLabelText("From");
+	expect(screen.queryByText(/monitored/)).toBeNull();
+});
+
+it("says beside the replay form that starting runs is not connected", async () => {
+	view();
+	expect(await screen.findByText(/Starting runs is not connected/)).toBeTruthy();
+	expect(screen.queryByText(/records who asked/)).toBeNull();
+	await preview();
+	expect(await screen.findByText(/Counted in this browser/)).toBeTruthy();
 });

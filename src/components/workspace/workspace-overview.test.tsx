@@ -212,6 +212,23 @@ it("lists failures first by the latest run, and rates only runs that ended", asy
 	expect(runsApi.list).toHaveBeenCalledWith(0, 100);
 });
 
+it("leaves the failed run of an example job out until examples are asked for", async () => {
+	vi.mocked(jobsApi.list).mockImplementation(async (options) =>
+		options?.includeExample ? [job, { ...job, id: "example.job" }] : [job],
+	);
+	vi.mocked(runsApi.list).mockResolvedValue({
+		runs: [run("example.job", "failed", 23)],
+		next_offset: null,
+		truncated: false,
+	});
+	view();
+	expect(await screen.findByText("1 job, no finished run known")).toBeTruthy();
+	expect(screen.queryByText("Needs action")).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Example definitions", hidden: true }));
+	expect(await screen.findByText("Needs action")).toBeTruthy();
+	expect(runRows()).toEqual(["/jobs/example.job"]);
+});
+
 it("does not call jobs healthy while some have no known run", async () => {
 	view();
 	expect(await screen.findByText("1 job, no finished run known")).toBeTruthy();

@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	type Draft,
 	type Kind,
@@ -95,6 +95,15 @@ export function useRecordDraft({
 	const [dirty, setDirty] = useState(false);
 	const edits = useRef(0);
 	useUnsavedGuard(dirty && guard);
+	// The buttons are off while a request runs, which drops the focus; the pressed one gets it back.
+	const pressed = useRef<Element | null>(null);
+	useEffect(() => {
+		if (busy) return;
+		const button = pressed.current;
+		pressed.current = null;
+		if (button instanceof HTMLElement && document.activeElement === document.body)
+			button.focus();
+	}, [busy]);
 
 	function clear(isDirty: boolean) {
 		edits.current += 1;
@@ -105,6 +114,7 @@ export function useRecordDraft({
 	}
 	/** Runs one request at a time and shows its failure. */
 	async function attempt(work: () => Promise<void>) {
+		pressed.current = document.activeElement;
 		setBusy(true);
 		setMessage("");
 		try {

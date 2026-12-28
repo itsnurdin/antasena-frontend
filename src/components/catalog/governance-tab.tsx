@@ -15,6 +15,8 @@ export function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 	const { live, openmetadata: durin } = entry;
 	const spec = !entry.source_path.startsWith("metadata-service:");
 	const undeclared = <None>Not declared</None>;
+	// Durin's own records do not carry these, so an empty one says nothing about the spec.
+	const unstated = spec ? undeclared : <None>Not in the catalog data</None>;
 	const unmeasured = <None>Not measured</None>;
 	return (
 		<>
@@ -32,10 +34,12 @@ export function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 				</Fact>
 				<Fact label="PII policy">
 					{entry.pii_rationale ??
-						(entry.has_pii === false ? "No PII columns" : undeclared)}
+						(entry.has_pii === false && entry.pii_classification !== null
+							? "No PII columns"
+							: unstated)}
 				</Fact>
 				<Fact label="Retention (TTL)">
-					{entry.ttl_rule ?? undeclared}
+					{entry.ttl_rule ?? unstated}
 					{entry.ttl_rationale ? (
 						<div className="muted">{entry.ttl_rationale}</div>
 					) : null}
@@ -69,9 +73,9 @@ export function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 					<h3>Storage and source</h3>
 					<Facts>
 						<Fact label="Kind">{kindLabel(entry.kind)}</Fact>
-						<Fact label="Engine">{entry.engine ?? undeclared}</Fact>
-						<Fact label="Order by">{entry.order_by.join(", ") || undeclared}</Fact>
-						<Fact label="Partition by">{entry.partition_by ?? undeclared}</Fact>
+						<Fact label="Engine">{entry.engine ?? unstated}</Fact>
+						<Fact label="Order by">{entry.order_by.join(", ") || unstated}</Fact>
+						<Fact label="Partition by">{entry.partition_by ?? unstated}</Fact>
 						<Fact label="Observed storage">
 							{live.exists
 								? "Found in the connected ClickHouse"
@@ -89,8 +93,10 @@ export function GovernanceTab({ entry }: { entry: CatalogEntry }) {
 						<Fact label="Produced by">
 							{entry.producer ? (
 								<JobLink id={entry.producer} />
-							) : (
+							) : spec ? (
 								<None>No producer job declared</None>
+							) : (
+								unstated
 							)}
 						</Fact>
 						<Fact label={spec ? "Spec file" : "Metadata source"}>

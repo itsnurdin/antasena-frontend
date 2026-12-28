@@ -18,6 +18,7 @@ import {
 	Choose,
 	Find,
 	ListWithRecord,
+	OtherNamespaces,
 	PageTabs,
 	RecordLink,
 	RecordList,
@@ -86,9 +87,10 @@ export function ContractsView({ selected }: { selected?: string }) {
 	const { data, isError } = useQuery(contractsQuery());
 	const schemas = get("tab") === "schemas";
 	// The number of real contracts, known only from an answer.
+	const place = get("namespace") || current;
 	const count = isError
 		? undefined
-		: data?.filter((row) => !current || row.namespace === current).length;
+		: data?.filter((row) => !place || row.namespace === place).length;
 
 	return (
 		<>
@@ -116,11 +118,17 @@ function DatasetContracts({ selected }: { selected?: string }) {
 
 	const status = get("status");
 	const sort = parseSort(get("sort"), SORT_COLUMNS);
-	const filtered = Boolean(status || search || sort);
+	const namespace = get("namespace");
+	const filtered = Boolean(status || namespace || search || sort);
 	const query = search.trim().toLowerCase();
+	const place = namespace || current;
 	const mine = (data ?? []).filter(
-		(row) => !current || row.namespace === current || row.dataset === selected,
+		(row) => !place || row.namespace === place || row.dataset === selected,
 	);
+	// Also those outside the menu, such as the namespace of an example.
+	const namespaces = [...new Set([...(data ?? []).map((row) => row.namespace), namespace])]
+		.filter(Boolean)
+		.sort();
 	const rows = sortRows(
 		mine.filter(
 			(row) =>
@@ -133,7 +141,7 @@ function DatasetContracts({ selected }: { selected?: string }) {
 		SORT_COLUMNS,
 	);
 	// An example stream has no declared status to filter by.
-	const streams = streamsOf(current).filter(
+	const streams = streamsOf(place).filter(
 		(stream) => !status && streamId(stream).includes(query),
 	);
 	const statuses = [...new Set([...mine.map((row) => row.status ?? NO_STATUS), status])]
@@ -174,7 +182,7 @@ function DatasetContracts({ selected }: { selected?: string }) {
 					empty={empty}
 					onClear={() => {
 						setSearch("");
-						set({ status: "", sort: "" });
+						set({ status: "", namespace: "", sort: "" });
 					}}
 					count={
 						data
@@ -195,6 +203,13 @@ function DatasetContracts({ selected }: { selected?: string }) {
 								value={status}
 								options={statuses}
 								onChange={(value) => set({ status: value })}
+							/>
+							<Choose
+								label="Filter namespace"
+								none={current ? "This namespace" : "All namespaces"}
+								value={namespace}
+								options={namespaces}
+								onChange={(value) => set({ namespace: value })}
 							/>
 							<Choose
 								label="Sort contracts"
@@ -226,9 +241,17 @@ function DatasetContracts({ selected }: { selected?: string }) {
 							</RowNote>
 						) : rows.length === 0 ? (
 							<RowNote span={2}>
-								{filtered
-									? "No contracts found. Try changing your search or status."
-									: "No datasets in this namespace."}
+								{filtered ? (
+									"No contracts found. Try changing your search or filters."
+								) : (
+									<>
+										No datasets in this namespace.
+										<OtherNamespaces
+											names={namespaces}
+											onChoose={(name) => set({ namespace: name })}
+										/>
+									</>
+								)}
 							</RowNote>
 						) : (
 							rows.map((row) => (
@@ -254,12 +277,11 @@ function DatasetContracts({ selected }: { selected?: string }) {
 										id={streamId(item)}
 										href={href(streamId(item))}
 										selected={streamId(item) === open}
-									/>
+									/>{" "}
+									<SampleTag />
 								</td>
 								<td>
 									<Tag tone="acc">stream</Tag>
-									<br />
-									<SampleTag />
 								</td>
 							</RecordRow>
 						))}

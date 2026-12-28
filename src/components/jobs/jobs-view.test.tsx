@@ -163,3 +163,19 @@ it("opens the first job that is listed, or none when the filters leave none", as
 	expect(screen.getByRole("heading", { name: "No job open" })).toBeTruthy();
 	expect(screen.queryByRole("tabpanel")).toBeNull();
 });
+
+it("keeps the filters open and the keyboard in them while the search is emptied", async () => {
+	window.history.replaceState(null, "", "/jobs?q=daily");
+	view();
+	await rowOf("ops.daily");
+	const search = screen.getByLabelText("Search jobs");
+	search.focus();
+	fireEvent.change(search, { target: { value: "" } });
+	await waitFor(() => expect(window.location.search).toBe(""));
+	expect(document.activeElement).toBe(screen.getByLabelText("Search jobs"));
+	fireEvent.click(screen.getByRole("button", { name: "Clear and close the filters" }));
+	const open = screen.getByRole("button", { name: "Search and filter jobs" });
+	expect(document.activeElement).toBe(open);
+	fireEvent.click(open);
+	expect(document.activeElement).toBe(screen.getByLabelText("Search jobs"));
+});

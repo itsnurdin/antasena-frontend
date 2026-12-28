@@ -162,7 +162,7 @@ function KafkaStreams({ streams, chosen }: { streams: SampleStream[]; chosen: st
 			list={
 				<section className="panel lb">
 					<header>
-						<h3>Stream</h3>
+						<h3 aria-level={2}>Stream</h3>
 						<Link href="/streams/new" className="btn sm pri">
 							+ New stream
 						</Link>

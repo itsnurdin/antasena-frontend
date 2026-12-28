@@ -36,8 +36,8 @@ export function PrivacyHeader({ columns }: { columns?: number }) {
 			}
 			aside={<Tag tone="bad">P7 · locked</Tag>}
 		>
-			See how sensitive columns are handled and request to reveal their values. rbac grants
-			this for a limited time, not as a permanent role.
+			See how sensitive columns are handled. Requests to reveal their values are planned: rbac
+			will grant them for a limited time, not as a permanent role.
 		</PageHead>
 	);
 }
@@ -51,7 +51,10 @@ export function PrivacyView() {
 	const [wanted, setWanted] = useState("");
 	const query = useQuery({ queryKey: ["privacy"], queryFn: () => specsApi.privacy() });
 
-	const entries = query.data?.entries.filter((entry) => includeExample || !entry.example);
+	// After a failed refresh the old declarations may no longer be true, or no longer allowed.
+	const entries = query.isError
+		? undefined
+		: query.data?.entries.filter((entry) => includeExample || !entry.example);
 	const tab = TABS.some((item) => item.id === get("tab")) ? get("tab") : "policy";
 	const setTab = (id: string) => set({ tab: id === "policy" ? "" : id });
 

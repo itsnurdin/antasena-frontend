@@ -66,7 +66,6 @@ export function CatalogRows({
 	onOpen: (id: string) => void;
 }) {
 	const box = useRef<HTMLDivElement>(null);
-	useListPlace(box, "Catalog tables");
 	useEffect(() => {
 		const node = box.current;
 		if (!reveal || !node) return;
@@ -78,6 +77,8 @@ export function CatalogRows({
 		if (place.top < view.top + 40 || place.top > view.bottom - 40)
 			node.scrollTop += place.top - view.top - 80;
 	}, [reveal]);
+	// After the row above, so a return wins.
+	useListPlace(box, "Catalog tables");
 	return (
 		<div ref={box} aria-busy={updating} className={`tw ${updating ? "opacity-60" : ""}`}>
 			<table aria-label="Catalog tables">

@@ -23,7 +23,7 @@ export function CoverageView() {
 			</PageHead>
 			<section className="panel">
 				<header>
-					<h3>Use cases</h3>
+					<h3 aria-level={2}>Use cases</h3>
 				</header>
 				<div className="tw">
 					<table aria-label="Use cases">
@@ -57,7 +57,7 @@ export function CoverageView() {
 			<div className="grid2">
 				<section className="panel">
 					<header>
-						<h3>Decisions</h3>
+						<h3 aria-level={2}>Decisions</h3>
 					</header>
 					<div className="list">
 						{DECISIONS.map(([id, text, state]) => (
@@ -74,7 +74,7 @@ export function CoverageView() {
 				<div className="grid content-start gap-[18px]">
 					<section className="panel">
 						<header>
-							<h3>Spikes that must pass</h3>
+							<h3 aria-level={2}>Spikes that must pass</h3>
 						</header>
 						<div className="pb chk">
 							<Points items={SPIKES} mark="?" tone="idle" />
@@ -82,7 +82,7 @@ export function CoverageView() {
 					</section>
 					<section className="panel">
 						<header>
-							<h3>Not an interface, but needed</h3>
+							<h3 aria-level={2}>Not an interface, but needed</h3>
 						</header>
 						<div className="pb chk">
 							<Points items={OUTSIDE_WORK} mark="•" tone="idle" />
@@ -92,7 +92,7 @@ export function CoverageView() {
 			</div>
 			<section className="panel">
 				<header>
-					<h3>Limits of this page</h3>
+					<h3 aria-level={2}>Limits of this page</h3>
 				</header>
 				<div className="pb muted">
 					The cases, phases, decisions and statuses on this page are samples from the

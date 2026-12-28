@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Detail, type RailItem, SectionRail } from "@/components/portal/split";
+import { Breakable } from "@/components/ui/breakable";
 
 export interface Fact {
 	label: string;
@@ -12,7 +13,9 @@ function Facts({ rows }: { rows: Fact[] }) {
 		<dl className="list">
 			{rows.map(({ label, value }) => (
 				<div key={label}>
-					<dt className="muted w-[130px] flex-none wrap-anywhere">{label}</dt>
+					<dt className="muted w-[130px] flex-none wrap-anywhere">
+						<Breakable text={label} />
+					</dt>
 					<dd className="grow wrap-anywhere">{value}</dd>
 				</div>
 			))}

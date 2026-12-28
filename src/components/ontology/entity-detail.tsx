@@ -92,7 +92,9 @@ export function EntityDetail({
 	return (
 		<section id="entity" className="panel scroll-mt-4" aria-labelledby="entity-name">
 			<header>
-				<h3 id="entity-name">{entity.name}</h3>
+				<h3 aria-level={2} id="entity-name">
+					{entity.name}
+				</h3>
 				{entity.kind ? <Tag tone="acc">{entity.kind}</Tag> : null}
 				{declared ? null : <Tag tone="warn">Unresolved</Tag>}
 			</header>

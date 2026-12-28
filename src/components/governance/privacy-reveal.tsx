@@ -34,8 +34,8 @@ export function RevealForm({
 					<div>
 						<b>The PII service is not running yet</b>
 						<div className="muted">
-							Nobody can see real values until Mechanism C is opened. The form below
-							is a screen design, its button is disabled.
+							No value can be revealed here until Mechanism C is opened. The form
+							below is a screen design, its button is disabled.
 						</div>
 					</div>
 				</div>

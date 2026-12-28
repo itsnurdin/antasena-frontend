@@ -169,3 +169,12 @@ it("keeps the conversation when only the attached table is refused", async () =>
 	expect(open()?.turns[0].failure).toMatchObject({ canRetry: false });
 	expect(readHomeChat().lost).toBeNull();
 });
+
+it("keeps what is already typed when the last question is edited", async () => {
+	vi.mocked(assistantApi.ask).mockRejectedValue(new ApiError(503, "down"));
+	say("first");
+	await settle();
+	setDraft("the next one");
+	editLast();
+	expect(readHomeChat().draft).toBe("first\n\nthe next one");
+});

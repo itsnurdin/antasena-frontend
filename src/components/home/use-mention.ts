@@ -70,11 +70,13 @@ export function useMention(assistant: Assistant) {
 		options: search ? groups.flat().slice(0, 8) : groups.flatMap((group) => group.slice(0, 3)),
 		/** Said when nothing matches; a list that could not be read is not an empty one. */
 		nothing:
-			catalog.isPending || jobs.isPending
-				? "Loading the catalog…"
-				: catalog.isError || jobs.isError
-					? "The catalog or the job list could not be read."
-					: "No matches in the catalog.",
+			catalog.isPending || jobs.isPending || terms.isPending
+				? "Loading tables, jobs and terms…"
+				: catalog.isError || jobs.isError || terms.isError
+					? "Some tables, jobs or terms could not be read, and no other name matches."
+					: catalog.data.coverage === "partial" || terms.data.status !== "available"
+						? "No matches. The list of tables or terms is not complete."
+						: "No matches among tables, jobs and terms.",
 		canShare: (id: string) => sharable.has(id),
 		look(next: string | null) {
 			setWord(next);

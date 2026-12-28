@@ -89,7 +89,7 @@ export function SubmitStep({
 	return (
 		<section className="panel">
 			<header>
-				<h3>Submit the change</h3>
+				<h3 aria-level={2}>Submit the change</h3>
 				{live ? null : (
 					<SampleTag what="An example of the last step. No merge request is opened." />
 				)}

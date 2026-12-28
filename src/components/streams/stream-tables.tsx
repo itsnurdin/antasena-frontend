@@ -16,7 +16,7 @@ function InfoTable({
 	return (
 		<section className="panel">
 			<header>
-				<h3>{title}</h3>
+				<h3 aria-level={2}>{title}</h3>
 				<Tag tone="info">info and health only</Tag>
 			</header>
 			<div className="tw">

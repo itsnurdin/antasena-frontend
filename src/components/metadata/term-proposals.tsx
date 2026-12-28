@@ -24,7 +24,7 @@ function ProposalForm({ domains }: { domains: string[] }) {
 	return (
 		<section className="panel">
 			<header>
-				<h3>Propose a new term</h3>
+				<h3 aria-level={2}>Propose a new term</h3>
 				<SampleTag what="Example form. It sends and saves nothing." />
 			</header>
 			<div className="pb">

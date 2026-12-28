@@ -54,12 +54,12 @@ it("tracks the selected dataset locally and removes stale links on navigation", 
 	expect(fetch).not.toHaveBeenCalled();
 });
 
-it("offers a job-history anchor without assuming a dataset has a matching job", () => {
+it("offers the run history of the job without assuming a dataset has a matching job", () => {
 	route.path = "/jobs/ops.job";
 	const { rerender } = render(panel());
 	expect(
 		screen.getByRole("link", { name: "Execution history for ops.job" }).getAttribute("href"),
-	).toBe("/jobs/ops.job#execution-history");
+	).toBe("/jobs/ops.job?tab=runs");
 	route.path = "/jobs/new";
 	rerender(panel());
 	expect(screen.queryByText(/Execution history for/)).toBeNull();

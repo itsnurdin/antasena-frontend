@@ -23,7 +23,7 @@ export function FeedbackSummary() {
 	return (
 		<section className="panel">
 			<header>
-				<h3>Lil Nurdin answer ratings</h3>
+				<h3 aria-level={2}>Lil Nurdin answer ratings</h3>
 			</header>
 			{query.data?.questions ? (
 				<p className="pb">

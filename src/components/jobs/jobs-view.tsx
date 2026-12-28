@@ -62,10 +62,12 @@ function FilterButton({ onOpen }: { onOpen: () => void }) {
 function JobFilters({
 	jobs,
 	examples,
+	onUse,
 	onClose,
 }: {
 	jobs: JobSummary[];
 	examples: boolean;
+	onUse: () => void;
 	onClose: () => void;
 }) {
 	const { get, set } = useUrlFilters();
@@ -83,7 +85,7 @@ function JobFilters({
 	);
 	const tasks = options((job) => job.task, task);
 	return (
-		<div className="pb grid gap-2.5 border-b border-line">
+		<div className="pb grid gap-2.5 border-b border-line" onChange={onUse}>
 			<div className="flex items-center gap-1">
 				<input
 					type="search"
@@ -306,8 +308,19 @@ export function JobsView({ children }: { children?: ReactNode }) {
 		get("q") || get("task") || get("sort") || (asked && !everywhere && asked !== current),
 	);
 	const [filters, setFilters] = useState(false);
-	const filterButton =
-		filters || narrowed ? null : <FilterButton onOpen={() => setFilters(true)} />;
+	// The pressed button goes away, so the keyboard moves on after the next render.
+	const panel = useRef<HTMLElement>(null);
+	const focusNext = useRef<string | null>(null);
+	useEffect(() => {
+		if (!focusNext.current) return;
+		panel.current?.querySelector<HTMLElement>(focusNext.current)?.focus();
+		focusNext.current = null;
+	});
+	const openFilters = () => {
+		focusNext.current = "input[type=search]";
+		setFilters(true);
+	};
+	const filterButton = filters || narrowed ? null : <FilterButton onOpen={openFilters} />;
 	const failures = latest.failures(scoped.map((job) => job.id));
 	const unit = scoped.length === 1 ? "job" : "jobs";
 	return (
@@ -327,9 +340,11 @@ export function JobsView({ children }: { children?: ReactNode }) {
 			/>
 			<Split
 				list={
-					<section className="panel lb">
+					<section ref={panel} className="panel lb">
 						<header>
-							<h3>{namespace ? `Jobs in ${namespace}` : "Jobs in all namespaces"}</h3>
+							<h3 aria-level={2}>
+								{namespace ? `Jobs in ${namespace}` : "Jobs in all namespaces"}
+							</h3>
 							{current ? (
 								<button
 									type="button"
@@ -346,7 +361,10 @@ export function JobsView({ children }: { children?: ReactNode }) {
 							<JobFilters
 								jobs={jobs}
 								examples={examples}
+								// Emptying the last filter does not close the panel under the reader.
+								onUse={() => setFilters(true)}
 								onClose={() => {
+									focusNext.current = "[aria-label='Search and filter jobs']";
 									setFilters(false);
 									set({
 										q: "",

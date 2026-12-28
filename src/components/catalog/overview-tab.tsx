@@ -24,7 +24,11 @@ function Schedule({ entry }: { entry: CatalogEntry }) {
 		const namesake = jobs?.some((job) => job.id === entry.id);
 		return (
 			<>
-				<None>No producer job declared</None>
+				<None>
+					{entry.source_path.startsWith("metadata-service:")
+						? "Not in the catalog data"
+						: "No producer job declared"}
+				</None>
 				{namesake ? (
 					<>
 						{" · "}

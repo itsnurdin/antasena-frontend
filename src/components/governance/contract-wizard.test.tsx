@@ -33,8 +33,11 @@ it("walks through the five steps and only simulates the release", () => {
 		"What the MR changes in the euis repo",
 		"Release path",
 	]) {
+		step("Next").focus();
 		fireEvent.click(step("Next"));
 		expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
+		// The pressed button is gone, so the keyboard is at the new step.
+		expect(document.activeElement?.getAttribute("aria-current")).toBe("step");
 	}
 	fireEvent.click(step("Open MR"));
 	for (let tick = 0; tick < 5; tick++) act(() => vi.advanceTimersByTime(700));

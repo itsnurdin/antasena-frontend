@@ -1,7 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
-import { Tag } from "@/components/portal/tag";
+import { SampleTag, Tag } from "@/components/portal/tag";
 import { toast } from "@/components/portal/toast";
 import type { Check } from "./job-checks";
 import { ASSET_DIR } from "./job-draft";
@@ -91,9 +91,16 @@ export function FileEditor({
 		<div className="split" style={{ gridTemplateColumns: "minmax(0,7fr) minmax(0,5fr)" }}>
 			<section className="panel">
 				<header>
-					<h3>Editor</h3>
+					<h3 aria-level={2}>Editor</h3>
 					<span className="muted">
 						<Tag tone="info">{tag}</Tag>
+						{/* Files can be added where records are on. Elsewhere this is a preview. */}
+						{canAddFiles ? null : (
+							<>
+								{" "}
+								<SampleTag what="Made from example values. Nothing is saved." />
+							</>
+						)}
 					</span>
 				</header>
 				<div className="tabs" role="tablist" aria-label="Files of the job" onKeyDown={move}>
@@ -164,15 +171,15 @@ export function FileEditor({
 			</section>
 			<section className="panel">
 				<header>
-					<h3>Verification results</h3>
+					<h3 aria-level={2}>Verification results</h3>
 				</header>
 				<div className="pb">
 					{checks ? (
 						<CheckList checks={checks} />
 					) : (
 						<p className="muted">
-							Not verified yet. This check uses the same rules: schema, naming,
-							schedule, LOAD_METHOD and PII.
+							Not verified yet. This is a first check in the browser of schema,
+							naming, schedule, LOAD_METHOD and PII.
 						</p>
 					)}
 					<div className="mt-3 flex gap-2">

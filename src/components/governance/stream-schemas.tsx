@@ -9,7 +9,7 @@ export function StreamSchemas() {
 	return (
 		<section className="panel">
 			<header>
-				<h3>Domain</h3>
+				<h3 aria-level={2}>Domain</h3>
 				<SampleTag />
 				<Link href="/contracts/new" className="btn sm pri">
 					+ New stream contract
@@ -26,7 +26,9 @@ export function StreamSchemas() {
 							<th scope="col">Breaking</th>
 							<th scope="col">Registry</th>
 							<th scope="col">Owner</th>
-							<th scope="col" aria-label="Actions" />
+							<th scope="col">
+								<span className="vh">Actions</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody>

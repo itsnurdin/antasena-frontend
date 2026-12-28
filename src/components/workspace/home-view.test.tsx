@@ -170,7 +170,7 @@ it("shows text as not final while it comes in, and what a look-up does once allo
 	view();
 	await ready();
 	expect(screen.queryByText(/sends what it finds to/)).toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Allow look-ups in this conversation" }));
+	fireEvent.click(screen.getByRole("button", { name: /^Look-ups off: allow look-ups/ }));
 	expect(screen.getByText(/sends what it finds to DCI's AI gateway/)).toBeTruthy();
 	type("How many?");
 	send();
@@ -181,6 +181,19 @@ it("shows text as not final while it comes in, and what a look-up does once allo
 	fireEvent.click(screen.getByRole("button", { name: "Stop the answer" }));
 	expect(screen.queryByText("So far")).toBeNull();
 	expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+});
+
+it("leaves the list of names backwards without picking one, and calls it a list only with matches", async () => {
+	view();
+	await ready();
+	type("see @inc");
+	await screen.findByRole("listbox", { name: "Tables, jobs and terms" });
+	fireEvent.keyDown(box(), { key: "Tab", shiftKey: true });
+	expect(box().value).toBe("see @inc");
+	expect(screen.queryByRole("listbox")).toBeNull();
+	type("see @zzz");
+	expect(screen.queryByRole("listbox")).toBeNull();
+	expect(screen.getByRole("group", { name: "Tables, jobs and terms" })).toBeTruthy();
 });
 
 it("attaches a table it can share and only names the others", async () => {
@@ -214,4 +227,21 @@ it("marks the examples, finds them by their text, and asks nothing for them", ()
 	);
 	expect(screen.getAllByText("Sample")).toHaveLength(2);
 	expect(assistantApi.askStream).not.toHaveBeenCalled();
+});
+
+it("keeps the keyboard in the box after Retry and Edit question", async () => {
+	view();
+	await ready();
+	type("first");
+	send();
+	vi.mocked(assistantApi.askStream).mockRejectedValue(new TypeError("offline"));
+	const retry = await screen.findByRole("button", { name: "Retry" });
+	retry.focus();
+	fireEvent.click(retry);
+	expect(document.activeElement).toBe(box());
+	const edit = await screen.findByRole("button", { name: "Edit question" });
+	edit.focus();
+	fireEvent.click(edit);
+	expect(box().value).toBe("first");
+	expect(document.activeElement).toBe(box());
 });

@@ -134,7 +134,7 @@ function ExistingDatabases() {
 	return (
 		<section className="panel">
 			<header>
-				<h3>Existing databases</h3>
+				<h3 aria-level={2}>Existing databases</h3>
 				<Link href="/tables?view=declared" className="btn sm">
 					View definitions
 				</Link>

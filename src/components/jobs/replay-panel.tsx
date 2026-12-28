@@ -102,7 +102,7 @@ function DryRun({
 								? `${count} ${unit} for ${job.id} (${scope === "failed" ? "only failed ones" : "all runs"}), schedule ${scheduleText(job.interval)}: ${listed}.`
 								: `No ${scope === "failed" ? "failed" : "scheduled"} runs for ${job.id} in this range.`}
 							{scope === "all"
-								? " Days are those of the schedule, whose timezone is not declared."
+								? " Days are those of the schedule, whose timezone is not declared. Counted in this browser, without the start date of the job."
 								: ""}
 						</div>
 					</div>
@@ -114,9 +114,7 @@ function DryRun({
 						</span>
 						<div>
 							<b>Sensors and dependencies</b>
-							<div className="muted">
-								Skipped for backfill runs, following the sensor bypass policy.
-							</div>
+							<div className="muted">Not checked by this preview.</div>
 						</div>
 					</div>
 				) : null}
@@ -162,7 +160,7 @@ export function ReplayForm({ jobs, preset }: { jobs: JobSummary[]; preset: strin
 	return (
 		<section className="panel">
 			<header>
-				<h3>Replay or backfill</h3>
+				<h3 aria-level={2}>Replay or backfill</h3>
 			</header>
 			<div className="pb">
 				<div className="form">
@@ -227,8 +225,8 @@ export function ReplayForm({ jobs, preset }: { jobs: JobSummary[]; preset: strin
 							))}
 						</div>
 						<small>
-							Runs are started by dvalin. The count comes from the job schedule, not
-							from the number of days.
+							Starting runs is not connected yet: this form only counts them, and
+							sends nothing.
 						</small>
 					</div>
 				</div>
@@ -263,7 +261,7 @@ export function LatestRequests({ namespace }: { namespace: string | null }) {
 	return (
 		<section className="panel">
 			<header>
-				<h3>Latest requests</h3>
+				<h3 aria-level={2}>Latest requests</h3>
 				<SampleTag />
 				<span className="muted">status is kept in the dvalin PostgreSQL, not in morax</span>
 			</header>

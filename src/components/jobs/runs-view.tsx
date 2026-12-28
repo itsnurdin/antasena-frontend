@@ -2,12 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRef } from "react";
 import { PageHead } from "@/components/portal/page-head";
 import { Breakable } from "@/components/ui/breakable";
 import { LoadError } from "@/components/ui/load-error";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { runsApi } from "@/lib/api";
 import { formatDuration } from "@/lib/format";
+import { useListPlace } from "@/lib/list-place";
 import { useNamespace } from "@/lib/namespace";
 import { jobsQuery } from "@/lib/queries";
 import { useShowExamples } from "@/lib/show-examples";
@@ -25,8 +27,8 @@ const PAGE = 20;
 export function RunsHeader({ count }: { count?: Parameters<typeof PageHead>[0]["count"] }) {
 	return (
 		<PageHead title="Runs" count={count}>
-			See run health, then run a date range again. Each request records who asked for it and
-			only applies to namespaces you own.
+			See run health, and count what running a date range again would start. Starting runs is
+			not connected to this page yet.
 		</PageHead>
 	);
 }
@@ -57,6 +59,31 @@ function RunRow({ run }: { run: WorkspaceRunsResponse["runs"][number] }) {
 	);
 }
 
+function RunTable({ runs }: { runs: WorkspaceRunsResponse["runs"] }) {
+	const box = useRef<HTMLDivElement>(null);
+	useListPlace(box, "Workspace runs");
+	return (
+		<div className="tw" ref={box}>
+			<table aria-label="Workspace runs">
+				<thead>
+					<tr>
+						<th scope="col">Job</th>
+						<th scope="col">Run ID</th>
+						<th scope="col">Status</th>
+						<th scope="col">Started</th>
+						<th scope="col">Duration</th>
+					</tr>
+				</thead>
+				<tbody>
+					{runs.map((run) => (
+						<RunRow key={`${run.job_id}:${run.run_id}`} run={run} />
+					))}
+				</tbody>
+			</table>
+		</div>
+	);
+}
+
 /** Every run the reader may see, newest first, page by page. */
 function RunHistory() {
 	// In the address, so returning from a job shows the same window.
@@ -72,7 +99,7 @@ function RunHistory() {
 	return (
 		<section className="panel">
 			<header>
-				<h3>Run history</h3>
+				<h3 aria-level={2}>Run history</h3>
 				<span className="muted">all namespaces you can read, newest first</span>
 				<button
 					type="button"
@@ -105,24 +132,7 @@ function RunHistory() {
 					history.
 				</p>
 			) : (
-				<div className="tw">
-					<table aria-label="Workspace runs">
-						<thead>
-							<tr>
-								<th scope="col">Job</th>
-								<th scope="col">Run ID</th>
-								<th scope="col">Status</th>
-								<th scope="col">Started</th>
-								<th scope="col">Duration</th>
-							</tr>
-						</thead>
-						<tbody>
-							{data.runs.map((run) => (
-								<RunRow key={`${run.job_id}:${run.run_id}`} run={run} />
-							))}
-						</tbody>
-					</table>
-				</div>
+				<RunTable runs={data.runs} />
 			)}
 			{/* A failed first page has nothing to page through. */}
 			{isError && offset === 0 ? null : (
@@ -211,7 +221,8 @@ export function RunsView() {
 								}
 							: {
 									n: jobs.length,
-									label: `${jobs.length === 1 ? "job" : "jobs"} monitored`,
+									// Without their runs, nothing here watches them.
+									label: `${jobs.length === 1 ? "job" : "jobs"}${latest.problem ? "" : " monitored"}`,
 								}
 				}
 			/>

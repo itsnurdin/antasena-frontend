@@ -190,6 +190,7 @@ export function HomeView() {
 								turn={turn}
 								last={index === open.turns.length - 1}
 								stream={stream}
+								toBox={() => box.current?.focus({ preventScroll: true })}
 							/>
 						))
 					) : sample ? (

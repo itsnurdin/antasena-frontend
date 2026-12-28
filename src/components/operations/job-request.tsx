@@ -4,12 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PageHead } from "@/components/portal/page-head";
-import { Tag } from "@/components/portal/tag";
+import { SampleTag, Tag } from "@/components/portal/tag";
 import { LoadingSkeleton } from "@/components/ui/skeleton";
 import { catalogApi, specsApi } from "@/lib/api";
 import { useNamespace } from "@/lib/namespace";
 import { operationsApi, type Session } from "@/lib/operations-api";
 import { inventoryQuery, jobsQuery } from "@/lib/queries";
+import { useStepFocus } from "@/lib/step-focus";
 import { type Check, checkJob } from "./job-checks";
 import {
 	assetFiles,
@@ -80,6 +81,7 @@ function JobWizard({ session }: { session: Session }) {
 	const { current } = useNamespace();
 	const [namespace, setNamespace] = useState(current ?? session.namespaces?.[0] ?? "");
 	const [step, setStep] = useState(1);
+	const bar = useStepFocus<HTMLDivElement>(step);
 	const [typeName, setTypeName] = useState<string | null>(null);
 	const [input, setInput] = useState(() => emptyInput(live, params.get("source") ?? undefined));
 	const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -266,7 +268,7 @@ function JobWizard({ session }: { session: Session }) {
 					</>
 				)}
 			</PageHead>
-			<div className="steps">
+			<div ref={bar} className="steps">
 				{["Type & namespace", "Input", "Editor & checks", live ? "Record" : "Send MR"].map(
 					(name, index) => (
 						<button
@@ -371,8 +373,11 @@ function JobWizard({ session }: { session: Session }) {
 			{step === 2 && type ? (
 				<section className="panel">
 					<header>
-						<h3>Fill in the input for {type.name}</h3>
+						<h3 aria-level={2}>Fill in the input for {type.name}</h3>
 						<Tag tone="acc">{KIND_LABEL[type.kind]}</Tag>
+						{live ? null : (
+							<SampleTag what="The filled-in values are examples. They are not the settings of a real job." />
+						)}
 					</header>
 					<div className="pb">
 						<InputFields

@@ -8,7 +8,7 @@ import { useJobList } from "./job-list";
 export function FirstJob() {
 	const { query, rows } = useJobList();
 	const first = rows[0];
-	if (first) return <JobDetailView jobId={first.id} />;
+	if (first) return <JobDetailView key={first.id} jobId={first.id} />;
 	return (
 		<div className="panel det">
 			{query.isPending ? (

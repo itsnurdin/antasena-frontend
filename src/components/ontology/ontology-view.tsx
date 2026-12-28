@@ -66,7 +66,7 @@ function Products({ domain, products }: { domain: string; products: DataProduct[
 	return (
 		<section className="panel" aria-label="Data products">
 			<header>
-				<h3>Data products of {domain}</h3>
+				<h3 aria-level={2}>Data products of {domain}</h3>
 				<Link href="/products" className="btn sm">
 					All domains & products
 				</Link>
@@ -119,7 +119,7 @@ function DomainView({
 		<>
 			<section className="panel" aria-label={`Entity graph: ${domain.id}`}>
 				<header>
-					<h3>Entity graph: {domain.id}</h3>
+					<h3 aria-level={2}>Entity graph: {domain.id}</h3>
 					<Ownership of={domain} />
 					<button
 						type="button"
@@ -132,6 +132,7 @@ function DomainView({
 				<div className="pb">
 					<EntityGraph
 						domain={domain.id}
+						complete={complete}
 						entities={data.entities}
 						relationships={relationships}
 						selected={asked ? open?.id : undefined}
@@ -227,8 +228,11 @@ export function OntologyView() {
 			{!data.domains.length ? (
 				<section className="panel">
 					<div className="pb muted">
-						No entities have been declared yet. They are added as reviewed
-						specifications in Morax, and appear here afterwards.
+						{data.status === "available"
+							? "No entities have been declared yet."
+							: "No entities in this response, which is incomplete."}{" "}
+						They are added as reviewed specifications in Morax, and appear here
+						afterwards.
 					</div>
 				</section>
 			) : !domains.length && !asked ? (

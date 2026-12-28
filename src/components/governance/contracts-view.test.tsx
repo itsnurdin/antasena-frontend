@@ -175,6 +175,38 @@ it("lists the chosen namespace and still opens a record of another one", async (
 	expect(listed()).toEqual(["a.pue", "p.order"]);
 });
 
+it("reaches the contracts of a namespace that is not in the menu", async () => {
+	vi.mocked(specsApi.contracts).mockResolvedValue([
+		contractRow("a.pue"),
+		contractRow("x.sample", "draft", 1, "examples"),
+	]);
+	window.history.replaceState(null, "", "/contracts?namespace=examples");
+	show(<ContractsView />, ["operations"]);
+	await screen.findByRole("link", { name: "x.sample" });
+	expect(listed()).toEqual(["x.sample"]);
+	fireEvent.change(screen.getByLabelText("Filter namespace"), { target: { value: "" } });
+	expect(listed()).toEqual(["a.pue"]);
+	cleanup();
+	// Nothing in the namespace of the menu: the others are offered in its place.
+	window.history.replaceState(null, "", "/contracts");
+	show(<ContractsView />, ["business"]);
+	fireEvent.click(await screen.findByRole("button", { name: "View examples" }));
+	expect(window.location.search).toBe("?namespace=examples");
+	expect(listed()).toEqual(["x.sample"]);
+});
+
+it("names the jobs that read the contract, also when it declares no check", async () => {
+	vi.mocked(specsApi.contract).mockResolvedValue({
+		...contract,
+		checks: [],
+		enforced_by: ["ops.reader"],
+	});
+	show(<ContractsView selected={TABLE} />);
+	expect((await screen.findByRole("link", { name: "ops.reader" })).getAttribute("href")).toBe(
+		"/jobs/ops.reader",
+	);
+});
+
 it("marks the example streams and never counts them as contracts", async () => {
 	show(<ContractsView selected="kafka:robot-mail-alert" />);
 	expect(await screen.findByText("1 · 2 sample")).toBeTruthy();

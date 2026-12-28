@@ -260,7 +260,12 @@ export function CatalogView() {
 				list={
 					<section className="panel lb" aria-label="Tables">
 						<header>
-							<h3>Tables</h3>
+							<h3 aria-level={2}>Tables</h3>
+							{hasActiveFilters(filters) || database ? (
+								<button type="button" className="btn sm" onClick={clearFilters}>
+									Clear filters
+								</button>
+							) : null}
 							<output className="muted">{status}</output>
 						</header>
 						<div className="pb grid gap-2.5 border-b border-line">
@@ -331,15 +336,6 @@ export function CatalogView() {
 									</>
 								}
 							/>
-							{hasActiveFilters(filters) || database ? (
-								<button
-									type="button"
-									className="link justify-self-start"
-									onClick={clearFilters}
-								>
-									Clear filters
-								</button>
-							) : null}
 						</div>
 						{list.isPending ? (
 							<output className="pb block space-y-3">

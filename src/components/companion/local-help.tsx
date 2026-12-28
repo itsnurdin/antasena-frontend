@@ -76,7 +76,7 @@ function PageHelp() {
 			{job && (
 				<Link
 					className="block break-all link"
-					href={`/jobs/${encodeURIComponent(job)}#execution-history`}
+					href={`/jobs/${encodeURIComponent(job)}?tab=runs`}
 				>
 					Execution history for {job}
 				</Link>

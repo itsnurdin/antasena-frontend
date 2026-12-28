@@ -29,7 +29,7 @@ export function TypeCards({
 	return (
 		<>
 			<header>
-				<h3>Choose a job type</h3>
+				<h3 aria-level={2}>Choose a job type</h3>
 				<span className="muted flex items-center gap-2">
 					{fromSchemas ? null : (
 						<SampleTag what="The task types of the design. The list of the Morax schemas is read when workflow records are on." />
@@ -99,7 +99,7 @@ function SourceField({ form, tables, catalogFailed, onChange }: FormProps) {
 						The source has PII columns. PII columns must not {reach}.
 					</span>
 				) : source?.has_pii === false ? (
-					"No PII columns."
+					"The catalog marks no PII in this table."
 				) : source ? (
 					"The catalog does not say whether this table has PII columns."
 				) : null

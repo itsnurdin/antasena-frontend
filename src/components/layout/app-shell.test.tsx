@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { admit, readHomeChat, setDraft } from "@/lib/home-chat";
 import { AppShell } from "./app-shell";
 import { currentHref, NAV_GROUPS } from "./nav-config";
 
@@ -145,14 +146,40 @@ it("names a folded menu entry beside it", () => {
 	expect(document.querySelector(".tip")?.textContent).toBe("Stream");
 });
 
+it("gives every folded menu entry a name", () => {
+	mocks.pathname = "/jobs";
+	localStorage.setItem("antasena:nav", "min");
+	render(<AppShell>content</AppShell>);
+	const pages = screen.getByRole("navigation", { name: "Pages in Batch" });
+	for (const link of [
+		...within(menu()).getAllByRole("link"),
+		...within(pages).getAllByRole("link"),
+	])
+		expect(link.getAttribute("aria-label")).toBeTruthy();
+});
+
+it("moves into the narrow-screen menu, shuts off the page behind it and comes back", () => {
+	windowWidth(800);
+	render(<AppShell>content</AppShell>);
+	const behind = screen.getByRole("main").closest(".main") as HTMLElement;
+	fireEvent.click(button("Open menu"));
+	expect(document.activeElement).toBe(button("Close menu"));
+	expect(behind.hasAttribute("inert")).toBe(true);
+	fireEvent.click(button("Close menu"));
+	expect(document.activeElement).toBe(button("Open menu"));
+	expect(behind.hasAttribute("inert")).toBe(false);
+});
+
 it("opens the narrow-screen menu on request and closes it on Escape and on a new route", () => {
 	windowWidth(800);
 	const { rerender } = render(<AppShell>content</AppShell>);
 	const open = button("Open menu");
 	fireEvent.click(open);
 	expect(app().className).toContain("open");
+	expect(open.getAttribute("aria-expanded")).toBe("true");
 	fireEvent.keyDown(window, { key: "Escape" });
 	expect(app().className).not.toContain("open");
+	expect(open.getAttribute("aria-expanded")).toBe("false");
 	expect(document.activeElement).toBe(open);
 	fireEvent.click(open);
 	fireEvent.click(within(menu()).getByRole("button", { name: "Batch" }));
@@ -169,4 +196,22 @@ it("says on every page whether its data is live or an example", () => {
 	mocks.pathname = "/ontology";
 	rerender(<AppShell>content</AppShell>);
 	expect(screen.getByRole("note").textContent).toContain("Live page");
+});
+
+it("empties the conversations on any page when another person signs in", () => {
+	mocks.pathname = "/catalog";
+	admit("ani");
+	setDraft("half a thought");
+	const client = new QueryClient();
+	client.setQueryData(["session"], { person_id: "ani", auth_mode: "oidc" });
+	renderPlain(
+		<QueryClientProvider client={client}>
+			<AppShell>page</AppShell>
+		</QueryClientProvider>,
+	);
+	expect(readHomeChat().draft).toBe("half a thought");
+	act(() => {
+		client.setQueryData(["session"], { person_id: "budi", auth_mode: "oidc" });
+	});
+	expect(readHomeChat()).toMatchObject({ owner: "budi", draft: "" });
 });

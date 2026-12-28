@@ -150,3 +150,21 @@ it("shortens a retention rule without hiding that it says more", () => {
 	expect(ttlText("kept for ever")).toBe("kept for ever");
 	expect(ttlText(null)).toBe("Not declared");
 });
+
+it("hides the declarations when a refresh fails, instead of showing old ones as current", async () => {
+	window.history.replaceState(null, "", "/privacy");
+	vi.mocked(specsApi.privacy).mockResolvedValue({ entries: [entry], note: "" });
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	client.setQueryData(["session"], { namespaces: ["operations"] });
+	render(
+		<QueryClientProvider client={client}>
+			<PrivacyView />
+		</QueryClientProvider>,
+	);
+	await row(entry.id);
+	vi.mocked(specsApi.privacy).mockRejectedValue(new ApiError(403, "withdrawn"));
+	await client.invalidateQueries({ queryKey: ["privacy"] });
+	expect(await screen.findByRole("alert")).toBeTruthy();
+	expect(screen.queryByRole("link", { name: entry.id })).toBeNull();
+	expect(screen.queryByText("sensitive column")).toBeNull();
+});

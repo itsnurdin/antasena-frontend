@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type PointerEvent, useRef } from "react";
+import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { storedValue } from "@/lib/stored-value";
 
 const MIN = 260;
@@ -22,6 +22,8 @@ const setWidth = (width: number) =>
 /** The handle between a list and the open record: drag it, or use the arrow keys. */
 export function ListHandle() {
 	const width = useListWidth();
+	// Without a chosen width the page decides it, so it is measured when a reader gets here.
+	const [measured, setMeasured] = useState(400);
 	const start = useRef<{ x: number; width: number } | null>(null);
 	const listWidth = (handle: HTMLElement) =>
 		(handle.previousElementSibling as HTMLElement | null)?.offsetWidth ?? 400;
@@ -35,7 +37,8 @@ export function ListHandle() {
 			aria-label="List width"
 			aria-valuemin={MIN}
 			aria-valuemax={MAX}
-			aria-valuenow={width ?? 400}
+			aria-valuenow={width ?? measured}
+			onFocus={(event) => setMeasured(listWidth(event.currentTarget))}
 			onPointerDown={(event: PointerEvent<HTMLDivElement>) => {
 				event.currentTarget.setPointerCapture(event.pointerId);
 				start.current = { x: event.clientX, width: listWidth(event.currentTarget) };
@@ -50,10 +53,16 @@ export function ListHandle() {
 				start.current = null;
 			}}
 			onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
-				const step = { ArrowLeft: -16, ArrowRight: 16 }[event.key];
-				if (!step) return;
+				const now = listWidth(event.currentTarget);
+				const next = {
+					ArrowLeft: now - 16,
+					ArrowRight: now + 16,
+					Home: MIN,
+					End: MAX,
+				}[event.key];
+				if (!next) return;
 				event.preventDefault();
-				setWidth(listWidth(event.currentTarget) + step);
+				setWidth(next);
 			}}
 		/>
 	);

@@ -71,8 +71,9 @@ const SECTIONS: { title: string; text: ReactNode }[] = [
 			<p>
 				A dependency can be an internal job, a table from another job, or HTTP. HTTP
 				parameters and SQL content use the dvalin window macros: <C>{"{{.DSTART}}"}</C>,{" "}
-				<C>{"{{.DEND}}"}</C>, <C>{"{{.EXECUTION_TIME}}"}</C>. Sensors (hook <C>ch-sensor</C>
-				) are skipped for backfill runs. Cron in <C>schedule.interval</C> is read as UTC.
+				<C>{"{{.DEND}}"}</C>, <C>{"{{.EXECUTION_TIME}}"}</C>. A sensor (hook{" "}
+				<C>ch-sensor</C>) waits for upstream data. Cron in <C>schedule.interval</C> is read
+				as UTC.
 			</p>
 		),
 	},
@@ -82,6 +83,7 @@ const SECTIONS: { title: string; text: ReactNode }[] = [
 			<p>
 				Replay runs an existing run again. Backfill creates runs for a date range. Always
 				start with a dry-run. A large backfill needs approval from the namespace approver.
+				Antasena can only preview the count: it cannot start either of them yet.
 			</p>
 		),
 	},

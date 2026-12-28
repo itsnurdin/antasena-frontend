@@ -53,7 +53,7 @@ function ProfileSettings() {
 			<div className="grid2">
 				<section className="panel">
 					<header>
-						<h3>Profile</h3>
+						<h3 aria-level={2}>Profile</h3>
 					</header>
 					{data ? (
 						<Facts
@@ -80,7 +80,7 @@ function ProfileSettings() {
 				</section>
 				<section className="panel">
 					<header>
-						<h3>Notifications</h3>
+						<h3 aria-level={2}>Notifications</h3>
 						<SampleTag what="Example settings. This app sends no notifications." />
 					</header>
 					<div className="list">
@@ -91,7 +91,7 @@ function ProfileSettings() {
 				</section>
 				<section className="panel">
 					<header>
-						<h3>MCP sessions</h3>
+						<h3 aria-level={2}>MCP sessions</h3>
 						<SampleTag what="Example sessions. Antasena has no MCP endpoint yet." />
 					</header>
 					<div className="list">
@@ -119,7 +119,7 @@ function ProfileSettings() {
 				</section>
 				<section className="panel">
 					<header>
-						<h3>Assistant</h3>
+						<h3 aria-level={2}>Assistant</h3>
 						<SampleTag what="An example setting. It does not change what Lil Nurdin reads." />
 					</header>
 					<div className="list">
@@ -174,13 +174,13 @@ function ExampleSwitch({ title, text, on: first }: { title: string; text: string
 				type="button"
 				className="chip"
 				aria-pressed={on}
-				aria-label={title}
 				onClick={() => {
 					setOn(!on);
 					toast(`${title}: sample only, nothing was saved`);
 				}}
 			>
-				{on ? "On" : "Off"}
+				<span className="vh">{title}</span>
+				<span aria-hidden="true">{on ? "On" : "Off"}</span>
 			</button>
 		</div>
 	);
@@ -190,7 +190,7 @@ function SessionPanel({ session }: { session: Session }) {
 	return (
 		<section className="panel">
 			<header>
-				<h3>Session</h3>
+				<h3 aria-level={2}>Session</h3>
 			</header>
 			<Facts
 				rows={[

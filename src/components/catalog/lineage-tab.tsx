@@ -68,6 +68,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 	);
 	const note = lineage?.note ? <p className="muted">{lineage.note}</p> : null;
 
+	const hasEdges = Boolean(lineage?.edges.length && lineage.status !== "unavailable");
 	const controls = (
 		<div className="flex flex-wrap items-end gap-3">
 			<div className="field">
@@ -84,7 +85,7 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 					))}
 				</select>
 			</div>
-			{lineage?.edges.length && lineage.status !== "unavailable" ? (
+			{hasEdges ? (
 				<button type="button" className="btn" onClick={() => setExpanded(true)}>
 					Expand graph
 				</button>
@@ -149,68 +150,53 @@ export function LineageTab({ id, onOpen }: { id: string; onOpen: (id: string) =>
 					{lineage.status === "unavailable" ? (
 						<output>Service lineage unavailable</output>
 					) : lineage.edges.length ? (
-						<>
-							<LineageMap key={depth} lineage={lineage} jobs={jobs} onOpen={onOpen} />
-							{note}
-							{controls}
-							<details>
-								<summary>Browse upstream and downstream relationships</summary>
-								<ScrollArea
-									label="Lineage relationships, scrollable"
-									className="tw"
-								>
-									<table aria-label="Lineage relationships">
-										<thead>
-											<tr>
-												<th scope="col">Source dataset</th>
-												<th scope="col">Target dataset</th>
-												<th scope="col">Producer job</th>
-											</tr>
-										</thead>
-										<tbody>
-											{lineage.edges.map((edge) => (
-												<tr
-													key={JSON.stringify([
-														edge.source,
-														edge.target,
-														edge.via,
-													])}
-												>
-													<td>{endpoint(edge.source)}</td>
-													<td>{endpoint(edge.target)}</td>
-													<td>
-														{canFollowJobs && edge.via ? (
-															<Link
-																className="link"
-																href={
-																	"/jobs/" +
-																	encodeURIComponent(edge.via)
-																}
-															>
-																{edge.via}
-															</Link>
-														) : (
-															"—"
-														)}
-													</td>
-												</tr>
-											))}
-										</tbody>
-									</table>
-								</ScrollArea>
-							</details>
-						</>
+						<LineageMap key={depth} lineage={lineage} jobs={jobs} onOpen={onOpen} />
 					) : (
-						<>
-							<p className="muted">
-								No relationships returned for this dataset and depth.
-							</p>
-							{note}
-							{controls}
-						</>
+						<p className="muted">
+							No relationships returned for this dataset and depth.
+						</p>
 					)}
+					{note}
 				</>
 			)}
+			{/* Always here, so a depth that fails or loads slowly can be changed again. */}
+			{controls}
+			{hasEdges ? (
+				<details>
+					<summary>Browse upstream and downstream relationships</summary>
+					<ScrollArea label="Lineage relationships, scrollable" className="tw">
+						<table aria-label="Lineage relationships">
+							<thead>
+								<tr>
+									<th scope="col">Source dataset</th>
+									<th scope="col">Target dataset</th>
+									<th scope="col">Producer job</th>
+								</tr>
+							</thead>
+							<tbody>
+								{lineage?.edges.map((edge) => (
+									<tr key={JSON.stringify([edge.source, edge.target, edge.via])}>
+										<td>{endpoint(edge.source)}</td>
+										<td>{endpoint(edge.target)}</td>
+										<td>
+											{canFollowJobs && edge.via ? (
+												<Link
+													className="link"
+													href={`/jobs/${encodeURIComponent(edge.via)}`}
+												>
+													{edge.via}
+												</Link>
+											) : (
+												"—"
+											)}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</ScrollArea>
+				</details>
+			) : null}
 		</div>
 	);
 }

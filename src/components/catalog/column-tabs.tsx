@@ -14,13 +14,15 @@ import { count, None } from "./facts";
 
 /** The catalog says only whether a table has PII. Which columns is in its Morax definition. */
 function usePiiColumns(entry: CatalogEntry): (column: string) => ReactNode {
+	// Without a classification the catalog also answers false, which nobody declared.
+	const stated = entry.has_pii === false && entry.pii_classification !== null;
 	const query = useQuery({
 		queryKey: ["definition", entry.id],
 		queryFn: () => specsApi.definition(entry.id),
-		enabled: entry.has_pii !== false,
+		enabled: !stated,
 		retry: false,
 	});
-	if (entry.has_pii === false) return () => <None>-</None>;
+	if (stated) return () => <None>-</None>;
 	if (query.isPending) return () => <None>…</None>;
 	if (query.isError) {
 		const reason = isNotFound(query.error) ? "Not declared" : "Could not load";
@@ -33,8 +35,9 @@ function usePiiColumns(entry: CatalogEntry): (column: string) => ReactNode {
 			.filter((column) => column.labels.some((label) => label.toLowerCase() === "pii"))
 			.map((column) => column.name),
 	]);
-	// The table is said to hold PII, but no column is named: a dash would call each one safe.
-	if (entry.has_pii && names.size === 0) return () => <None>Not declared</None>;
+	// Unless the table is said to hold no PII, a dash would call each column safe.
+	if (names.size === 0 && (entry.has_pii || query.data.pii_classification !== "none"))
+		return () => <None>Not declared</None>;
 	return (column) => (names.has(column) ? <Tag tone="warn">PII</Tag> : <None>-</None>);
 }
 
@@ -43,6 +46,7 @@ export function ColumnsTab({ entry }: { entry: CatalogEntry }) {
 	if (entry.columns.length === 0)
 		return <p className="muted">This spec does not declare columns.</p>;
 	const { live } = entry;
+	const undeclared = entry.columns.some((column) => !column.declared_type && column.live_type);
 	return (
 		<>
 			<ScrollArea label="Columns" className="tw">
@@ -74,7 +78,9 @@ export function ColumnsTab({ entry }: { entry: CatalogEntry }) {
 			<p className="muted mt-2.5">
 				{live.rows === null ? "Row count not measured" : `${count(live.rows)} rows`}
 				{live.bytes === null ? "" : ` · ${formatBytes(live.bytes)}`} · Names, types and
-				descriptions as declared in Morax. Column values are never shown here.
+				descriptions as declared in Morax.
+				{undeclared ? " Types not declared in Morax are read from ClickHouse." : ""} Column
+				values are never shown here.
 			</p>
 		</>
 	);

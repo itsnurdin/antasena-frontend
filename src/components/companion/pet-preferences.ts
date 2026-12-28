@@ -19,7 +19,8 @@ export type Preferences = Position & {
 	reduceMotion: boolean;
 };
 
-export const DEFAULT_POSITION: Position = { right: 20, bottom: 20 };
+/** Left of the section strip at the right edge of a record, whose buttons he would cover. */
+export const DEFAULT_POSITION: Position = { right: 130, bottom: 20 };
 export const DEFAULT_PREFERENCES: Preferences = {
 	visible: true,
 	paused: false,

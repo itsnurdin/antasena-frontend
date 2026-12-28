@@ -54,7 +54,6 @@ export function RecordList({
 	const box = useRef<HTMLDivElement>(null);
 	const [open, setOpen] = useState(filtered);
 	const shown = open || filtered;
-	useListPlace(box, label);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new record brings its row into view.
 	useEffect(() => {
 		// A frame later, because `Split` limits the height of the list after this effect.
@@ -70,10 +69,12 @@ export function RecordList({
 		});
 		return () => cancelAnimationFrame(frame);
 	}, [selected]);
+	// After the row above, so a return wins.
+	useListPlace(box, label);
 	return (
 		<section className={empty ? "panel" : "panel lb"}>
 			<header>
-				<h3>{title}</h3>
+				<h3 aria-level={2}>{title}</h3>
 				{filters && !empty ? (
 					<button
 						type="button"
@@ -110,6 +111,26 @@ export function ListWithRecord({
 	detail: ReactNode;
 }) {
 	return empty ? <div className="split">{list}</div> : <Split list={list} detail={detail} />;
+}
+
+/** The way out of a namespace that has nothing here, for as long as another one has. */
+export function OtherNamespaces({
+	names,
+	onChoose,
+}: {
+	names: string[];
+	onChoose: (name: string) => void;
+}) {
+	return names.map((name) => (
+		<button
+			key={name}
+			type="button"
+			className="btn sm mt-2 mr-2 block"
+			onClick={() => onChoose(name)}
+		>
+			View {name}
+		</button>
+	));
 }
 
 /** One record of the list. The link in its first cell covers the whole row. */

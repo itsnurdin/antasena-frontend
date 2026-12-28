@@ -159,9 +159,9 @@ it("uses the exact DCI logo on the original sprite and supports hiding and keybo
 	expect(screen.getByTestId("hoodie-patch").style.backgroundImage).toContain("dci-logo.png");
 	expect(screen.getByTestId("pet-sprite").style.backgroundSize).toBe("960px 1430px");
 	fireEvent.keyDown(pet, { key: "ArrowLeft" });
-	expect(pet.parentElement?.style.right).toBe("36px");
+	expect(pet.parentElement?.style.right).toBe("146px");
 	fireEvent.keyDown(pet, { key: "Home" });
-	expect(pet.parentElement?.style.right).toBe("20px");
+	expect(pet.parentElement?.style.right).toBe("130px");
 	fireEvent.click(screen.getByRole("button", { name: "Hide Lil Nurdin companion" }));
 	expect(screen.queryByTestId("pet-sprite")).toBeNull();
 	expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show Lil Nurdin" }));
@@ -211,7 +211,7 @@ it("moves by dragging without opening chat, then opens on a deliberate click", a
 	act(() => vi.advanceTimersByTime(900));
 	expect(screen.getByTestId("pet-sprite").getAttribute("data-frame")).toBe("idle:0");
 	fireEvent.click(pet);
-	expect(pet.parentElement?.style.right).toBe("40px");
+	expect(pet.parentElement?.style.right).toBe("150px");
 	expect(pet.parentElement?.style.bottom).toBe("50px");
 	expect(screen.queryByRole("dialog")).toBeNull();
 	fireEvent.click(pet);

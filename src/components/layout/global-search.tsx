@@ -2,7 +2,7 @@
 
 import { useQueries } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Ico, type IconName } from "@/components/portal/ico";
 import { Tag } from "@/components/portal/tag";
 import { describeCron } from "@/lib/cron";
@@ -39,6 +39,9 @@ const PAGES: SearchItem[] = NAV_GROUPS.flatMap(({ label: group, items }) =>
 		href: item.href,
 	})),
 );
+
+/** Groups that hold only example records. */
+const EXAMPLE_GROUPS: SearchGroup[] = ["Streams", "Change requests"];
 
 /** Example records of pages that are not connected yet. Each one says so. */
 const EXAMPLES: SearchItem[] = [
@@ -125,6 +128,7 @@ function useSearchItems() {
 				group: "Terms",
 				label: term.name,
 				detail: facts("Term", term.definition),
+				badges: term.domain ? [[term.domain, "acc"]] : [],
 				keywords: `${term.definition ?? ""} ${(term.synonyms ?? []).join(" ")}`,
 				href: `/glossary?term=${encodeURIComponent(term.id)}`,
 			});
@@ -206,9 +210,15 @@ function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 		options.findIndex((item) => item.key === active),
 	);
 	const matches = found.reduce((sum, section) => sum + section.total, 0);
-	const scopes: [Scope, number][] = [
-		["All", matches],
-		...found.map((section): [Scope, number] => [section.group, section.total]),
+	const examples = found
+		.filter((section) => EXAMPLE_GROUPS.includes(section.group))
+		.reduce((sum, section) => sum + section.total, 0);
+	const scopes: [Scope, string][] = [
+		["All", examples ? `${matches - examples} · ${examples} sample` : `${matches}`],
+		...found.map((section): [Scope, string] => [
+			section.group,
+			EXAMPLE_GROUPS.includes(section.group) ? `${section.total} sample` : `${section.total}`,
+		]),
 	];
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new active option is the signal.
@@ -248,9 +258,9 @@ function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 						<Lit text={item.label} query={text} />
 					</b>
 					{item.badges?.map(([badge, tone]) => (
-						<Tag key={badge} tone={tone}>
-							{badge}
-						</Tag>
+						<Fragment key={badge}>
+							<Tag tone={tone}>{badge}</Tag>{" "}
+						</Fragment>
 					))}
 					<small>
 						<Lit text={item.detail} query={text} />
@@ -278,6 +288,7 @@ function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 					autoFocus
 					role="combobox"
 					aria-label="Search everything"
+					aria-description="Tab goes to the next scope"
 					aria-expanded="true"
 					aria-controls={`${id}-list`}
 					aria-activedescendant={`${id}-${current}`}
@@ -376,6 +387,8 @@ function SearchPanel({ close }: { close: (opened?: boolean) => void }) {
 			</div>
 			<output className="vh">
 				{text ? `${matches} ${matches === 1 ? "match" : "matches"}` : ""}
+				{text && chosen !== "All" ? `, showing ${chosen}` : ""}
+				{text && state.length ? `. Results so far: ${state.join(", ")}` : ""}
 			</output>
 		</>
 	);
@@ -387,7 +400,7 @@ function ScopeBar({
 	chosen,
 	pick,
 }: {
-	scopes: [Scope, number][];
+	scopes: [scope: Scope, count: string][];
 	chosen: Scope;
 	pick: (scope: Scope) => void;
 }) {

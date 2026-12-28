@@ -113,22 +113,30 @@ function heading(boxes: Box[], level: number, levels: number): string {
 }
 
 function BoxText({ box, onOpen }: { box: Box; onOpen: (id: string) => void }) {
+	const name = box.href
+		? `Job ${box.label}, ${box.position}`
+		: box.opens
+			? `Open ${box.opens}, ${box.position}, ${box.detail}`
+			: null;
+	// A box that opens something is read by that name, not by its shortened lines.
 	const text = (
 		<>
-			<span className="block truncate text-[13px] leading-[18px] font-medium">
+			{name ? <span className="sr-only">{name}</span> : null}
+			<span
+				aria-hidden={Boolean(name)}
+				className="block truncate text-[13px] leading-[18px] font-medium"
+			>
 				{box.label}
 			</span>
-			<span className="block truncate text-[12px] leading-[18px]">{box.detail}</span>
+			<span aria-hidden={Boolean(name)} className="block truncate text-[12px] leading-[18px]">
+				{box.detail}
+			</span>
 		</>
 	);
 	const look = "block h-full w-full rounded-[5px] pt-[9px] pr-1.5 pl-3 text-left text-ink";
 	if (box.href)
 		return (
-			<Link
-				href={box.href}
-				className={`${look} hover:underline`}
-				aria-label={`Job ${box.label}, ${box.position}`}
-			>
+			<Link href={box.href} className={`${look} hover:underline`}>
 				{text}
 			</Link>
 		);
@@ -137,7 +145,6 @@ function BoxText({ box, onOpen }: { box: Box; onOpen: (id: string) => void }) {
 			<button
 				type="button"
 				className={`${look} hover:underline`}
-				aria-label={`Open ${box.opens}, ${box.position}, ${box.detail}`}
 				onClick={() => onOpen(box.opens as string)}
 			>
 				{text}

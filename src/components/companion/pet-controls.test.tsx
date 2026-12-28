@@ -172,7 +172,8 @@ it("works with blocked storage and rejects malformed values", () => {
 		size: "small",
 		quiet: false,
 		reduceMotion: false,
-		right: 20,
+		// 121 pixels or more: clear of the section strip of a record.
+		right: 130,
 	});
 	localStorage.setItem(PREFERENCES_KEY, "[1,2]");
 	expect(loadPreferences().visible).toBe(true);

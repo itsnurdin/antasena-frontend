@@ -29,6 +29,7 @@ import {
 	Choose,
 	Find,
 	ListWithRecord,
+	OtherNamespaces,
 	RecordLink,
 	RecordList,
 	RecordRow,
@@ -121,13 +122,24 @@ export function QualityView() {
 	const severity = SEVERITIES.includes(get("severity")) ? get("severity") : "";
 	const sort = parseSort(get("sort"), SORT_COLUMNS);
 	const query = search.trim().toLowerCase();
-	const filtered = Boolean(origin || severity || query || sort);
+	const namespace = get("namespace");
+	const filtered = Boolean(origin || severity || namespace || query || sort);
+	const place = namespace || current;
 	const wanted = get("dataset");
 
 	const mine = (data?.checks ?? []).filter((check) => {
-		const namespace = pathNamespace(check.source_path);
-		return !current || !namespace || namespace === current || check.table === wanted;
+		const found = pathNamespace(check.source_path);
+		return !place || !found || found === place || check.table === wanted;
 	});
+	// Also those outside the menu, such as the namespace of an example.
+	const namespaces = [
+		...new Set([
+			...(data?.checks ?? []).map((check) => pathNamespace(check.source_path) ?? ""),
+			namespace,
+		]),
+	]
+		.filter(Boolean)
+		.sort();
 	const checks = mine.filter(
 		(check) =>
 			(!origin || check.origin === origin) &&
@@ -139,7 +151,7 @@ export function QualityView() {
 	const all = byDataset(mine);
 	const rows = sortRows(byDataset(checks), sort, SORT_COLUMNS);
 	// An example stream declares neither an origin nor a severity.
-	const streams = streamsOf(current).filter(
+	const streams = streamsOf(place).filter(
 		(stream) => !origin && !severity && streamId(stream).includes(query),
 	);
 
@@ -174,7 +186,7 @@ export function QualityView() {
 
 	return (
 		<>
-			<QualityHeader datasets={all.length} rules={mine.length} namespace={current} />
+			<QualityHeader datasets={all.length} rules={mine.length} namespace={place} />
 			<ListWithRecord
 				empty={empty}
 				list={
@@ -186,7 +198,7 @@ export function QualityView() {
 						empty={empty}
 						onClear={() => {
 							setSearch("");
-							set({ origin: "", severity: "", sort: "" });
+							set({ origin: "", severity: "", namespace: "", sort: "" });
 						}}
 						count={`${filtered ? `${rows.length} of ${all.length}` : all.length}${
 							streams.length ? ` · ${streams.length} sample` : ""
@@ -216,6 +228,13 @@ export function QualityView() {
 									onChange={(value) => set({ severity: value })}
 								/>
 								<Choose
+									label="Filter namespace"
+									none={current ? "This namespace" : "All namespaces"}
+									value={namespace}
+									options={namespaces}
+									onChange={(value) => set({ namespace: value })}
+								/>
+								<Choose
 									label="Sort datasets"
 									none="Declared order"
 									value={get("sort")}
@@ -235,9 +254,17 @@ export function QualityView() {
 						<tbody>
 							{rows.length === 0 ? (
 								<RowNote span={3}>
-									{filtered
-										? "No declared rules. No visible contract or expectations asset declares a rule for this filter."
-										: "No datasets in this namespace."}
+									{filtered ? (
+										"No declared rules. No visible contract or expectations asset declares a rule for this filter."
+									) : (
+										<>
+											No datasets in this namespace.
+											<OtherNamespaces
+												names={namespaces}
+												onChoose={(name) => set({ namespace: name })}
+											/>
+										</>
+									)}
 								</RowNote>
 							) : null}
 							{rows.map((row) => (

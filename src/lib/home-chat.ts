@@ -266,7 +266,8 @@ export function editLast() {
 	const open = state.conversations.find((item) => item.id === state.current);
 	const last = open?.turns.at(-1);
 	if (!open || !last || last.state !== "failed") return;
-	set({ draft: last.question });
+	// What is already typed for the next question stays, under the old one.
+	set({ draft: [last.question, state.draft.trim()].filter(Boolean).join("\n\n") });
 	if (open.turns.length > 1)
 		return patch(open.id, ({ turns }) => ({ turns: turns.slice(0, -1) }));
 	set({
@@ -321,7 +322,11 @@ export function admit(person: string | null) {
 export function useChatSession(): { person: string | null; stale: boolean; signIn: boolean } {
 	const client = useQueryClient();
 	const session = useSyncExternalStore(
-		(notify) => client.getQueryCache().subscribe(notify),
+		// Only new state: the cache also reports a query that is added while a component renders.
+		(notify) =>
+			client.getQueryCache().subscribe(({ type }) => {
+				if (type === "updated") notify();
+			}),
 		() => client.getQueryState<Session>(["session"]),
 		() => undefined,
 	);

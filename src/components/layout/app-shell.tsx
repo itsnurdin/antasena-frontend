@@ -20,6 +20,8 @@ import { PageMeta } from "@/components/portal/page-head";
 import { Tip } from "@/components/portal/tip";
 import { Toaster } from "@/components/portal/toast";
 import { Logo } from "@/components/ui/logo";
+import { admit, useChatSession } from "@/lib/home-chat";
+import { usePagePlace } from "@/lib/list-place";
 import { storedValue } from "@/lib/stored-value";
 import { GlobalSearch } from "./global-search";
 import { currentHref, NAV_GROUPS, NAV_ITEMS, type NavGroup, type NavItem } from "./nav-config";
@@ -52,10 +54,13 @@ const NOTES: Record<NavItem["data"], string> = {
 function PageLink({
 	item,
 	current,
+	folded,
 	onNavigate,
 }: {
 	item: NavItem;
 	current?: string;
+	/** Only the icon shows, so the name has to be given. */
+	folded?: boolean;
 	onNavigate?: () => void;
 }) {
 	return (
@@ -63,6 +68,7 @@ function PageLink({
 			href={item.href}
 			className="ni"
 			data-tip={item.label}
+			aria-label={folded ? item.label : undefined}
 			aria-current={item.href === current ? "page" : undefined}
 			onClick={onNavigate}
 		>
@@ -141,7 +147,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const auto = home && !narrow && mode !== "sub";
 	const mainWide = mode === "main" || (solo && mode === "sub");
 	const areaWide = !solo && (mode === "sub" || auto);
+	/** A folded panel shows only icons, so its entries need a name. */
+	const mainFolded = !narrow && !mainWide;
+	const areaFolded = !narrow && !areaWide;
 	const width = useListWidth();
+
+	// On every page, so an answer that is still running never reaches the next person.
+	const { person } = useChatSession();
+	useEffect(() => admit(person), [person]);
 
 	// Each area reopens on the page last used in it.
 	const last = useRef<Record<string, string>>({});
@@ -156,15 +169,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 		setDrawer(false);
 		setOpenArea(area ? { [area.id]: true } : {});
 	}, [pathname]);
+	// The open drawer takes the focus, and gives it back if it still has it when it closes.
 	useEffect(() => {
 		if (!drawer) return;
+		document.getElementById("navt")?.focus();
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== "Escape") return;
-			setDrawer(false);
-			menuButton.current?.focus();
+			if (event.key === "Escape" && !document.querySelector(".pop,dialog[open]"))
+				setDrawer(false);
 		};
 		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
+		return () => {
+			window.removeEventListener("keydown", onKey);
+			const at = document.activeElement;
+			if (!at || at === document.body || at.closest("#sn")) menuButton.current?.focus();
+		};
 	}, [drawer]);
 
 	// Home has its own background, and the menu and the bar on top let it through.
@@ -175,6 +193,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 	const { peeked, peek } = usePeek(auto);
 	const headings = useHeadings(pathname);
+	const scroller = useRef<HTMLDivElement>(null);
+	usePagePlace(scroller, pathname);
 	const toggleMain = () => {
 		if (narrow) return setDrawer(false);
 		storedMode.set(mainWide ? "min" : solo ? "sub" : "main");
@@ -231,7 +251,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 			</a>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: Escape does the same. */}
 			<div className="scrim" onClick={() => setDrawer(false)} />
-			<header className="mtop">
+			<header className="mtop" inert={drawer}>
 				<button
 					ref={menuButton}
 					type="button"
@@ -274,14 +294,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 						type="button"
 						className="ni sbtn"
 						data-tip="Search"
-						aria-label="Search"
+						aria-label={mainFolded ? "Search" : undefined}
 						aria-haspopup="dialog"
 						aria-keyshortcuts="Meta+K Control+K"
 						onClick={openSearch}
 					>
 						<Ico name="find" />
 						<span className="t">Search</span>
-						<kbd>Ctrl K</kbd>
+						{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a key hint is not focusable. */}
+						<kbd aria-hidden="true">Ctrl K</kbd>
 					</button>
 					<div className="l1a" id="l1a">
 						{workspace.items.map((item) => {
@@ -293,6 +314,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 									className="ni"
 									data-home={isHome || undefined}
 									data-tip={isHome && auto ? undefined : item.label}
+									aria-label={mainFolded ? item.label : undefined}
 									aria-current={item.href === current ? "page" : undefined}
 									aria-expanded={isHome && auto ? peeked : undefined}
 									aria-controls={isHome && auto ? "l2" : undefined}
@@ -347,6 +369,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 											href={last.current[group.id] ?? group.items[0].href}
 											className="ni"
 											data-tip={group.label}
+											aria-label={mainFolded ? group.label : undefined}
 											aria-current={here || undefined}
 										>
 											{inside}
@@ -385,13 +408,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 						) : (
 							<div className="l2b">
 								{listed(area).map((item) => (
-									<PageLink key={item.href} item={item} current={current} />
+									<PageLink
+										key={item.href}
+										item={item}
+										current={current}
+										folded={areaFolded}
+									/>
 								))}
 								{quick(area).length ? (
 									<div className="lbl">Quick actions</div>
 								) : null}
 								{quick(area).map((item) => (
-									<PageLink key={item.href} item={item} current={current} />
+									<PageLink
+										key={item.href}
+										item={item}
+										current={current}
+										folded={areaFolded}
+									/>
 								))}
 								{headings.length > 2 && page?.outline !== false ? (
 									<>
@@ -402,6 +435,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 												key={index}
 												type="button"
 												className="ni jmp"
+												title={text}
 												onClick={() => jumpTo(index)}
 											>
 												<span className="t">{text}</span>
@@ -414,11 +448,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 					</nav>
 				)}
 			</aside>
-			<div className="main">
-				<div className="mockbar" role="note">
-					{NOTES[page?.data ?? "live"]}
-				</div>
-				<div className="scr" id="scr">
+			<div className="main" inert={drawer}>
+				<aside className="mockbar" aria-label="About this page">
+					<div role="note">{NOTES[page?.data ?? "live"]}</div>
+				</aside>
+				<div className="scr" id="scr" ref={scroller}>
 					<main className="view" id="main-content" tabIndex={-1}>
 						<PageMeta value={{ icon: page?.icon ?? ("info" as IconName) }}>
 							{children}
@@ -428,7 +462,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 			</div>
 			{/* Mounted once, outside the parts that come and go, so a running answer is never lost.
 			    Home has its own conversation, so the pet stays out of its way there. */}
-			<div className={`fixed right-4 bottom-4 z-40 ${home ? "hidden" : ""}`}>
+			<div className={`fixed right-4 bottom-4 z-40 ${home ? "hidden" : ""}`} inert={drawer}>
 				<LilNurdinCompanion />
 			</div>
 			<GlobalSearch />

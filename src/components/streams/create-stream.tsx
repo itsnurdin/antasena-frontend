@@ -59,7 +59,7 @@ export function CreateStream() {
 			<div className="split" style={{ gridTemplateColumns: "minmax(0,6fr) minmax(0,6fr)" }}>
 				<section className="panel">
 					<header>
-						<h3>Configuration</h3>
+						<h3 aria-level={2}>Configuration</h3>
 					</header>
 					<div className="pb">
 						<div className="form">
@@ -152,7 +152,7 @@ export function CreateStream() {
 				</section>
 				<section className="panel">
 					<header>
-						<h3>Results and preview</h3>
+						<h3 aria-level={2}>Results and preview</h3>
 					</header>
 					<div className="pb grid gap-3.5">
 						<div aria-live="polite">
