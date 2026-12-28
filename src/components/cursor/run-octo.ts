@@ -104,7 +104,10 @@ export function runOcto(host: HTMLElement, scene: OctoScene, onError: () => void
 	window.addEventListener("pointercancel", hide, watch);
 	root.addEventListener("pointerleave", hide, { signal: watching.signal });
 
-	const timer = setInterval(draw, 1000 / FPS);
+	// Nothing to draw while the mouse is outside the window.
+	const timer = setInterval(() => {
+		if (shown) draw();
+	}, 1000 / FPS);
 	draw();
 	return stop;
 }
