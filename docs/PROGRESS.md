@@ -8,7 +8,9 @@ Streams, Create stream, New data contract, Roadmap, Coverage. Home is a chat on 
 wherever the API has it; everything else is example content marked Sample (`src/lib/sample/`), and its buttons send
 nothing. Each page was measured against the design element by element. Known differences: English wording and number
 format, "Not measured" where a real record has no value, Sample tags, search and filters the design does not have.
-This entry replaces what the next one says about fonts and left-out parts. No push.
+This entry replaces what the next one says about fonts and left-out parts. Reviewed for false claims, lost features,
+bugs, looks (139 states) and accessibility. The optional Octo pointer (branch feat/octo-cursor, `three` 0.180.0) is
+merged in. Checked with example records only: no real backend, sign-in or assistant answer. No push.
 
 ## 2026-12-28: area menu, title box, records beside their list (branch feat/portal-layout)
 

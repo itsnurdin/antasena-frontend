@@ -99,8 +99,6 @@ body {
 @layer portal {
   /* The design's #757575 is 3.7:1 on the dark fields; this is the nearest grey above 4.5:1. */
   .dark ::placeholder { color: #8b8b8b; }
-  /* 24px from one job name to the next, so each is large enough to hit. */
-  .heat { row-gap: 8px; }
   @media (max-width: 900px) {
     /* Visible from the first moment, so the opening menu can take the focus. */
     .app.open .sn { transition: transform .2s; }
