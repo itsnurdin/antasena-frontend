@@ -7,9 +7,19 @@ const DT = 1 / FPS;
 function setup() {
 	const brain = createBrain(0);
 	let now = 0;
-	function tick(change: { dx?: number; dy?: number; overTarget?: boolean } = {}) {
+	type Change = { vx?: number; vy?: number; reaching?: boolean; loading?: boolean };
+	function tick(change: Change = {}) {
 		now += DT * 1000;
-		return brain.tick({ dx: 0, dy: 0, overTarget: false, dt: DT, now, ...change });
+		if (change.vx || change.vy) brain.stir(now);
+		return brain.tick({
+			vx: 0,
+			vy: 0,
+			reaching: false,
+			loading: false,
+			dt: DT,
+			now,
+			...change,
+		});
 	}
 	function run(count: number, change?: Parameters<typeof tick>[0]) {
 		let shot = tick(change);
@@ -17,10 +27,12 @@ function setup() {
 		return shot;
 	}
 	return {
+		brain,
 		tick,
 		run,
 		press: (button: number) => brain.press(button, now),
 		scroll: (deltaY: number) => brain.scroll(deltaY, now),
+		shake: (kind: "gentle" | "hard") => brain.shake(kind, now),
 	};
 }
 
@@ -31,38 +43,65 @@ describe("Octo's reactions", () => {
 			["idle", "Idle"],
 			["crawl", "Crawl"],
 			["jet", "Jet"],
-			["perch", "Perch"],
+			["loading", "Loading"],
 			["sleep", "Sleep"],
 			["wake", "Wake up"],
 			["leftClick", "Left arm"],
 			["rightClick", "Right arm"],
 			["middleClick", "All arms"],
+			["flop", "Spin and flop"],
+			["glow", "Glow and turn"],
 			["roll", "Roll"],
 		]);
 	});
 
 	it("crawls, jets, and settles when the pointer stops", () => {
 		const { run } = setup();
-		expect(run(4, { dx: 20 }).clip).toBe(CLIP.crawl);
-		expect(run(4, { dx: 200 }).clip).toBe(CLIP.jet);
+		expect(run(4, { vx: 200 }).clip).toBe(CLIP.crawl);
+		expect(run(4, { vx: 1500 }).clip).toBe(CLIP.jet);
 		const rest = run(20);
 		expect(rest.clip).toBe(CLIP.idle);
 		expect(rest.heading).toBeCloseTo(0, 2);
 	});
 
 	it("faces the way it travels", () => {
-		expect(setup().run(15, { dx: 20 }).heading).toBeCloseTo(Math.PI / 2, 2);
-		expect(setup().run(15, { dx: -20 }).heading).toBeCloseTo(-Math.PI / 2, 2);
-		expect(setup().run(15, { dy: 20 }).heading).toBeCloseTo(0, 2);
-		expect(Math.abs(setup().run(20, { dy: -20 }).heading)).toBeCloseTo(Math.PI, 2);
+		expect(setup().run(15, { vx: 200 }).heading).toBeCloseTo(Math.PI / 2, 2);
+		expect(setup().run(15, { vx: -200 }).heading).toBeCloseTo(-Math.PI / 2, 2);
+		expect(setup().run(15, { vy: 200 }).heading).toBeCloseTo(0, 2);
+		expect(Math.abs(setup().run(20, { vy: -200 }).heading)).toBeCloseTo(Math.PI, 2);
 	});
 
 	it("turns the short way round", () => {
 		expect(turn(3, -3, 1)).toBeCloseTo(2 * Math.PI - 3);
 	});
 
-	it("perches on something clickable", () => {
-		expect(setup().run(2, { overTarget: true }).clip).toBe(CLIP.perch);
+	it("keeps facing the reader while an arm is on something, so it is a front arm", () => {
+		expect(setup().run(15, { vx: 200, reaching: true }).heading).toBeCloseTo(0, 2);
+	});
+
+	it("does not wave at nothing when there is something to reach for", () => {
+		const { press, tick } = setup();
+		press(0);
+		expect(tick({ reaching: true }).clip).toBe(CLIP.idle);
+	});
+
+	it("juggles while the page waits for data", () => {
+		const { run, tick } = setup();
+		expect(run(3, { loading: true }).clip).toBe(CLIP.loading);
+		expect(tick().clip).toBe(CLIP.idle);
+	});
+
+	it.each([
+		["hard", CLIP.flop],
+		["gentle", CLIP.glow],
+	] as const)("a %s shake plays once, with no arm to spare", (kind, clip) => {
+		const { brain, shake, tick, run } = setup();
+		shake(kind);
+		expect(tick({ vx: 2000 }).clip).toBe(clip);
+		expect(brain.free).toBe(false);
+		expect(brain.staying).toBe(true);
+		expect(run(clips[clip].frames).clip).toBe(CLIP.idle);
+		expect(brain.free).toBe(true);
 	});
 
 	it.each([
@@ -95,7 +134,7 @@ describe("Octo's reactions", () => {
 	it("falls asleep when left alone and wakes up on a nudge", () => {
 		const { run, tick } = setup();
 		expect(run(Math.ceil((SLEEP_AFTER_MS / 1000) * FPS) + 2).clip).toBe(CLIP.sleep);
-		expect(tick({ dx: 150 }).clip).toBe(CLIP.wake);
+		expect(tick({ vx: 150 }).clip).toBe(CLIP.wake);
 		expect(run(17).clip).toBe(CLIP.idle);
 	});
 });

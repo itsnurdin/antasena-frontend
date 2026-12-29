@@ -3,6 +3,8 @@ import { storedFlag } from "@/lib/stored-flag";
 
 /** Off until the reader turns it on; kept in this browser. */
 export const octoCursor = storedFlag("antasena:octo-cursor");
+/** Mint green instead of coral. */
+export const octoMint = storedFlag("antasena:octo-mint");
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 

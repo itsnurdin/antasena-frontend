@@ -1,10 +1,11 @@
 "use client";
 
-import { octoCursor, useOctoFailed, useReducedMotion } from "./octo-preference";
+import { octoCursor, octoMint, useOctoFailed, useReducedMotion } from "./octo-preference";
 
 /** The switch for Octo in Settings. Unlike the sample settings beside it, this one works. */
 export function CursorSetting() {
 	const enabled = octoCursor.use();
+	const mint = octoMint.use();
 	const still = useReducedMotion();
 	const failed = useOctoFailed();
 	return (
@@ -17,8 +18,8 @@ export function CursorSetting() {
 					<div className="grow">
 						<b>Octo, an animated octopus, as the mouse pointer</b>
 						<div id="octo-cursor-hint" className="muted">
-							He crawls, clicks and naps along with your mouse. Saved in this browser
-							only.
+							He stays close, reaches for what you point at, holds on when you drag,
+							and naps when you are away. Saved in this browser only.
 						</div>
 						<output className="muted block">
 							{enabled && still
@@ -39,6 +40,23 @@ export function CursorSetting() {
 						{enabled ? "On" : "Off"}
 					</button>
 				</div>
+				{enabled ? (
+					<div>
+						<div className="grow">
+							<b>Mint green</b>
+							<div className="muted">Otherwise he is coral.</div>
+						</div>
+						<button
+							type="button"
+							className="chip"
+							aria-pressed={mint}
+							aria-label="Mint green Octo"
+							onClick={() => octoMint.set(!mint)}
+						>
+							{mint ? "On" : "Off"}
+						</button>
+					</div>
+				) : null}
 			</div>
 		</section>
 	);

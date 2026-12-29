@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useIsFetching } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import "./octo-cursor.css";
-import { octoCursor, setOctoFailed, useReducedMotion } from "./octo-preference";
+import { octoCursor, octoMint, setOctoFailed, useReducedMotion } from "./octo-preference";
+import type { OctoWishes } from "./run-octo";
 
 /** Octo as the mouse pointer. three.js is fetched only once the reader has turned him on. */
 export function OctoCursor() {
@@ -11,8 +13,32 @@ export function OctoCursor() {
 	return enabled && !still ? <Octo /> : null;
 }
 
+/** Data that comes at once needs no juggling act. */
+const LOADING_AFTER_MS = 250;
+
+/** Whether the page has been waiting for a while for data it has never had. Refreshes do not count. */
+function useLoading(): boolean {
+	const waiting = useIsFetching({ predicate: ({ state }) => state.status === "pending" }) > 0;
+	const [loading, setLoading] = useState(false);
+	useEffect(() => {
+		if (!waiting) return;
+		const timer = setTimeout(() => setLoading(true), LOADING_AFTER_MS);
+		return () => {
+			clearTimeout(timer);
+			setLoading(false);
+		};
+	}, [waiting]);
+	return loading;
+}
+
 function Octo() {
 	const host = useRef<HTMLDivElement>(null);
+	const mint = octoMint.use();
+	const loading = useLoading();
+	const wishes = useRef<OctoWishes>({ mint, loading });
+	useEffect(() => {
+		wishes.current = { mint, loading };
+	}, [mint, loading]);
 	useEffect(() => {
 		const element = host.current;
 		if (!element) return;
@@ -44,7 +70,7 @@ function Octo() {
 				return;
 			}
 			cleanup = scene.dispose;
-			const stop = runOcto(box, scene, fail);
+			const stop = runOcto(box, canvas, scene, () => wishes.current, fail);
 			// The first drawing already failed: nothing is left to stop.
 			if (ended) return;
 			cleanup = () => {

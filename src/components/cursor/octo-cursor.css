@@ -11,18 +11,25 @@
   background: none;
   pointer-events: none;
 }
-/* Octo stands below and to the right of the point, so he does not cover what is being clicked. */
+/* Placed by run-octo.ts: he is in the middle, and the rest is room for a stretched arm. */
 .octo-cursor canvas {
   position: absolute;
-  left: -14px;
-  top: -30px;
-  width: 120px;
-  height: 120px;
+  left: 0;
+  top: 0;
+  width: 400px;
+  height: 400px;
+  will-change: transform;
 }
 /* The Zs of his sleep are dark ink. */
-.dark .octo-cursor canvas { filter: drop-shadow(0 0 1px rgb(255 255 255 / .8)); }
-/* The exact point. */
-.octo-cursor::before {
+.dark .octo-cursor canvas { filter: drop-shadow(0 0 1px rgb(255 255 255 / .55)); }
+/* The exact point. Once an arm is on it, the tip of the arm takes over. */
+.octo-point {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.octo-point::before {
   content: "";
   position: absolute;
   left: -5px;
@@ -34,10 +41,36 @@
   border-radius: 50%;
   background: #d94b34;
   box-shadow: 0 0 0 1px rgb(0 0 0 / .55);
-  transition: transform 120ms ease;
+  transition: opacity 90ms ease;
 }
-.octo-cursor[data-target]::before { transform: scale(1.5); }
-.octo-cursor[data-native]::before { display: none; }
+.octo-cursor[data-attached] .octo-point::before { opacity: 0; }
+.octo-cursor[data-native] .octo-point { display: none; }
+/* Where he clicked: a ring that opens and fades, with a few short lines inside. */
+.octo-ring {
+  --ink: #221e22;
+  position: absolute;
+  left: -20px;
+  top: -20px;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  animation: octo-ring 520ms cubic-bezier(.2, .7, .3, 1) both;
+}
+.octo-ring::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 3px dotted var(--ink);
+  border-radius: 50%;
+}
+.dark .octo-ring { --ink: #f4efe6; }
+@keyframes octo-ring {
+  from { scale: .42; opacity: 1; }
+  35% { opacity: .9; }
+  to { scale: 1; opacity: 0; }
+}
 
 /* Only what would show an arrow or a hand. Text fields, resize, grab and "not allowed" stay native, and so
    does a <select>: its open list is drawn above the page, where Octo cannot follow. */
