@@ -30,6 +30,8 @@ const PIXEL_RATIO = 2;
 const BLEND = 0.17;
 /** From here on the arm counts as being there: it then follows the pointer without any delay. */
 const ATTACHED = 0.9;
+/** CSS pixels past his middle before the arm of the other side takes over. */
+const CROSSED = 30;
 
 /** The soft-box lighting of the Octo studio. */
 function addLights(renderer: WebGLRenderer, scene: Scene) {
@@ -129,11 +131,21 @@ export async function createOctoScene(
 	onLost: () => void,
 ): Promise<OctoScene> {
 	const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-	if (isSoftware(renderer)) {
+	try {
+		if (isSoftware(renderer)) throw new Error("Octo needs hardware WebGL");
+		return await furnish(renderer, canvas, onLost);
+	} catch (error) {
 		renderer.dispose();
 		renderer.forceContextLoss();
-		throw new Error("Octo needs hardware WebGL");
+		throw error;
 	}
+}
+
+async function furnish(
+	renderer: WebGLRenderer,
+	canvas: HTMLCanvasElement,
+	onLost: () => void,
+): Promise<OctoScene> {
 	renderer.setPixelRatio(PIXEL_RATIO);
 	renderer.setSize(CANVAS_SIZE, CANVAS_SIZE, false);
 	const scene = new Scene();
@@ -148,8 +160,6 @@ export async function createOctoScene(
 	});
 	const effects = createEffects();
 	scene.add(rig.group, effects.group);
-	canvas.addEventListener("webglcontextlost", onLost);
-
 	const shadow = createShadow();
 	scene.add(shadow.plane);
 	const arms = new CursorIK();
@@ -158,6 +168,15 @@ export async function createOctoScene(
 	let clip = -1;
 	let sinceChange = 0;
 	let reached = false;
+
+	/** The front arm that is closest once he faces the reader, which he does when he reaches. */
+	function nearest(point: Vector3, shot: Shot): number {
+		const pose = poseAt(shot.clip, shot.frame);
+		const far = [0, 1, 2, 3].map((arm) =>
+			pose.arms[arm][5].clone().add(pose.center).distanceToSquared(point),
+		);
+		return far.indexOf(Math.min(...far));
+	}
 
 	/** Bend the arms of a copy, so the next blend does not start from an arm that was stretched. */
 	function reachFor(base: Pose, drawing: Drawing): Pose {
@@ -176,10 +195,12 @@ export async function createOctoScene(
 			arms.targets[other] = point.clone().add(new Vector3(aside, 0.1, 0));
 			arms.dispatch = arms.locked = true;
 		} else {
-			// A new target gets the nearest arm, not the one that is still coming back.
-			if (!reached) arms.arm = -1;
+			const side = arms.arm % 2 ? 1 : -1;
+			const crossed = !drawing.held && side * (drawing.reach?.x ?? 0) < -CROSSED;
+			// The solver would change arms whenever another one swings a little closer.
+			if (!reached || arms.arm < 0 || crossed) arms.arm = nearest(point, drawing.shot);
 			arms.dispatch = false;
-			arms.locked = drawing.held && arms.arm >= 0;
+			arms.locked = true;
 			arms.pointer = point;
 		}
 		if (point && main && main.weight > ATTACHED) {
@@ -199,13 +220,9 @@ export async function createOctoScene(
 		renderer.forceContextLoss();
 	}
 
-	try {
-		// Also compiles what is hidden now, so the first yawn or Z does not stall the page.
-		await renderer.compileAsync(scene, camera);
-	} catch (error) {
-		dispose();
-		throw error;
-	}
+	// Also compiles what is hidden now, so the first yawn or Z does not stall the page.
+	await renderer.compileAsync(scene, camera);
+	canvas.addEventListener("webglcontextlost", onLost);
 
 	return {
 		draw(drawing) {

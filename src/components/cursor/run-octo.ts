@@ -9,6 +9,8 @@ const ACTIVE = "octo-cursor-on";
 const CLICKABLE =
 	"a[href], button, summary, label, select, input:not([type=text], [type=search]), [role=button], [role=option], [role=tab], [role=switch]";
 
+const FIELD = "input, textarea, [contenteditable=true]";
+
 /** CSS pixels a second. A pointer that only crosses a table is not reaching for its rows. */
 const PASSING = 1100;
 /** Faster than this he is still on his way, and keeps his arms to himself. */
@@ -18,6 +20,8 @@ const LINGER_MS = 160;
 /** How far a pressed pointer goes before it is a drag. */
 const DRAG_FROM = 6;
 const RING_MS = 600;
+/** He may take one part in this many of the time. */
+const SHARE = 3;
 
 export interface OctoWishes {
 	mint: boolean;
@@ -49,11 +53,13 @@ export function runOcto(
 	host.append(point);
 
 	let shown = false;
-	let dialog: Element | null = null;
+	let dialogs: Element[] = [];
 	let pointer: Point = { x: 0, y: 0 };
 	let pointerSpeed = 0;
 	let movedAt = start;
 	let target: Element | null = null;
+	/** The text field under the pointer. */
+	let field: Element | null = null;
 	let fresh = false;
 	let native = false;
 	let pressed: { at: Point; dragging: boolean } | null = null;
@@ -68,9 +74,12 @@ export function runOcto(
 
 	function show() {
 		shown = true;
+		dialogs = [...document.querySelectorAll("dialog[open]")];
+		// First at his new place, so nothing old is seen.
+		draw(performance.now());
+		if (!shown) return;
 		host.showPopover();
 		root.classList.add(ACTIVE);
-		drawnAt = performance.now();
 		frame = requestAnimationFrame(loop);
 	}
 	function hide() {
@@ -82,6 +91,7 @@ export function runOcto(
 		shaking.clear();
 		body.leave();
 		root.classList.remove(ACTIVE);
+		host.removeAttribute("data-attached");
 		host.hidePopover();
 	}
 	function stop() {
@@ -93,13 +103,14 @@ export function runOcto(
 
 	function look(element: Element | null) {
 		const found = element?.closest(CLICKABLE) ?? null;
-		if (found !== target) {
-			target = found;
-			fresh = true;
-		}
 		// Text fields, resize handles and disabled buttons keep their native pointer: drop the dot there.
 		native = !!element && getComputedStyle(element).cursor !== "none";
-		host.toggleAttribute("data-target", !!found);
+		const typing = native && element?.matches(FIELD) ? element : null;
+		if (found !== target || typing !== field) {
+			target = found;
+			field = typing;
+			fresh = true;
+		}
 		host.toggleAttribute("data-native", native);
 	}
 
@@ -107,7 +118,7 @@ export function runOcto(
 	function crowd(x: number, y: number): number {
 		const element = document.elementFromPoint?.(x, y);
 		if (!element) return 0;
-		if (element.closest(CLICKABLE)) return 1;
+		if (element.closest(CLICKABLE) || element.matches(FIELD)) return 1;
 		const text = [...element.childNodes].some(
 			(node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
 		);
@@ -133,24 +144,27 @@ export function runOcto(
 
 	function draw(now: number) {
 		// A tab that was in the background goes on from where it was.
-		const dt = Math.min(0.1, Math.max(0.001, (now - drawnAt) / 1000));
+		const dt = Math.min(0.2, Math.max(0.001, (now - drawnAt) / 1000));
 		drawnAt = now;
 		// A modal dialog opens above everything that was open before it, so go back on top.
-		const open = document.querySelector("dialog[open]");
-		if (shown && open && open !== dialog) {
+		const open = [...document.querySelectorAll("dialog[open]")];
+		if (shown && open.some((dialog) => !dialogs.includes(dialog))) {
 			host.hidePopover();
 			host.showPopover();
 		}
-		dialog = open;
+		dialogs = open;
 		// The page can change or scroll under a pointer that lies still.
-		if (shown && now - checkedAt > 200) {
+		// Under the native pointer more often: it must not go before the dot is back.
+		const check = shown && (native || now - checkedAt > 200);
+		if (check) {
 			checkedAt = now;
 			if (!pressed) look(document.elementFromPoint?.(pointer.x, pointer.y) ?? target);
 		}
 		if (now - movedAt > 60) pointerSpeed = 0;
 
 		const dragging = !!pressed?.dragging;
-		const leash: Leash = dragging ? "drag" : target && !native ? "reach" : "free";
+		const still = field ? "field" : target && !native ? "reach" : "free";
+		const leash: Leash = dragging ? "drag" : still;
 		if (shown) {
 			body.step({
 				pointer,
@@ -158,8 +172,9 @@ export function runOcto(
 				leash: leash === "free" && reaching ? "reach" : leash,
 				view: { width: window.innerWidth, height: window.innerHeight },
 				dt,
-				target: target?.getBoundingClientRect() as Box | undefined,
-				crowd: leash === "reach" ? crowd : undefined,
+				target: (field ?? target)?.getBoundingClientRect() as Box | undefined,
+				crowd: leash === "reach" || leash === "field" ? crowd : undefined,
+				check: check && !pressed && pointerSpeed < 40,
 				settle: fresh && pointerSpeed < PASSING,
 				stay: brain.staying,
 			});
@@ -181,9 +196,12 @@ export function runOcto(
 			const began = performance.now();
 			const result = scene.draw({ shot, reach, held: !!pressed, dragging, mint, dt });
 			settling = result.settling;
-			// The arm is the pointer now, so the dot would only be in its way.
-			host.toggleAttribute("data-attached", result.attached && !native);
-			cost += (performance.now() - began - cost) * 0.1;
+			// One hiccup says little about the next drawing.
+			const took = Math.min(performance.now() - began, cost + 8);
+			cost += (took - cost) * 0.1;
+			// The arm is the pointer now, so the dot would only be in its way. On a slow computer the
+			// arm trails behind the mouse, and the dot does not.
+			host.toggleAttribute("data-attached", result.attached && !native && cost * SHARE < 34);
 		} catch {
 			stop();
 			onError();
@@ -195,7 +213,7 @@ export function runOcto(
 		const active = settling || body.moving || !!pressed || now - movedAt < 400 || !brain.calm;
 		// Up to 60 drawings a second while something moves, fewer on a slow computer, 12 at rest, 6 asleep.
 		const rest = brain.asleep ? 2000 / FPS : 1000 / FPS;
-		const wait = active ? Math.max(1000 / 60, cost * 3) : rest;
+		const wait = active ? Math.max(1000 / 60, cost * SHARE) : rest;
 		if (now - drawnAt >= wait - 3) draw(now);
 	}
 
@@ -229,6 +247,8 @@ export function runOcto(
 			// First, because it decides which pointer the element below shows.
 			if (!shown) show();
 			look(event.target instanceof Element ? event.target : null);
+			// The button came up where the page could not see it.
+			if (pressed && event.buttons === 0) pressed = null;
 			if (pressed) {
 				if (Math.hypot(next.x - pressed.at.x, next.y - pressed.at.y) > DRAG_FROM)
 					pressed.dragging = true;

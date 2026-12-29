@@ -10,7 +10,8 @@ nothing. Each page was measured against the design element by element. Known dif
 format, "Not measured" where a real record has no value, Sample tags, search and filters the design does not have.
 This entry replaces what the next one says about fonts and left-out parts. Reviewed for false claims, lost features,
 bugs, looks (139 states) and accessibility. The optional Octo pointer (branch feat/octo-cursor, `three` 0.180.0) is
-merged in. Checked with example records only: no real backend, sign-in or assistant answer. No push.
+merged in, and on 2026-12-29 was rebuilt after its concept video: he parks beside things and an arm touches the exact
+point. Not included: volume, the eight-jobs page, and anything over the browser's own right-click menu. Checked with example records only: no real backend, sign-in or assistant answer. No push.
 
 ## 2026-12-28: area menu, title box, records beside their list (branch feat/portal-layout)
 

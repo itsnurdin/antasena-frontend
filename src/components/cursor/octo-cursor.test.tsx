@@ -14,10 +14,16 @@ let reduced = false;
 const standingIn = () => root.classList.contains("octo-cursor-on");
 const host = () => document.querySelector<HTMLElement>(".octo-cursor");
 
-function move(target: Element, x: number, y: number, pointerType = "mouse") {
+function move(target: Element, x: number, y: number, pointerType = "mouse", buttons = 0) {
 	fireEvent(
 		target,
-		new PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y, pointerType }),
+		new PointerEvent("pointermove", {
+			bubbles: true,
+			clientX: x,
+			clientY: y,
+			pointerType,
+			buttons,
+		}),
 	);
 }
 
@@ -106,7 +112,6 @@ describe("Octo pointer", () => {
 		expect(host()?.querySelector<HTMLElement>(".octo-point")?.style.transform).toBe(
 			"translate(40px, 60px)",
 		);
-		expect(host()?.hasAttribute("data-target")).toBe(true);
 		expect(host()?.getAttribute("aria-hidden")).toBe("true");
 
 		fireEvent.click(box());
@@ -140,11 +145,49 @@ describe("Octo pointer", () => {
 		button("pointerdown", text);
 		expect(host()?.querySelectorAll(".octo-ring")).toHaveLength(1);
 		await waitFor(() => expect(drawing()).toMatchObject({ held: true, dragging: false }));
-		move(text, 330, 300);
+		move(text, 330, 300, "mouse", 1);
 		await waitFor(() => expect(drawing()).toMatchObject({ dragging: true }));
 		button("pointerup", text);
 		await waitFor(() => expect(drawing()).toMatchObject({ held: false, dragging: false }));
 		await waitFor(() => expect(host()?.querySelector(".octo-ring")).toBeNull());
+	});
+
+	it("lets go when the button came up where the page could not see it", async () => {
+		octoCursor.set(true);
+		open();
+		await waitFor(() => expect(scene.draw).toHaveBeenCalled());
+		const text = screen.getByText("Text");
+		move(text, 300, 300);
+		button("pointerdown", text);
+		move(text, 330, 300);
+		await waitFor(() => expect(drawing()).toMatchObject({ held: false, dragging: false }));
+	});
+
+	it("goes on top again for every dialog that opens, also over another one", async () => {
+		octoCursor.set(true);
+		open();
+		await waitFor(() => expect(scene.draw).toHaveBeenCalled());
+		move(document.body, 300, 300);
+		const raised = vi.mocked(HTMLElement.prototype.showPopover);
+		for (const place of ["append", "prepend"] as const) {
+			const before = raised.mock.calls.length;
+			const dialog = document.createElement("dialog");
+			dialog.setAttribute("open", "");
+			document.body[place](dialog);
+			await waitFor(() => expect(raised.mock.calls.length).toBe(before + 1));
+		}
+		for (const dialog of document.querySelectorAll("dialog")) dialog.remove();
+	});
+
+	it("comes back with the dot, not with an arm that is no longer there", async () => {
+		octoCursor.set(true);
+		open();
+		await waitFor(() => expect(scene.draw).toHaveBeenCalled());
+		scene.draw.mockReturnValue({ attached: true, settling: false });
+		move(screen.getByRole("button", { name: "Save" }), 300, 300);
+		await waitFor(() => expect(host()?.hasAttribute("data-attached")).toBe(true));
+		fireEvent(root, new PointerEvent("pointerleave"));
+		expect(host()?.hasAttribute("data-attached")).toBe(false);
 	});
 
 	it("turns mint from Settings, at once", async () => {

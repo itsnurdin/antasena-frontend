@@ -53,7 +53,13 @@ describe("where Octo stands", () => {
 	it("does not stand on a small target, or on others when there is an empty place", () => {
 		const pointer = { x: 300, y: 300 };
 		const target = { x: 200, y: 285, width: 200, height: 30 };
-		const spot = park({ from: { x: 380, y: 300 }, pointer, distances: [78], view, target });
+		const spot = park({
+			from: { x: 380, y: 300 },
+			pointer,
+			distances: [78],
+			view,
+			avoid: target,
+		});
 		expect(Math.abs(spot.y - 300)).toBeGreaterThan(40);
 		const crowd = (_x: number, y: number) => (y > 300 ? 1 : 0);
 		const clear = park({
@@ -61,10 +67,47 @@ describe("where Octo stands", () => {
 			pointer,
 			distances: [78, 108, 138],
 			view,
-			target,
+			avoid: target,
 			crowd,
 		});
 		expect(clear.y).toBeLessThan(260);
+	});
+
+	it("walks in strides when the pointer moves on slowly, and stands still in between", () => {
+		const body = createBody();
+		walk(body, { x: 300, y: 100 }, "reach");
+		let moved = 0;
+		const frames = 600;
+		for (let i = 0; i < frames; i++) {
+			body.step({ pointer: { x: 300, y: 100 + i }, leash: "reach", view, dt: 1 / 60 });
+			if (body.moving) moved++;
+		}
+		expect(moved / frames).toBeLessThan(0.55);
+		expect(away(body.at, { x: 300, y: 700 })).toBeLessThan(200);
+	});
+
+	it("steps off a menu that opens underneath him, once", () => {
+		const body = createBody();
+		const pointer = { x: 400, y: 400 };
+		let menu = { x: 0, y: 0, width: 0, height: 0 };
+		const crowd = (x: number, y: number) =>
+			x > menu.x && x < menu.x + menu.width && y > menu.y && y < menu.y + menu.height ? 1 : 0;
+		const step = () =>
+			body.step({ pointer, leash: "reach", view, dt: 1 / 60, crowd, check: true });
+		for (let i = 0; i < 10; i++) step();
+		const before = { ...body.at };
+		menu = { x: before.x - 60, y: before.y - 60, width: 120, height: 120 };
+		for (let i = 0; i < 120; i++) step();
+		expect(away(body.at, before)).toBeGreaterThan(50);
+		expect(body.moving).toBe(false);
+	});
+
+	it("stays off a text field, however large", () => {
+		const body = createBody();
+		const target = { x: 100, y: 385, width: 800, height: 60 };
+		for (let i = 0; i < 60; i++)
+			body.step({ pointer: { x: 400, y: 415 }, leash: "field", view, dt: 1 / 60, target });
+		expect(body.at.y + 32 <= 385 || body.at.y - 32 >= 445).toBe(true);
 	});
 
 	it("moves the same way at any frame rate", () => {
