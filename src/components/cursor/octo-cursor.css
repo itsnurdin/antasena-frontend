@@ -1,4 +1,4 @@
-/* Kept apart from globals.css: only the optional Octo pointer uses this. */
+/* Kept apart from globals.css: only the optional Delta pointer uses this. */
 .octo-cursor {
   position: fixed;
   inset: 0 auto auto 0;
@@ -73,7 +73,7 @@
 }
 
 /* Only what would show an arrow or a hand. Text fields, resize, grab and "not allowed" stay native, and so
-   does a <select>: its open list is drawn above the page, where Octo cannot follow. */
+   does a <select>: its open list is drawn above the page, where Delta cannot follow. */
 html.octo-cursor-on,
 html.octo-cursor-on :is(a, button:not(:disabled, [role="separator"]), label, summary, [role="option"], input:is([type="checkbox"], [type="radio"], [type="button"], [type="submit"]):not(:disabled)) {
   cursor: none !important;

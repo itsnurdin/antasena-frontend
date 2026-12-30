@@ -36,7 +36,7 @@ function setup() {
 	};
 }
 
-describe("Octo's reactions", () => {
+describe("Delta's reactions", () => {
 	it("names the clips of the rig", () => {
 		const names = Object.entries(CLIP).map(([key, index]) => [key, clips[index].name]);
 		expect(names).toEqual([

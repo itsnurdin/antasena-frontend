@@ -21,7 +21,7 @@ export function createShadow() {
 	const blot = document.createElement("canvas");
 	blot.width = blot.height = 64;
 	const pen = blot.getContext("2d");
-	if (!context || !pen) throw new Error("Octo needs a 2D canvas for his shadow");
+	if (!context || !pen) throw new Error("Delta needs a 2D canvas for his shadow");
 	const fade = pen.createRadialGradient(32, 32, 0, 32, 32, 32);
 	for (const [stop, alpha] of [
 		[0, 0.96],

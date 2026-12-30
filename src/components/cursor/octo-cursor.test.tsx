@@ -74,7 +74,7 @@ function open(waiting = false) {
 		</QueryClientProvider>,
 	);
 }
-const box = () => screen.getByRole("button", { name: /octo as the mouse pointer/i });
+const box = () => screen.getByRole("button", { name: /delta as the mouse pointer/i });
 const drawing = () => scene.draw.mock.lastCall?.[0];
 const button = (type: string, target: Element, at = 0) =>
 	fireEvent(
@@ -88,7 +88,7 @@ const button = (type: string, target: Element, at = 0) =>
 		}),
 	);
 
-describe("Octo pointer", () => {
+describe("Delta pointer", () => {
 	it("is off by default and loads nothing", async () => {
 		open();
 		expect(box().getAttribute("aria-pressed")).toBe("false");
@@ -231,7 +231,7 @@ describe("Octo pointer", () => {
 		expect(screen.getByRole("status").textContent).toMatch(/reduced motion/);
 	});
 
-	it("keeps the native pointer and says so when Octo cannot be drawn", async () => {
+	it("keeps the native pointer and says so when Delta cannot be drawn", async () => {
 		scene.create.mockRejectedValue(new Error("no WebGL"));
 		octoCursor.set(true);
 		open();

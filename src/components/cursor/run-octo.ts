@@ -4,7 +4,7 @@ import { CANVAS_SIZE, MAX_ARM } from "./octo-camera";
 import type { OctoScene } from "./octo-scene";
 import { createShakeWatch } from "./octo-shake";
 
-/** On <html> while Octo stands in for the native pointer. See octo-cursor.css. */
+/** On <html> while Delta stands in for the native pointer. See octo-cursor.css. */
 const ACTIVE = "octo-cursor-on";
 const CLICKABLE =
 	"a[href], button, summary, label, select, input:not([type=text], [type=search]), [role=button], [role=option], [role=tab], [role=switch]";
@@ -30,8 +30,8 @@ export interface OctoWishes {
 }
 
 /**
- * Follow the pointer inside `host` and draw Octo until the returned function is called.
- * The native pointer is hidden only while Octo is on screen, never before he has been drawn.
+ * Follow the pointer inside `host` and draw Delta until the returned function is called.
+ * The native pointer is hidden only while Delta is on screen, never before he has been drawn.
  * Listeners only watch: they are passive and never stop an event.
  */
 export function runOcto(

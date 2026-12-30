@@ -1,4 +1,4 @@
-/** What Octo does for what the pointer does. No drawing here, so it can be tested without WebGL. */
+/** What Delta does for what the pointer does. No drawing here, so it can be tested without WebGL. */
 
 /** Positions in the rig's clip list (`octo/motion.js`). */
 export const CLIP = {

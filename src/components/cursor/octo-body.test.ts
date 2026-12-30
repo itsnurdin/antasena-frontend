@@ -9,7 +9,7 @@ function walk(body: ReturnType<typeof createBody>, pointer: Point, leash: Leash,
 	return { ...body.at };
 }
 
-describe("where Octo stands", () => {
+describe("where Delta stands", () => {
 	it("starts beside the pointer and comes along when it goes too far", () => {
 		const body = createBody();
 		expect(away(walk(body, { x: 400, y: 400 }, "free", 0.02), { x: 400, y: 400 })).toBeCloseTo(

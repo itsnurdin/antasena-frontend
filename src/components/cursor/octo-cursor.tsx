@@ -6,11 +6,11 @@ import "./octo-cursor.css";
 import { octoCursor, octoMint, setOctoFailed, useReducedMotion } from "./octo-preference";
 import type { OctoWishes } from "./run-octo";
 
-/** Octo as the mouse pointer. three.js is fetched only once the reader has turned him on. */
+/** Delta as the mouse pointer. three.js is fetched only once the reader has turned him on. */
 export function OctoCursor() {
 	const enabled = octoCursor.use();
 	const still = useReducedMotion();
-	return enabled && !still ? <Octo /> : null;
+	return enabled && !still ? <Delta /> : null;
 }
 
 /** Data that comes at once needs no juggling act. */
@@ -31,7 +31,7 @@ function useLoading(): boolean {
 	return loading;
 }
 
-function Octo() {
+function Delta() {
 	const host = useRef<HTMLDivElement>(null);
 	const mint = octoMint.use();
 	const loading = useLoading();

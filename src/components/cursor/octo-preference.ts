@@ -20,7 +20,7 @@ export function useReducedMotion(): boolean {
 	);
 }
 
-/** Whether Octo could not be drawn here, so Settings can say why nothing changed. */
+/** Whether Delta could not be drawn here, so Settings can say why nothing changed. */
 let failed = false;
 const listeners = new Set<() => void>();
 

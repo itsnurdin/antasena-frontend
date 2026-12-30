@@ -132,7 +132,7 @@ export async function createOctoScene(
 ): Promise<OctoScene> {
 	const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
 	try {
-		if (isSoftware(renderer)) throw new Error("Octo needs hardware WebGL");
+		if (isSoftware(renderer)) throw new Error("Delta needs hardware WebGL");
 		return await furnish(renderer, canvas, onLost);
 	} catch (error) {
 		renderer.dispose();

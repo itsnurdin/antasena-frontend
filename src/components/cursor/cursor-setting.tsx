@@ -2,7 +2,7 @@
 
 import { octoCursor, octoMint, useOctoFailed, useReducedMotion } from "./octo-preference";
 
-/** The switch for Octo in Settings. Unlike the sample settings beside it, this one works. */
+/** The switch for Delta in Settings. Unlike the sample settings beside it, this one works. */
 export function CursorSetting() {
 	const enabled = octoCursor.use();
 	const mint = octoMint.use();
@@ -16,7 +16,7 @@ export function CursorSetting() {
 			<div className="list">
 				<div>
 					<div className="grow">
-						<b>Octo, an animated octopus, as the mouse pointer</b>
+						<b>Delta, an animated octopus, as the mouse pointer</b>
 						<div id="octo-cursor-hint" className="muted">
 							He stays close, reaches for what you point at, holds on when you drag,
 							and naps when you are away. Saved in this browser only.
@@ -25,7 +25,7 @@ export function CursorSetting() {
 							{enabled && still
 								? "Your system asks for reduced motion, so the normal pointer stays."
 								: enabled && failed
-									? "Octo could not start in this browser, so the normal pointer stays. He needs hardware-accelerated graphics (WebGL 2)."
+									? "Delta could not start in this browser, so the normal pointer stays. He needs hardware-accelerated graphics (WebGL 2)."
 									: null}
 						</output>
 					</div>
@@ -33,7 +33,7 @@ export function CursorSetting() {
 						type="button"
 						className="chip"
 						aria-pressed={enabled}
-						aria-label="Use Octo as the mouse pointer"
+						aria-label="Use Delta as the mouse pointer"
 						aria-describedby="octo-cursor-hint"
 						onClick={() => octoCursor.set(!enabled)}
 					>
@@ -50,7 +50,7 @@ export function CursorSetting() {
 							type="button"
 							className="chip"
 							aria-pressed={mint}
-							aria-label="Mint green Octo"
+							aria-label="Mint green Delta"
 							onClick={() => octoMint.set(!mint)}
 						>
 							{mint ? "On" : "Off"}

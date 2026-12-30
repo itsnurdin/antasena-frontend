@@ -1,4 +1,4 @@
-/** Where Octo stands. He is not glued to the pointer: he parks near it and lets an arm do the rest. */
+/** Where Delta stands. He is not glued to the pointer: he parks near it and lets an arm do the rest. */
 
 export interface Point {
 	x: number;

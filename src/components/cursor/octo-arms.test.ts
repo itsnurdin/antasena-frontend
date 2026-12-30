@@ -9,7 +9,7 @@ const tip = (pose: Pose, arm: number) =>
 	pose.arms[arm][5].clone().applyQuaternion(pose.rotation).add(pose.center);
 
 // The solver's own two tests, from the archive it was copied from.
-describe("Octo's arm solver", () => {
+describe("Delta's arm solver", () => {
 	it("picks a front arm, tracks the target exactly, then takes the arm back", () => {
 		const camera = createCamera();
 		const arms = new CursorIK();
@@ -47,7 +47,7 @@ describe("Octo's arm solver", () => {
 	});
 });
 
-describe("Octo's skin", () => {
+describe("Delta's skin", () => {
 	it("is lit exactly as three would light it", () => {
 		const shape = new TorusKnotGeometry(1, 0.3, 40, 8);
 		const ours = shape.clone();

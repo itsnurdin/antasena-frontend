@@ -3,7 +3,7 @@ import { clips, poseAt } from "./octo/motion";
 import { CLIP } from "./octo-brain";
 import { CANVAS_SIZE, createCamera, gripPoint, MAX_ARM } from "./octo-camera";
 
-describe("Octo's view", () => {
+describe("Delta's view", () => {
 	// Joints are the middle of an arm; the arm is about 0.1 thick at its tip.
 	it.each(Object.entries(CLIP))("holds every pose of %s", (_name, clip) => {
 		const camera = createCamera();
